@@ -1,15 +1,49 @@
-# Market Regime Lab
+# Market Regime Lab · 市場狀態實驗室
 
 [![Quality Gate](https://github.com/Lily09-project/market-anomaly-dashboard/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/Lily09-project/market-anomaly-dashboard/actions/workflows/quality.yml)
 [![Quality & Security](https://github.com/Lily09-project/market-anomaly-dashboard/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/Lily09-project/market-anomaly-dashboard/actions/workflows/security.yml)
+[![Static Pages](https://github.com/Lily09-project/market-anomaly-dashboard/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/Lily09-project/market-anomaly-dashboard/actions/workflows/pages.yml)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 
-用臺股歷史行情探索市場狀態、異常事件、回測風險與壓力情境的互動式研究網站，另附證交所全市場盤後一覽。研究用途，不構成投資建議。
+用臺股 200 檔的歷史行情探索市場狀態、異常事件、回測風險與壓力情境的互動式研究網站，另附證交所全市場盤後一覽。每個方法都先在已知答案的合成資料上接受檢驗，每個資料檔都在瀏覽器端重新驗證雜湊。
 
-**[開啟線上展示](https://lily09-project.github.io/market-anomaly-dashboard/)**
+> **研究用途，不構成投資建議。** 網站是每日更新的歷史快照，不是即時報價；所有績效與風險數字都是歷史或模擬結果，不代表未來表現。
+
+**[▶ 開啟線上展示](https://lily09-project.github.io/market-anomaly-dashboard/)**
 
 | 桌面版 | 手機版 |
 | --- | --- |
 | ![Market Regime Lab 桌面畫面](docs/screenshots/pages-desktop.png) | ![Market Regime Lab 手機畫面](docs/screenshots/pages-mobile.png) |
+
+## 目錄
+
+- [研究問題](#研究問題)
+- [3 分鐘 Demo 路線](#3-分鐘-demo-路線)
+- [功能](#功能)
+- [畫面](#畫面)
+- [技術架構](#技術架構)
+- [方法與工程重點](#方法與工程重點)
+- [正式資料](#正式資料)
+- [快速開始](#快速開始)
+- [專案結構](#專案結構)
+- [測試與品質關卡](#測試與品質關卡)
+- [部署](#部署)
+- [文件](#文件)
+- [限制](#限制)
+- [授權與來源](#授權與來源)
+
+## 研究問題
+
+網站圍繞四個問題，每個問題對應一個頁面：
+
+| 問題 | 頁面 | 方法 |
+| --- | --- | --- |
+| 市場現在處於哪一種狀態？ | 市場狀態 | 高斯隱藏馬可夫模型（Baum-Welch 估計、Viterbi 解碼） |
+| 大漲大跌之後，報酬可以預測嗎？ | 異常事件 | 只用過去資料的事件偵測與累積異常報酬（CAR） |
+| 漂亮的回測，是實力還是運氣？ | 誠實回測 | 樣本外 walk-forward、PBO（CSCV）、Deflated Sharpe |
+| 接下來一段時間，壞情況會虧多少？ | 壓力測試 | 區塊拔靴法 Monte Carlo、VaR／CVaR |
 
 ## 3 分鐘 Demo 路線
 
@@ -19,24 +53,47 @@
 2. **[異常事件：0050 的 2025-04-07](https://lily09-project.github.io/market-anomaly-dashboard/#/events?symbol=0050&date=2025-04-07)**：選定這天的大跌，看它之後的累積異常報酬，再對照全部標的合計的事件研究。重點：偵測只用當時以前的資料，每季重新擬合、只對之後的區塊打分，沒有前視偏誤。
 3. **[誠實回測：台積電 40／150 日均線](https://lily09-project.github.io/market-anomaly-dashboard/#/backtest?symbol=2330&cell=40)**：在 48 組參數熱圖中選定一格，對照樣本內、樣本外 Sharpe，再看 PBO 與 Deflated Sharpe。重點：回測不只報最好的數字，還量化「從一堆參數裡挑冠軍」有多不可靠。
 4. **[壓力測試：0050 模擬 250 天、20,000 條路徑](https://lily09-project.github.io/market-anomaly-dashboard/#/stress?symbol=0050&horizon=250&block=20&paths=20000)**：開頁即開始模擬，進度條跑到一半按「取消」，再按「開始模擬」重跑。重點：區塊拔靴法在 Web Worker 執行，取消會直接終止 worker，畫面不卡；固定種子讓同一組設定每次結果相同。
-5. **[資料可信度](https://lily09-project.github.io/market-anomaly-dashboard/#/data)**：看 8 個資料檔的 SHA-256 檢查全部通過，以及資料來源、涵蓋範圍與排除筆數。重點：瀏覽器用 Web Crypto 重新計算雜湊並對照 manifest，內容被截斷或竄改就拒絕顯示。
+5. **[標的比較：台積電、0050、聯發科](https://lily09-project.github.io/market-anomaly-dashboard/#/compare?symbol=2330&against=0050&also=2454)**：三檔以共同交易日對齊、起點為 100，拖動「查看交易日」看任一天的數值，再用分享連結把這一天傳給別人。
+6. **[資料可信度](https://lily09-project.github.io/market-anomaly-dashboard/#/data)**：看 8 個資料檔的 SHA-256 檢查全部通過，以及資料來源、涵蓋範圍與排除筆數。重點：瀏覽器用 Web Crypto 重新計算雜湊並對照 manifest，內容被截斷或竄改就拒絕顯示。
 
 ## 功能
 
-- **標的搜尋**：輸入代號或名稱即時過濾 200 檔（全形數字也可以），每列附最新收盤與漲跌；↑↓、Enter、Esc 操作，在任何頁面按 `/` 直接跳到搜尋框，最近看過的標的排在最前面；按 `?` 可查看全部鍵盤快捷鍵。
-- **圖表讀數**：折線圖上移動滑鼠會出現十字線與當天各條線的數值；手機上點一下即顯示並保留，點圖表外收起。
-- **標的比較**：以共同交易日比較兩檔（可再加入第三檔）收盤走勢、報酬、回撤與波動，可交換標的、分享指定交易日與下載 CSV。
-- **200 檔深度分析**：保留原有 10 檔（含 0050 ETF），再從 2021 年初前已上市的普通股，以固定種子 42 抽取 190 檔。抽樣標的須涵蓋原有標的的共同交易日，並通過行情與企業行動檢查。
-  - 市場狀態偵測（隱藏馬可夫模型）與異常事件研究
-  - 樣本內／樣本外回測與過度擬合檢查（PBO、Deflated Sharpe）
-  - 可取消的瀏覽器端壓力測試
-- **證交所盤後快照**：收盤價、成交值、本益比、殖利率、融資融券餘額與當月加權指數，並與 FinMind 收盤價交叉驗證
-- **全市場盤後一覽**：約 1,300 多檔上市股票與 ETF，可搜尋、排序與篩選，條件保留在網址中；有深度分析的標的在名稱旁附近 60 個交易日的迷你走勢線
-- **可驗證**：每個資料檔都在瀏覽器以 SHA-256 對照 manifest；研究快照可匯出、比對
+### 分析（200 檔）
+
+標的為原有的 10 檔（含 0050 ETF），加上從 2021 年初前已上市的普通股中以固定種子 42 抽取的 190 檔；抽樣標的須涵蓋原有標的的共同交易日，並通過行情與企業行動檢查。
+
+- **市場狀態偵測**：三狀態時間軸、轉移矩陣、各狀態的年化報酬與波動、最新一天的後驗機率。
+- **異常事件研究**：逐檔的異常日、事件後累積異常報酬，以及全部標的合計的事件研究與信賴區間。
+- **誠實回測**：48 組均線參數的樣本內／樣本外 Sharpe 熱圖、walk-forward 權益曲線、PBO 與 Deflated Sharpe。
+- **壓力測試**：可調整天數、區塊長度與路徑數的扇形圖、期末報酬分布、VaR／CVaR（95%、99%），可隨時取消。
+
+### 研究工具
+
+- **標的搜尋**：輸入代號或名稱即時過濾（全形數字也可以），每列附最新收盤與漲跌；最近看過的標的排在最前面。
+- **圖表讀數**：折線圖上移動滑鼠出現十字線與當天各條線的數值；手機上點一下即顯示並保留，點圖表外收起。
+- **標的比較**：兩檔（可再加入第三檔）以共同交易日比較走勢、累積報酬、最大回撤與年化波動，可交換標的、分享指定交易日、下載 CSV。
+- **研究快照**：把資料指紋、參數與結果存成 JSON，之後可重新載入並與目前資料比對差異。
+
+### 市場資料
+
+- **證交所盤後快照**：收盤價、成交值、本益比、殖利率、融資融券餘額與當月加權指數，並與 FinMind 收盤價交叉驗證。
+- **全市場盤後一覽**：約 1,300 多檔上市股票與 ETF，可搜尋、排序與篩選，條件保留在網址中；有深度分析的標的在名稱旁附近 60 個交易日的迷你走勢線。
+
+### 使用體驗
+
+- 所有頁面狀態（標的、參數、選定日期）都寫在網址中，可直接分享或加入書籤。
+- 每張圖都附同內容的資料表，供螢幕閱讀器與想看數字的人使用；手機上的控制項至少 44 px 高，支援鍵盤操作與「減少動態效果」設定，文字放大到 200% 仍能正常排版。
+- 列印或存成 PDF 時保留深色主題的可讀性。
+
+| 快捷鍵 | 作用 |
+| --- | --- |
+| `/` | 跳到標的搜尋（總覽、市場狀態、異常事件、誠實回測、壓力測試） |
+| `↑` `↓` `Enter` `Esc` | 在搜尋結果中移動、選定、關閉 |
+| `?` | 開啟鍵盤快捷鍵說明 |
 
 ## 畫面
 
-版面採「研究報告 × 交易終端」：總覽是一份報告封面，列出資料截止日、跨標的的核心發現與閱讀順序；市場狀態、異常事件、誠實回測與壓力測試共用同一條標的工具列（報價加上標的搜尋框，桌面固定在頁首下方），圖表居中、結論放在側欄；全市場頁是一張可捲動的盤後報價表。每個頁面有自己的線條圖示，出現在導覽列與頁面標題；圖示以內嵌 SVG 繪製，不載入外部資源。手機版把全部頁面排成附圖示的格狀導覽，平板寬度的導覽列不出現橫向捲軸。
+版面採「研究報告 × 交易終端」：總覽是一份報告封面，列出資料截止日、跨標的的核心發現與閱讀順序；市場狀態、異常事件、誠實回測與壓力測試共用同一條標的工具列（報價加上標的搜尋框，桌面固定在頁首下方），圖表居中、結論放在側欄；全市場頁是一張可捲動的盤後報價表。每個頁面有自己的線條圖示，出現在導覽列與頁面標題；圖示以內嵌 SVG 繪製，不載入外部資源。手機版把全部頁面排成附圖示的格狀導覽，平板與筆電寬度的導覽列維持一行、不出現橫向捲軸。
 
 ![標的搜尋：輸入「23」後列出代號 23 開頭的標的與最新報價](docs/screenshots/symbol-search.png)
 
@@ -48,23 +105,17 @@
 | **誠實回測** | **壓力測試** |
 | ![誠實回測畫面](docs/screenshots/backtest.png) | ![壓力測試畫面](docs/screenshots/stress.png) |
 
-截圖取自正式網站的 FinMind 歷史快照與證交所盤後資料。改版上線後在 `web/` 執行 `npm run screenshots` 即可重拍，截圖清單在 `docs/screenshots/shots.json`。
+截圖取自正式網站的 FinMind 歷史快照與證交所盤後資料。改版上線後在 `web/` 執行 `npm run screenshots` 即可重拍，截圖清單在 [`docs/screenshots/shots.json`](docs/screenshots/shots.json)。
 
-## 正式資料
+## 技術架構
 
-| 來源 | 內容 | 更新 |
-| --- | --- | --- |
-| [FinMind](https://finmind.github.io/Pricing/) 公開 API（免 token） | 200 檔 2021 年起的歷史日行情，供所有分析使用 | 平日台北時間 22:30 |
-| [證交所 OpenAPI](https://openapi.twse.com.tw/)（免金鑰） | 最新一個交易日的盤後資料，涵蓋所有上市證券 | 同上 |
-
-- 價格分析依官方公告還原 0050 的 2025-06-18 分割（1 拆 4）；其他標的若出現超過 20% 的單日變動（多半是未處理的分割或減資），建置會直接停止，不會把它當成崩跌發布。未再投入現金股息，屬價格報酬而非含息總報酬。
-- FinMind 免費方案不帶 token 每小時最多 300 次，限非商業用途並須標示來源。證交所資料依[政府資料開放授權條款](https://data.gov.tw/license)使用。
-- 證交所 OpenAPI 只提供最新資料，所以盤後快照與全市場頁不納入歷史分析；取得失敗時網站會標示「未取得」，不會因此停止發布價格分析。
-- 固定種子的合成資料只用於本機研究、方法測試與 PR 預覽。正式 Pages 與 Docker 建置都必須以嚴格模式取得並驗證 FinMind 公開資料；來源失敗即停止，不會以合成資料替代。網站都是靜態快照，不是即時報價。
-
-## 工程重點
-
-Python、NumPy、React、TypeScript、Vite、Web Worker；GitHub Pages 提供靜態展示，另有非 root Docker 映像。介面採深色金黑配色與「研究報告 × 交易終端」排版，設計原則見 [DESIGN.md](DESIGN.md)。
+| 層 | 技術 |
+| --- | --- |
+| 資料與分析 | Python 3.12、NumPy、pandas；HMM、事件研究、回測檢定皆自行實作 |
+| 前端 | React 19、TypeScript、Vite、d3-shape；圖表為手寫 SVG，壓力測試在 Web Worker 執行 |
+| 測試 | pytest、Vitest + Testing Library、Playwright（桌面淺色／深色、平板、手機）、axe 無障礙檢查 |
+| 部署 | GitHub Pages（靜態）、非 root 的 nginx Docker 映像 |
+| CI／安全 | GitHub Actions、gitleaks、bandit、Ruff、pip-audit、npm audit、Dependabot |
 
 ```mermaid
 flowchart LR
@@ -78,26 +129,150 @@ flowchart LR
   subgraph CI["CI 關卡"]
     Q["Quality Gate<br/>pytest 分析覆蓋率 ≥ 90%・匯出可重現<br/>型別・lint・單元覆蓋率 ≥ 85%・體積預算・E2E"]
     S["Quality & Security<br/>gitleaks・bandit・Ruff・pip-audit・npm audit・Docker 檢查"]
-    D["Static Pages<br/>部署前以真實資料跑 E2E<br/>部署後比對來源版本與資產雜湊"]
+    D["Static Pages<br/>部署前以真實資料跑 E2E<br/>部署後比對來源版本、資產雜湊與資料日期"]
   end
   CI -.-> G
 ```
 
-- **資料一路可驗證**：匯出時為每個資料檔記錄 SHA-256 與 schema 版本；瀏覽器載入時重新計算，不符就顯示錯誤而不是畫出錯的數字。部署後的 smoke test 也會比對線上的 `deployment.json` 與每個 JS／CSS 資產的雜湊，並在資料截止日早於 14 天前時失敗，避免舊資料悄悄留在線上。
-- **失敗就停止，不靜默替代**：正式建置以 `--require-api` 執行，來源取不到、分割邊界對不上或出現無法解釋的大幅跳動都會中止發布，合成資料只用於測試與 PR 預覽。
+網站沒有後端：Python 管線在建置時把分析結果匯出成靜態 JSON，前端只負責呈現、互動與在瀏覽器端計算壓力測試。
+
+## 方法與工程重點
+
+**研究方法**
+
 - **回測先防自欺**：48 組均線參數以 CSCV（資料切 10 塊、取 5 塊當樣本內，共 252 種組合）計算 PBO，再用 Deflated Sharpe 校正多重嘗試；選出的策略另有前視檢查，任何過去的部位若受未來價格影響，建置就直接報錯。
 - **事件偵測只看過去**：每 63 個交易日用之前最多 504 天的報酬重新擬合 HMM，只對之後的區塊打分，z 值門檻 5。
-- **瀏覽器與 Python 同一套引擎**：壓力測試的 TypeScript 版本與 Python 參考實作使用同一條 mulberry32 亂數序列與迴圈順序，由匯出的對照案例在測試中鎖定結果一致；計算放在 Web Worker，可隨時取消。
-- **首屏輕量**：首次載入的 JavaScript 約 87 KB（gzip，預算上限 200 KB）；程式載入前先顯示佔位畫面，首屏穩定後才在閒置時預載其餘分頁（開啟省流量模式或 2G 時不預載）。列印或存成 PDF 時保留深色主題，不會出現淺色字印在白紙上。
+- **先在已知答案上驗證**：合成資料內建狀態序列與注入的事件，測試會檢查 HMM 還原率與事件偵測是否找得到它們。
+- **價格口徑一致**：依官方公告還原 0050 的 2025-06-18 分割（1 拆 4），其餘無法解釋的單日大幅變動會讓建置停止；所有比較都在共同交易日上進行。
+
+**工程品質**
+
+- **資料一路可驗證**：匯出時為每個資料檔記錄 SHA-256 與 schema 版本；瀏覽器載入時重新計算，不符就顯示錯誤而不是畫出錯的數字。部署後的檢查會比對線上 `deployment.json` 與每個 JS／CSS 資產的雜湊，並在資料截止日早於 14 天前時失敗，避免舊資料悄悄留在線上。
+- **失敗就停止，不靜默替代**：正式建置以 `--require-api` 執行，來源取不到、分割邊界對不上或出現無法解釋的大幅跳動都會中止發布；合成資料只用於測試與 PR 預覽。限流時依伺服器的 `Retry-After` 重試（上限 30 秒）。
+- **瀏覽器與 Python 同一套引擎**：壓力測試的 TypeScript 版本與 Python 參考實作使用同一條 mulberry32 亂數序列與迴圈順序，由匯出的對照案例在測試中鎖定結果一致。
 - **可重現**：CI 以合成資料連跑兩次完整管線，`diff -r` 兩份匯出必須完全相同；匯出數值先四捨五入，避免不同平台的浮點末位差異。
+- **效能**：HMM 的前向-後向計算向量化後，200 檔的分析在 CI 上約 13 分鐘完成；首次載入的 JavaScript 約 87 KB（gzip，預算上限 200 KB），程式載入前先顯示佔位畫面，閒置時才預載其餘分頁（省流量模式或 2G 不預載）。
+- **安全**：嚴格的 Content-Security-Policy（無行內腳本、只連自己的網域）、容器以非 root 使用者執行、外部請求只允許 HTTPS 公開位址且不跟隨轉址、發布前檢查不得提交 `.env` 等私密檔案。
 
-## 本機執行與驗證
+## 正式資料
 
-需求：Python 3.12、Node.js 22。
+| 來源 | 內容 | 更新 |
+| --- | --- | --- |
+| [FinMind](https://finmind.github.io/Pricing/) 公開 API（免 token） | 200 檔 2021 年起的歷史日行情，供所有分析使用 | 平日台北時間 22:30 |
+| [證交所 OpenAPI](https://openapi.twse.com.tw/)（免金鑰） | 最新一個交易日的盤後資料，涵蓋所有上市證券 | 同上 |
+
+- 價格為未再投入現金股息的價格報酬，不是含息總報酬。
+- FinMind 免費方案不帶 token 每小時最多 300 次，限非商業用途並須標示來源。證交所資料依[政府資料開放授權條款](https://data.gov.tw/license)使用。
+- 證交所 OpenAPI 只提供最新資料，所以盤後快照與全市場頁不納入歷史分析；取得失敗時網站會標示「未取得」，不會因此停止發布價格分析。
+- 固定種子的合成資料只用於本機研究、方法測試與 PR 預覽。正式 Pages 與 Docker 建置都必須以嚴格模式取得並驗證 FinMind 公開資料；來源失敗即停止，不會以合成資料替代。
+
+## 快速開始
+
+需求：Python 3.12、Node.js 22（Windows、macOS、Linux 皆可；一鍵啟動腳本僅限 Windows）。
+
+### Windows 一鍵啟動
 
 ```powershell
-.\run_project.bat
-.\run_project.bat --validate
+.\run_project.bat             # 建立虛擬環境、產生合成資料、跑 Python 測試、建置並開啟網站
+.\run_project.bat --validate  # 執行全部 Python、安全與前端品質關卡，不開啟網站
 ```
 
-方法、部署與驗收細節見 [方法說明](docs/METHODS.md)、[GitHub Pages](docs/GITHUB_PAGES.md)、[部署指南](docs/deployment.md)、[驗收標準](docs/ACCEPTANCE.md)及[安全政策](SECURITY.md)。
+### 手動執行
+
+```bash
+# 1. Python 環境與資料
+python -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.lock.txt   # Windows：.venv\Scripts\python.exe
+.venv/bin/python run_all.py --mode sample                      # 合成資料（離線、可重現）
+# .venv/bin/python run_all.py --mode api --require-api          # 或抓取正式公開資料（需網路；200 檔的下載與分析需要一段時間）
+
+# 2. 前端
+cd web
+npm ci
+npm run dev        # 開發伺服器 http://localhost:5173
+npm run build      # 產生 web/dist
+npm run preview    # 預覽建置結果 http://localhost:4173
+```
+
+`run_all.py` 會把資料寫到 `web/public/data/`（不納入版本控制）。網站右上角的徽章會標示目前是「測試資料」還是「FinMind 日資料」。
+
+### Docker
+
+```bash
+docker build -t market-regime-lab .
+docker run --rm -p 8080:8080 market-regime-lab   # http://localhost:8080
+```
+
+建置階段會抓取並驗證 FinMind 正式資料（需要網路，來源失敗即建置失敗）；映像內是建置當時的靜態快照，執行時不再連線。詳見[部署指南](docs/deployment.md)。
+
+## 專案結構
+
+```text
+market-anomaly-dashboard/
+├── run_all.py                # 資料管線入口：抓取 → 清理 → 分析 → 匯出
+├── config.yaml               # 標的清單、資料期間、來源設定
+├── src/
+│   ├── fetch_finmind.py      # FinMind 歷史日行情
+│   ├── fetch_twse.py         # 證交所盤後資料
+│   ├── preprocess.py         # 清理、分割還原、異常跳動檢查
+│   ├── corporate_actions.py  # 官方公告的企業行動
+│   ├── request_policy.py     # 請求預算、重試、來源驗證
+│   ├── generate_sample_data.py  # 已知答案的合成資料
+│   ├── export_web.py         # 匯出網站 JSON 與 manifest
+│   └── analytics/            # hmm、events、backtest、risk、stats
+├── tests/                    # pytest
+├── web/
+│   ├── src/
+│   │   ├── routes/           # 各頁面
+│   │   ├── components/       # 圖表、導覽、標的搜尋等共用元件
+│   │   ├── lib/              # 資料載入與驗證、路由、計算
+│   │   └── workers/          # 壓力測試 Web Worker
+│   ├── e2e/                  # Playwright 端對端測試
+│   └── scripts/              # 體積預算、截圖
+├── docs/                     # 方法、部署、驗收文件與截圖
+├── deploy/nginx.conf         # 容器的 nginx 設定（含安全標頭）
+└── .github/workflows/        # Quality Gate、Quality & Security、Static Pages、Windows launcher
+```
+
+## 測試與品質關卡
+
+| 指令（目錄） | 內容 |
+| --- | --- |
+| `python -m pytest`（根目錄） | 分析、資料管線、來源政策、發布邊界；CI 要求分析模組覆蓋率 ≥ 90% |
+| `python -m ruff check run_all.py src scripts tests` | 程式正確性檢查 |
+| `npm run typecheck` / `npm run lint`（`web/`） | TypeScript 嚴格型別、ESLint |
+| `npm test` / `npm run coverage`（`web/`） | Vitest 單元與元件測試；CI 以 `coverage` 要求覆蓋率 ≥ 85% |
+| `npm run size`（`web/`） | 首次載入 JS ≤ 200 KB、首屏資料 ≤ 800 KB（皆 gzip） |
+| `npm run e2e`（`web/`） | Playwright：4 種裝置組合的使用者流程、無障礙（axe）、版面與安全檢查 |
+| `python scripts/verify_release.py` | 相依套件鎖定、私密與產生檔未被提交、CSP 與容器設定 |
+
+每個 PR 都會跑上述關卡；`main` 的部署另外在發布前以真實資料跑一次 E2E。
+
+## 部署
+
+- **GitHub Pages**：推送到 `main`，以及平日台北時間 22:30 的排程，會以嚴格模式抓取最新資料、建置並部署；部署後自動檢查線上版本、資產雜湊與資料日期。PR 只用合成資料建置預覽，不部署。流程見 [GitHub Pages 說明](docs/GITHUB_PAGES.md)。
+- **Docker**：見上方[快速開始](#docker)與[部署指南](docs/deployment.md)。
+
+## 文件
+
+| 文件 | 內容 |
+| --- | --- |
+| [docs/METHODS.md](docs/METHODS.md) | 每個方法的設定、假設與限制 |
+| [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) | 功能與品質驗收標準 |
+| [docs/deployment.md](docs/deployment.md) | 本機、Docker 與正式資料的部署方式 |
+| [docs/GITHUB_PAGES.md](docs/GITHUB_PAGES.md) | Pages 發布流程與資料界線 |
+| [DESIGN.md](DESIGN.md) | 視覺設計原則（色彩、排版、元件） |
+| [SECURITY.md](SECURITY.md) | 安全政策與漏洞回報方式 |
+
+## 限制
+
+- 分析只涵蓋 200 檔與 2021 年起的日資料，不代表整個市場；抽樣標的以固定種子選出，但仍有存活者偏差（只納入至今仍有資料的股票）。
+- 價格報酬未含現金股息；回測只以每次換倉 0.1% 估算交易成本，未另計滑價與證券交易稅。
+- HMM 的狀態是統計上的分群，不是對未來的預測；事件研究的拔靴信賴區間把事件視為彼此獨立。
+- 所有方法的細節與不應該怎麼用，見 [方法說明](docs/METHODS.md#不應該怎麼用)。
+
+## 授權與來源
+
+- 本儲存庫目前沒有附開源授權檔；未經作者同意，請勿重製或再散布程式碼。
+- 資料來源：[FinMind](https://finmind.github.io/)（須標示來源、限非商業用途）、[臺灣證券交易所 OpenAPI](https://openapi.twse.com.tw/)（[政府資料開放授權條款](https://data.gov.tw/license)）。
+- 設計參考的第三方素材授權見 [THIRD_PARTY_DESIGN_NOTICES.txt](THIRD_PARTY_DESIGN_NOTICES.txt)。
