@@ -76,7 +76,7 @@ if errorlevel 1 (
 )
 
 echo [2/8] Installing locked Python dependencies (requirements-dev.txt lock)...
-"%VENV_PY%" -m pip install --disable-pip-version-check --upgrade "pip>=26.2"
+"%VENV_PY%" -m pip install --disable-pip-version-check --upgrade "pip==26.3"
 if errorlevel 1 goto :fail
 "%VENV_PY%" -m pip install --disable-pip-version-check -r requirements-dev.lock.txt
 if errorlevel 1 (

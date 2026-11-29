@@ -117,6 +117,19 @@ export function LineChart({
   const y = scaleLinear().domain([lo - pad, hi + pad]).range([height - 26, 10]).nice();
   const tickIndexes = axisTicks(labels.length, Math.min(ticks, fittingTicks(right - left)));
   const [hover, setHover] = useState<number | null>(null);
+  // A tap pins the read-out on touch screens; a tap outside the chart clears it.
+  const [pinned, setPinned] = useState(false);
+  useEffect(() => {
+    if (!pinned) return;
+    const clear = (event: Event) => {
+      if (!box.current?.contains(event.target as Node)) {
+        setPinned(false);
+        setHover(null);
+      }
+    };
+    document.addEventListener("pointerdown", clear);
+    return () => document.removeEventListener("pointerdown", clear);
+  }, [pinned, box]);
   const last = Math.max(labels.length - 1, 0);
   const indexAt = (event: PointerEvent<SVGRectElement> | MouseEvent<SVGRectElement>) => {
     const bounds = event.currentTarget.getBoundingClientRect();
@@ -201,8 +214,15 @@ export function LineChart({
           height={height - 32}
           fill="transparent"
           style={onPointSelect ? { cursor: "crosshair" } : undefined}
+          onPointerDown={(event) => {
+            if (event.pointerType === "mouse") return;
+            setPinned(true);
+            setHover(indexAt(event));
+          }}
           onPointerMove={(event) => setHover(indexAt(event))}
-          onPointerLeave={() => setHover(null)}
+          onPointerLeave={(event) => {
+            if (event.pointerType === "mouse" || !pinned) setHover(null);
+          }}
           onClick={onPointSelect ? (event) => {
             const index = indexAt(event);
             if (index !== null) onPointSelect(index);

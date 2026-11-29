@@ -39,27 +39,38 @@ def _emission(x: np.ndarray, means: np.ndarray, variances: np.ndarray) -> np.nda
 
 
 def _forward_backward(x: np.ndarray, means: np.ndarray, variances: np.ndarray, transition: np.ndarray, initial: np.ndarray):
+    """Scaled forward-backward pass.
+
+    The two recursions are inherently sequential, so they work on one row at a
+    time through local arrays (cheaper than indexing into the full matrices);
+    the transition counts need no recursion and are one matrix product.
+    """
     n, k = len(x), len(means)
     b = np.maximum(_emission(x, means, variances), 1e-300)
     alpha = np.empty((n, k))
     scale = np.empty(n)
-    alpha[0] = initial * b[0]
-    scale[0] = alpha[0].sum()
-    alpha[0] /= scale[0]
+    forward = transition.T.copy()
+    a = initial * b[0]
+    s = a.sum()
+    a = a / s
+    alpha[0] = a
+    scale[0] = s
     for t in range(1, n):
-        alpha[t] = (alpha[t - 1] @ transition) * b[t]
-        scale[t] = alpha[t].sum()
-        alpha[t] /= scale[t]
+        a = forward.dot(a) * b[t]
+        s = a.sum()
+        a = a / s
+        alpha[t] = a
+        scale[t] = s
     beta = np.empty((n, k))
-    beta[-1] = 1.0
+    nb = np.ones(k)
+    beta[-1] = nb
     for t in range(n - 2, -1, -1):
-        beta[t] = (transition @ (b[t + 1] * beta[t + 1])) / scale[t + 1]
+        nb = transition.dot(b[t + 1] * nb) / scale[t + 1]
+        beta[t] = nb
     gamma = alpha * beta
     gamma /= gamma.sum(axis=1, keepdims=True)
-    xi_sum = np.zeros((k, k))
-    for t in range(n - 1):
-        xi = alpha[t][:, None] * transition * (b[t + 1] * beta[t + 1])[None, :] / scale[t + 1]
-        xi_sum += xi
+    # sum_t alpha[t, i] * A[i, j] * b[t+1, j] * beta[t+1, j] / scale[t+1]
+    xi_sum = transition * (alpha[:-1].T @ (b[1:] * beta[1:] / scale[1:, None]))
     return gamma, xi_sum, float(np.log(scale).sum())
 
 

@@ -1,0 +1,78 @@
+/* Keyboard shortcut reference: a small modal card. */
+.link-button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link-button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.keyboard-help {
+  width: min(30rem, calc(100vw - 2 * var(--space-4)));
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xl);
+  background: var(--bg-raised);
+  color: var(--ink);
+}
+
+.keyboard-help::backdrop {
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+
+.keyboard-help-body {
+  padding: var(--space-5);
+}
+
+.keyboard-help h2 {
+  margin: 0 0 var(--space-4);
+  font-size: var(--step-1);
+}
+
+.keyboard-help dl {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-5);
+}
+
+.keyboard-help dl > div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.keyboard-help dt {
+  display: flex;
+  gap: 4px;
+}
+
+.keyboard-help dd {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--label);
+}
+
+.keyboard-help kbd {
+  display: inline-grid;
+  min-width: 1.8rem;
+  height: 1.8rem;
+  padding: 0 6px;
+  place-items: center;
+  border: var(--hairline-strong);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-s);
+  background: var(--bg-sunken);
+  color: var(--ink);
+  font-family: var(--font-num);
+  font-size: 0.8125rem;
+}

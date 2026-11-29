@@ -4,7 +4,7 @@ FROM python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb
 ENV PYTHONDONTWRITEBYTECODE=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /app
 COPY requirements-runtime.lock.txt ./
-RUN python -m pip install --no-cache-dir "pip>=26.2" \
+RUN python -m pip install --no-cache-dir "pip==26.3" \
     && python -m pip install --no-cache-dir -r requirements-runtime.lock.txt
 COPY config.yaml run_all.py ./
 COPY src ./src

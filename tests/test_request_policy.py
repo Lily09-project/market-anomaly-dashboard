@@ -97,3 +97,36 @@ def test_response_origin_validation_rejects_redirects_and_cross_host_responses()
         validate_response_origin(ResponseWithUrl(302, "https://evil.invalid"), "https://example.test")
     with pytest.raises(ValueError, match="origin"):
         validate_response_origin(ResponseWithUrl(200, "https://evil.invalid"), "https://example.test")
+
+
+class LimitedResponse(Response):
+    def __init__(self, status_code: int, retry_after: str | None):
+        super().__init__(status_code)
+        self.headers = {} if retry_after is None else {"Retry-After": retry_after}
+
+
+@pytest.mark.parametrize(
+    ("retry_after", "expected_sleep"),
+    [
+        ("5", 5.0),  # the server's hint wins over the 0.25 s backoff
+        ("0", 0.25),  # never shorter than our own backoff
+        ("3600", 30.0),  # capped so a rate limit cannot stall the build
+        ("Wed, 21 Oct 2026 07:28:00 GMT", 0.25),  # HTTP dates are ignored
+        ("-4", 0.25),
+        (None, 0.25),
+    ],
+)
+def test_request_with_retry_honours_a_bounded_retry_after(retry_after, expected_sleep) -> None:
+    responses = [LimitedResponse(429, retry_after), Response(200)]
+    sleeps: list[float] = []
+
+    response, attempts = request_with_retry(
+        lambda _url, **_kwargs: responses.pop(0),
+        "https://example.test",
+        timeout=1,
+        sleep=sleeps.append,
+    )
+
+    assert response.status_code == 200
+    assert attempts == 2
+    assert sleeps == [expected_sleep]

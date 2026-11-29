@@ -455,6 +455,25 @@ def market_wide_payload(trade_date: str | None, simulated: bool, twse_path: Path
     return {"status": "ok", "trade_date": snapshot["trade_date"], "columns": columns, "rows": snapshot["all"], "sources": TWSE_SOURCES}
 
 
+def common_trading_days(prices: pd.DataFrame) -> pd.DataFrame:
+    """Keep the dates every symbol traded on, and say what that cost.
+
+    One suspended symbol removes a date for all of them. That is the intended
+    method (every comparison uses the same calendar), but if it drops the
+    latest date the site would quietly publish a day-old snapshot, so the build
+    log names the symbols that are missing it.
+    """
+    common = prices.dropna()
+    dropped = len(prices) - len(common)
+    if dropped:
+        print(f"Common calendar: dropped {dropped} of {len(prices)} dates missing a price for some symbol.", flush=True)
+        if len(prices) and (not len(common) or common.index[-1] != prices.index[-1]):
+            latest = prices.iloc[-1]
+            missing = ", ".join(map(str, latest[latest.isna()].index[:20]))
+            print(f"WARNING: latest date {prices.index[-1]} dropped; no price for: {missing}", flush=True)
+    return common
+
+
 def _analyse_symbol(job):
     symbol, dates, prices, truth, jump_dates = job
     returns = np.diff(np.log(prices))
@@ -480,7 +499,7 @@ def export(out_dir: Path, cleaned_path: Path | None = None, twse_path: Path | No
     input_bytes = Path(cleaned_path or project_path(config["data"]["cleaned_path"])).read_bytes()
     cleaned = pd.read_csv(io.BytesIO(input_bytes), dtype={"symbol": "string"})
     cleaned = cleaned.sort_values(["symbol", "date"], kind="stable")
-    wide = cleaned.pivot(index="date", columns="symbol", values="close").sort_index().dropna()
+    wide = common_trading_days(cleaned.pivot(index="date", columns="symbol", values="close").sort_index())
     if len(wide) < MIN_HISTORY_DAYS:
         raise InsufficientHistoryError(f"Need at least {MIN_HISTORY_DAYS} common trading days; got {len(wide)}.")
     dates = list(wide.index)

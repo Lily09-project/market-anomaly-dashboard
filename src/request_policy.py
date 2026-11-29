@@ -12,6 +12,21 @@ from urllib.parse import urlsplit
 DEFAULT_RETRY_ATTEMPTS = 2
 DEFAULT_BACKOFF_SECONDS = 0.25
 RETRYABLE_STATUS_CODES = frozenset({408, 425, 429, 500, 502, 503, 504})
+# A server's Retry-After is honoured up to this many seconds, so a rate limit
+# slows a build down instead of failing it, but can never stall it for long.
+MAX_RETRY_AFTER_SECONDS = 30.0
+
+
+def _retry_after_seconds(response: Any) -> float | None:
+    """Seconds from a numeric Retry-After header; dates and junk are ignored."""
+    headers = getattr(response, "headers", None) or {}
+    try:
+        value = float(str(headers.get("Retry-After", "")).strip())
+    except (TypeError, ValueError):
+        return None
+    if value != value or value < 0:
+        return None
+    return min(value, MAX_RETRY_AFTER_SECONDS)
 
 
 class RequestBudgetExceeded(RuntimeError):
@@ -133,10 +148,12 @@ def request_with_retry(
             response = request_get(url, timeout=timeout, stream=True, allow_redirects=False)
             status_code = getattr(response, "status_code", None)
             if status_code in RETRYABLE_STATUS_CODES and attempt < attempts:
+                wait = backoff_seconds * (2 ** (attempt - 1))
+                retry_after = _retry_after_seconds(response)
                 close = getattr(response, "close", None)
                 if callable(close):
                     close()
-                sleep(backoff_seconds * (2 ** (attempt - 1)))
+                sleep(max(wait, retry_after) if retry_after is not None else wait)
                 continue
             return response, attempt
         except Exception as exc:

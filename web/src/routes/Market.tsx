@@ -1,7 +1,8 @@
-import { useDeferredValue, useEffect, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useDataset, useDocumentTitle, useRoute } from "../app/hooks";
 import { Icon } from "../components/Icon";
 import { ScrollRegion } from "../components/ScrollRegion";
+import { Sparkline } from "../components/Sparkline";
 import { Gate } from "../components/States";
 import { formatNumber, formatSigned, formatSignedPercent } from "../lib/format";
 import { isEtf, marketBreadth, selectMarketRows } from "../lib/marketTable";
@@ -30,6 +31,9 @@ const KINDS: { value: MarketKind | undefined; label: string }[] = [
 
 const hundredMillion = (value: number | null) => (value === null ? "—" : formatNumber(value / 1e8, 2));
 
+/** Trading days in the trend column: about three months. */
+const TREND_DAYS = 60;
+
 function MarketView({ market, overview, route }: { market: TwseMarket; overview: Overview; route: MarketRoute }) {
   const [, navigate] = useRoute();
   const [query, setQuery] = useState(route.q ?? "");
@@ -41,6 +45,11 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
   const [paging, setPaging] = useState({ key: filterKey, limit: PAGE });
   const limit = paging.key === filterKey ? paging.limit : PAGE;
   const analysed = new Set(overview.symbols.filter((s) => !s.is_control).map((s) => s.symbol));
+  // The last 60 closes of each analysed symbol, for the trend column.
+  const trends = useMemo(
+    () => new Map(overview.symbols.filter((s) => !s.is_control).map((s) => [s.symbol, s.close.slice(-TREND_DAYS)])),
+    [overview],
+  );
 
   // Back/forward or the nav link can change ?q= while this page stays mounted:
   // adopt the URL's search unless it is the one this box just wrote.
@@ -193,6 +202,7 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
                         r[1]
                       )}
                       {isEtf(r[0]) && <span className="tag market-etf">ETF</span>}
+                      {trends.has(r[0]) && <Sparkline values={trends.get(r[0])!} label={`近 ${TREND_DAYS} 個交易日`} />}
                     </td>
                     <td className="num">{formatNumber(r[2], 2)}</td>
                     <td className="num market-change" data-sign={sign}>
