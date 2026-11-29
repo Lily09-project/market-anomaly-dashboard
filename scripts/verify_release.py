@@ -31,6 +31,13 @@ FORBIDDEN_TRACKED_PREFIXES = (
 )
 
 
+def is_env_file(path: str) -> bool:
+    """A dotenv file anywhere in the tree (.env, .env.local, web/.env.production),
+    except the committed template .env.example."""
+    name = path.rsplit("/", 1)[-1]
+    return name == ".env" or (name.startswith(".env.") and name != ".env.example")
+
+
 def _normalise_package_name(value: str) -> str:
     return re.sub(r"[-_.]+", "-", value.strip().lower())
 
@@ -122,7 +129,7 @@ def run_checks() -> list[str]:
         leaked = [
             path
             for path in tracked
-            if path == ".env" or path.startswith(FORBIDDEN_TRACKED_PREFIXES)
+            if is_env_file(path) or path.startswith(FORBIDDEN_TRACKED_PREFIXES)
         ]
         if leaked:
             failures.append("private/generated paths are tracked: " + ", ".join(leaked))

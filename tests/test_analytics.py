@@ -282,3 +282,45 @@ def test_block_bootstrap_is_reproducible_and_uses_whole_blocks() -> None:
     assert summary["cvar95"] >= summary["var95"] and summary["cvar99"] >= summary["var99"]
     assert summary["var99"] >= summary["var95"]
     assert list(summary["fan"]) == ["0.05", "0.25", "0.5", "0.75", "0.95"]
+
+
+def _reference_forward_backward(x, means, variances, transition, initial):
+    """The textbook scaled recursions, one time step at a time, as a reference."""
+    n, k = len(x), len(means)
+    b = np.maximum(hmm._emission(x, means, variances), 1e-300)
+    alpha, beta, scale = np.empty((n, k)), np.empty((n, k)), np.empty(n)
+    alpha[0] = initial * b[0]
+    scale[0] = alpha[0].sum()
+    alpha[0] /= scale[0]
+    for t in range(1, n):
+        alpha[t] = (alpha[t - 1] @ transition) * b[t]
+        scale[t] = alpha[t].sum()
+        alpha[t] /= scale[t]
+    beta[-1] = 1.0
+    for t in range(n - 2, -1, -1):
+        beta[t] = (transition @ (b[t + 1] * beta[t + 1])) / scale[t + 1]
+    gamma = alpha * beta
+    gamma /= gamma.sum(axis=1, keepdims=True)
+    xi_sum = np.zeros((k, k))
+    for t in range(n - 1):
+        xi_sum += alpha[t][:, None] * transition * (b[t + 1] * beta[t + 1])[None, :] / scale[t + 1]
+    return gamma, xi_sum, float(np.log(scale).sum())
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_forward_backward_matches_the_step_by_step_reference(seed):
+    rng = np.random.default_rng(seed)
+    n, k = int(rng.integers(200, 900)), 3
+    x = rng.normal(0, 0.01, n) * np.where(rng.random(n) < 0.3, 3.0, 1.0)
+    x[rng.random(n) < 0.03] = np.nan
+    means = rng.normal(0, 0.002, k)
+    variances = rng.uniform(1e-5, 4e-4, k)
+    transition = rng.uniform(0.01, 1.0, (k, k))
+    np.fill_diagonal(transition, 20.0)
+    transition /= transition.sum(axis=1, keepdims=True)
+    initial = np.full(k, 1.0 / k)
+    got = hmm._forward_backward(x, means, variances, transition, initial)
+    want = _reference_forward_backward(x, means, variances, transition, initial)
+    np.testing.assert_allclose(got[0], want[0], rtol=1e-12, atol=1e-14)
+    np.testing.assert_allclose(got[1], want[1], rtol=1e-12)
+    assert got[2] == pytest.approx(want[2], rel=1e-12)

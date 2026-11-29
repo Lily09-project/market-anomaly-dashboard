@@ -306,3 +306,26 @@ def test_equity_export_includes_true_last_day_for_both_curves() -> None:
         assert len(equity["dates"]) == len(equity["walk_forward"]) == len(equity["buy_hold"])
         assert equity["walk_forward"][-1] == pytest.approx(np.prod(1 + returns), abs=5.01e-5)
         assert equity["buy_hold"][-1] == pytest.approx(prices[end] / prices[start - 1], abs=5.01e-5)
+
+
+def test_common_trading_days_reports_a_dropped_latest_date(capsys) -> None:
+    from src.export_web import common_trading_days
+
+    prices = pd.DataFrame(
+        {"1111": [10.0, 11.0, 12.0], "2222": [20.0, None, None]},
+        index=["2026-01-02", "2026-01-05", "2026-01-06"],
+    )
+    common = common_trading_days(prices)
+
+    assert list(common.index) == ["2026-01-02"]
+    out = capsys.readouterr().out
+    assert "dropped 2 of 3 dates" in out
+    assert "latest date 2026-01-06 dropped; no price for: 2222" in out
+
+
+def test_common_trading_days_is_quiet_when_nothing_is_dropped(capsys) -> None:
+    from src.export_web import common_trading_days
+
+    prices = pd.DataFrame({"1111": [10.0, 11.0]}, index=["2026-01-02", "2026-01-05"])
+    assert common_trading_days(prices).equals(prices)
+    assert capsys.readouterr().out == ""
