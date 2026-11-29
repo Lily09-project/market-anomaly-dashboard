@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useDataset, useRoute } from "../app/hooks";
 import { routeToHash, type Route } from "../lib/router";
 import { Icon, type IconName } from "./Icon";
+import { KeyboardHelp } from "./KeyboardHelp";
 import "./Shell.css";
 
 /** Navigation keeps the selected symbol, so switching pages never loses context. */
@@ -78,6 +79,8 @@ export function Shell({ children }: { children: ReactNode }) {
             </p>
             <p>
               <a href={routeToHash({ name: "data" })}>方法、限制與資料完整性</a>
+              {" · "}
+              <KeyboardHelp />
             </p>
           </div>
         </div>

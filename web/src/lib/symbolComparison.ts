@@ -1,15 +1,26 @@
-/** Positive closes on shared trading dates, normalized to the first shared close. */
-export function compareCloses(dates: readonly string[], a: readonly number[], b: readonly number[], lastDays: number | null) {
+const usable = (value: number | undefined): value is number => value !== undefined && Number.isFinite(value) && value > 0;
+
+/**
+ * Positive closes on shared trading dates, normalized to the first shared close.
+ * With a third series, a date is shared only when all three have a close.
+ */
+export function compareCloses(dates: readonly string[], a: readonly number[], b: readonly number[], lastDays: number | null, c?: readonly number[]) {
   const shared = dates.flatMap((date, i) => {
     const left = a[i];
     const right = b[i];
-    return left !== undefined && right !== undefined && Number.isFinite(left) && Number.isFinite(right) && left > 0 && right > 0
-      ? [{ date, left, right }] : [];
+    const third = c?.[i];
+    if (!usable(left) || !usable(right) || (c && !usable(third))) return [];
+    return [{ date, left, right, third }];
   });
   const rows = lastDays === null ? shared : shared.slice(-lastDays);
   const first = rows[0];
   if (!first || rows.length < 2) return null;
-  return rows.map(({ date, left, right }) => ({ date, a: 100 * left / first.left, b: 100 * right / first.right }));
+  return rows.map(({ date, left, right, third }) => ({
+    date,
+    a: 100 * left / first.left,
+    b: 100 * right / first.right,
+    ...(c && third !== undefined && first.third !== undefined ? { c: 100 * third / first.third } : {}),
+  }));
 }
 
 export function comparisonMetrics(index: readonly number[]) {

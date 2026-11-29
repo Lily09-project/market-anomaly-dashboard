@@ -23,6 +23,7 @@ export function SymbolSearch({
   labelledBy,
   id,
   shortcut = false,
+  placeholder,
 }: {
   options: SymbolOption[];
   value: string;
@@ -33,6 +34,8 @@ export function SymbolSearch({
   /** Lets an external <label htmlFor> name the input. */
   id?: string;
   shortcut?: boolean;
+  /** Shown when nothing is picked yet (an optional field). */
+  placeholder?: string;
 }) {
   const auto = useId();
   const inputId = id ?? `${auto}-input`;
@@ -111,10 +114,11 @@ export function SymbolSearch({
   };
 
   const display = selected ? `${selected.symbol} ${selected.name}` : value;
+  const prompt = display || placeholder || "";
   const activeId = open && rows[active] ? `${auto}-opt-${active}` : undefined;
 
   return (
-    <div className="symbol-search" data-open={open || undefined}>
+    <div className="symbol-search" data-open={open || undefined} data-empty={!selected || undefined}>
       <Icon name="search" size={16} className="symbol-search-icon" />
       <input
         ref={input}
@@ -131,7 +135,7 @@ export function SymbolSearch({
         autoComplete="off"
         spellCheck={false}
         enterKeyHint="go"
-        placeholder={open ? `${display} · 輸入代號或名稱` : display}
+        placeholder={open ? (display ? `${display} · 輸入代號或名稱` : "輸入代號或名稱") : prompt}
         value={open ? query : display}
         onFocus={(event) => {
           openList();

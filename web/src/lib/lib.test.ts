@@ -375,3 +375,21 @@ describe("judge-facing summaries", () => {
     expect(axisTicks(0, 4)).toEqual([]);
   });
 });
+
+describe("compare route with an optional third symbol", () => {
+  it("round-trips also and drops an empty one", () => {
+    const route = parseRoute("#/compare?symbol=2330&against=0050&also=2454&period=3y");
+    expect(route).toMatchObject({ name: "compare", symbol: "2330", against: "0050", also: "2454", period: "3y" });
+    expect(parseRoute(routeToHash(route))).toEqual(route);
+    expect(parseRoute("#/compare?symbol=2330&also=")).toMatchObject({ also: undefined });
+  });
+});
+
+describe("sparklinePoints", () => {
+  it("scales into the box with y growing down and skips missing values", async () => {
+    const { sparklinePoints } = await import("../components/Sparkline");
+    expect(sparklinePoints([1, 2, 3], 12, 10, 1)).toBe("1.0,9.0 6.0,5.0 11.0,1.0");
+    expect(sparklinePoints([5, Number.NaN, 5], 12, 10, 1)).toBe("1.0,9.0 11.0,9.0");
+    expect(sparklinePoints([4], 12, 10)).toBe("");
+  });
+});

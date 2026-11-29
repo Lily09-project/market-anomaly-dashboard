@@ -318,3 +318,26 @@
     min-height: 44px;
   }
 }
+
+/* ---- Trend: a 60-day sparkline beside each analysed symbol's name ---- */
+.market-name .sparkline {
+  display: inline-flex;
+  margin-left: var(--space-2);
+  vertical-align: middle;
+}
+
+.sparkline polyline {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.sparkline[data-sign="1"] polyline {
+  stroke: var(--up);
+}
+
+.sparkline[data-sign="-1"] polyline {
+  stroke: var(--down);
+}
