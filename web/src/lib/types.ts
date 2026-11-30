@@ -55,6 +55,8 @@ export interface MarketEvent {
 
 export interface Study {
   n: number;
+  event_days?: number;
+  event_bootstrap_day3?: [number | null, number | null];
   offsets: number[];
   car: (number | null)[];
   low: (number | null)[];

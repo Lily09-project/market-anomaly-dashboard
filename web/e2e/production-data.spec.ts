@@ -99,6 +99,11 @@ test.describe("正式公開行情資料", () => {
     await expect(page.getByTestId("pbo")).toBeVisible();
     await expect(page.getByTestId("heat-oos")).toBeVisible();
 
+    await openRoute(page, "/events");
+    await expect(page.locator("figcaption", { hasText: /負向衝擊之後（\d+ 個事件，涵蓋 \d+ 個交易日）/ })).toBeVisible();
+    await page.getByText("比較新舊方法的第 3 天 95% 區間", { exact: true }).click();
+    await expect(page.getByText(/負向 · 按日期重抽.*逐事件重抽/)).toBeVisible();
+
     const market = await fetchJson<{ status: string; trade_date: string | null; rows: [string, string, number | null][] }>(page, "twse_market.json");
     expect(["ok", "unavailable"]).toContain(market.status);
     if (market.status === "ok") {
