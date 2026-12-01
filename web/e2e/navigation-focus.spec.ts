@@ -1,4 +1,4 @@
-import { expect, openRoute, test } from "./fixtures";
+import { expect, openNavigation, openRoute, test } from "./fixtures";
 
 test("keyboard focus reaches main while a lazy page is loading", async ({ page }) => {
   let releaseChunk!: () => void;
@@ -14,8 +14,8 @@ test("keyboard focus reaches main while a lazy page is loading", async ({ page }
   try {
     await openRoute(page, "/");
     await expect(main).not.toBeFocused();
-    const link = page.getByRole("navigation", { name: "主要頁面" })
-      .getByRole("link", { name: "資料可信度" });
+    const nav = await openNavigation(page);
+    const link = nav.getByRole("link", { name: "資料可信度" });
     await link.focus();
     await link.press("Enter");
     await expect(main.getByText("頁面載入中…")).toBeVisible();

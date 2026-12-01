@@ -1,4 +1,4 @@
-import { expect, expectAccessible, openRoute, test } from "./fixtures";
+import { expect, expectAccessible, openNavigation, openRoute, test } from "./fixtures";
 
 // CI enforces the 1.5 s load budget. A local run often shares the CPU with other work,
 // so it gets more slack; set CI=1 to check the real budget locally.
@@ -27,18 +27,18 @@ test.describe("Q4/Q5 navigation, keyboard and accessibility", () => {
     await expect(page.locator("main")).toBeFocused();
     await expect(page.locator("main")).toHaveCSS("outline-style", "solid");
     await expect(page.locator("main")).toHaveCSS("outline-width", "3px");
-    const nav = page.getByRole("navigation", { name: "主要頁面" });
+    const nav = await openNavigation(page);
     await nav.getByRole("link", { name: "誠實回測" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.locator("h1")).toHaveText("誠實回測實驗室");
-    await expect(nav.getByRole("link", { name: "誠實回測" })).toHaveAttribute("aria-current", "page");
     await expect(page.locator("main")).toBeFocused();
+    await expect((await openNavigation(page)).getByRole("link", { name: "誠實回測" })).toHaveAttribute("aria-current", "page");
     await expect(page).toHaveTitle(/誠實回測實驗室/);
   });
 
   test("navigation keeps the selected symbol", async ({ page }) => {
     await openRoute(page, "/?symbol=2330");
-    await page.getByRole("navigation", { name: "主要頁面" }).getByRole("link", { name: "市場狀態" }).click();
+    await (await openNavigation(page)).getByRole("link", { name: "市場狀態" }).click();
     await expect(page).toHaveURL(/#\/regimes\?symbol=2330/);
     await expect(page.getByRole("radio", { name: /2330/ })).toBeChecked();
   });

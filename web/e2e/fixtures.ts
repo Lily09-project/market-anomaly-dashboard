@@ -34,6 +34,15 @@ export async function openRoute(page: Page, hash: string) {
   await expect(page.locator("main h1").first()).toBeVisible();
 }
 
+export async function openNavigation(page: Page) {
+  const nav = page.getByRole("navigation", { name: "主要頁面" });
+  const more = nav.getByText("更多", { exact: true });
+  if (await more.isVisible() && await nav.locator("details[open]").count() === 0) {
+    await more.press("Enter");
+  }
+  return nav;
+}
+
 export async function expectAccessible(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
