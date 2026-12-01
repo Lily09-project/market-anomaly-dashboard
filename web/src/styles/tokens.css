@@ -1,4 +1,4 @@
-/* Design tokens for Market Regime Lab: one fixed dark palette. Colour values are frozen. */
+/* Design tokens for Market Regime Lab: one fixed dark palette. */
 :root {
   color-scheme: dark;
   --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -29,13 +29,15 @@
   --focus: #8ab4ff;
   --shadow: none;
 
-  /* Market states: calm, choppy, turbulent. Bands use the soft variants. */
-  --state-0: #42dbad;
-  --state-0-soft: #173e35;
-  --state-1: #fcd535;
-  --state-1-soft: #39351d;
-  --state-2: #ff8094;
-  --state-2-soft: #45252e;
+  /* Market states: calm, choppy, turbulent. Bands use the soft variants.
+     Blue / violet / orange, so a state never reads as a price move (red up,
+     green down) and choppy never blends into the yellow accent. */
+  --state-0: #5eb3ff;
+  --state-0-soft: #15283d;
+  --state-1: #c3a6ff;
+  --state-1-soft: #2b2543;
+  --state-2: #ff9a52;
+  --state-2-soft: #42281a;
 
   --radius-s: 4px;
   --radius-m: 6px;

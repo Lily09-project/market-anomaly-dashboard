@@ -493,3 +493,8 @@
 .contents a:is(:hover, :focus-visible) .contents-icon {
   transform: scale(1.12);
 }
+
+/* Short card blurbs: avoid a lone character on the last line at tablet widths. */
+.contents-text span {
+  text-wrap: pretty;
+}
