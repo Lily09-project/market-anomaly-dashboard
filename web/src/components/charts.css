@@ -59,6 +59,9 @@
 }
 
 /* Colour and dash differ, so lines stay distinguishable without colour. */
+.series-0 {
+  stroke: var(--ink);
+}
 .series-1 {
   stroke: var(--chart-1);
 }
@@ -206,6 +209,7 @@
   pointer-events: none;
 }
 
+.chart .hover-dot-0 { fill: var(--ink); }
 .chart .hover-dot-1 { fill: var(--chart-1); }
 .chart .hover-dot-2 { fill: var(--chart-2); }
 .chart .hover-dot-3 { fill: var(--chart-3); }
@@ -265,4 +269,24 @@
   font-family: var(--font-num);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
+}
+
+/* ---- A lone line: soft fill to the axis and a ringed dot on the latest value ---- */
+.chart .series-area {
+  pointer-events: none;
+}
+
+.area-stop-0 { stop-color: var(--ink); }
+.area-stop-1 { stop-color: var(--chart-1); }
+.area-stop-2 { stop-color: var(--chart-2); }
+.area-stop-3 { stop-color: var(--chart-3); }
+.area-stop-4 { stop-color: var(--chart-4); }
+
+.chart .end-dot {
+  pointer-events: none;
+}
+
+.chart .end-halo {
+  stroke: none;
+  opacity: 0.25;
 }

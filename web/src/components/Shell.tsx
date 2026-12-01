@@ -77,11 +77,11 @@ export function Shell({ children }: { children: ReactNode }) {
               )}
               本站僅供研究與教學，不構成任何投資建議；所有績效與風險數字都是歷史或模擬結果，不代表未來表現。
             </p>
-            <p>
+            <div className="footer-links">
               <a href={routeToHash({ name: "data" })}>方法、限制與資料完整性</a>
               {" · "}
               <KeyboardHelp />
-            </p>
+            </div>
           </div>
         </div>
       </footer>

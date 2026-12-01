@@ -322,9 +322,9 @@ function Dashboard({ overview, regimes, backtest, events, provenance, route }: {
               </table>
             }
           >
-            <LineChart series={[{ key: "close", label: "收盤價", values: close, tone: 1 }]} labels={dates} stripes={stripes} format={(v) => formatNumber(v, 0)} valueFormat={(v) => formatNumber(v, 2)} height={320} />
+            <LineChart series={[{ key: "close", label: "收盤價", values: close, tone: 0 }]} labels={dates} stripes={stripes} format={(v) => formatNumber(v, 0)} valueFormat={(v) => formatNumber(v, 2)} height={320} />
           </ChartFrame>
-          <Legend items={[{ key: "close", label: "收盤價", tone: 1 }, ...regime.labels.map((label, state) => ({ key: label, label, state }))]} />
+          <Legend items={[{ key: "close", label: "收盤價", tone: 0 }, ...regime.labels.map((label, state) => ({ key: label, label, state }))]} />
           <p className="chart-note">
             怎麼看：線是收盤價（元），背景顏色是模型每天判定的狀態，顏色換了就代表狀態切換。
             {split && <> 價格已依官方公告還原 {split.effective_date} 的 1 拆 {split.new_units_per_old} 分割。</>}
@@ -356,7 +356,7 @@ function Dashboard({ overview, regimes, backtest, events, provenance, route }: {
               </table>
             }
           >
-            <LineChart series={[{ key: "vol", label: "波動率", values: vol, tone: 2 }]} labels={dates} stripes={stripes} format={(v) => formatPercent(v, 0)} valueFormat={(v) => formatPercent(v, 1)} height={180} />
+            <LineChart series={[{ key: "vol", label: "波動率", values: vol, tone: 0 }]} labels={dates} stripes={stripes} format={(v) => formatPercent(v, 0)} valueFormat={(v) => formatPercent(v, 1)} height={180} />
           </ChartFrame>
         </section>
       </div>

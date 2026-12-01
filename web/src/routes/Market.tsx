@@ -4,7 +4,7 @@ import { Icon } from "../components/Icon";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { Sparkline } from "../components/Sparkline";
 import { Gate } from "../components/States";
-import { formatNumber, formatSigned, formatSignedPercent } from "../lib/format";
+import { formatNumber, formatSignedCount, formatSignedPercent } from "../lib/format";
 import { isEtf, marketBreadth, selectMarketRows } from "../lib/marketTable";
 import { routeToHash, type MarketKind, type MarketSort, type Route } from "../lib/router";
 import type { Overview, TwseMarket } from "../lib/types";
@@ -212,7 +212,7 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
                     <td className="num">{formatNumber(r[6], 2)}</td>
                     <td className="num">{r[7] === null ? "—" : `${formatNumber(r[7], 2)}%`}</td>
                     <td className="num">{formatNumber(r[8], 2)}</td>
-                    <td className="num">{formatSigned(r[10], 0)}</td>
+                    <td className="num">{formatSignedCount(r[10])}</td>
                   </tr>
                 );
               })}
