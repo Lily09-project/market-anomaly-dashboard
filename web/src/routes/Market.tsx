@@ -80,6 +80,7 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
   const byValue = { name: "market", sort: "value_twd", desc: true } as const;
   const total = Math.max(market.rows.length, 1);
   const share = (n: number) => `${((n / total) * 100).toFixed(2)}%`;
+  const sortDirection = (column: MarketSort) => sort === column ? (desc ? "descending" : "ascending") : undefined;
 
   return (
     <div className="stack">
@@ -127,7 +128,7 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
         </div>
       </section>
 
-      <div className="market-controls">
+      <section className="market-controls" aria-label="篩選報價">
         <label className="field market-search">
           <span>搜尋代號或名稱</span>
           <input className="input" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="例如 2330 或 台積" maxLength={40} />
@@ -160,7 +161,7 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
             </label>
           ))}
         </fieldset>
-      </div>
+      </section>
 
       <section className="quote-board" aria-labelledby="board-title">
         <div className="quote-board-head">
@@ -173,15 +174,15 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
           <table className="market-table" data-testid="market-table">
             <thead>
               <tr>
-                <th scope="col">代號</th>
+                <th scope="col" aria-sort={sortDirection("code")}>代號</th>
                 <th scope="col">名稱</th>
                 <th scope="col" className="num">收盤</th>
-                <th scope="col" className="num">漲跌幅</th>
-                <th scope="col" className="num">成交值（億）</th>
-                <th scope="col" className="num">本益比</th>
-                <th scope="col" className="num">殖利率</th>
-                <th scope="col" className="num">淨值比</th>
-                <th scope="col" className="num">融資增減（張）</th>
+                <th scope="col" className="num" aria-sort={sortDirection("change_pct")}>漲跌幅</th>
+                <th scope="col" className="num" aria-sort={sortDirection("value_twd")}>成交值（億）</th>
+                <th scope="col" className="num" aria-sort={sortDirection("pe")}>本益比</th>
+                <th scope="col" className="num" aria-sort={sortDirection("dividend_yield_pct")}>殖利率</th>
+                <th scope="col" className="num" aria-sort={sortDirection("pb")}>淨值比</th>
+                <th scope="col" className="num" aria-sort={sortDirection("margin_change")}>融資增減（張）</th>
               </tr>
             </thead>
             <tbody>
@@ -221,7 +222,7 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
         </ScrollRegion>
         {rows.length === 0 && (
           <div className="state state-empty market-empty">
-            <strong>找不到符合「{deferred}」的證券</strong>
+            <strong>{deferred.trim() ? `找不到符合「${deferred.trim()}」的證券` : "目前的篩選條件沒有結果"}</strong>
             <p className="muted">試試代號或名稱的一部分，或把類型切回「全部」。</p>
           </div>
         )}

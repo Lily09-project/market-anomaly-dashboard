@@ -107,7 +107,14 @@ test.describe("正式公開行情資料", () => {
       const tsmc = market.rows.find((row) => row[0] === "2330");
       expect(tsmc?.[2]).toBe(twse.symbols["2330"]?.close);
       await openRoute(page, "/market?q=2330");
-      await expect(page.getByTestId("market-table").locator("tbody tr")).toHaveCount(1);
+      const quotes = page.getByTestId("market-table");
+      await expect(quotes.locator("tbody tr")).toHaveCount(1);
+      await expect(quotes.getByRole("columnheader", { name: "代號" })).toHaveAttribute("aria-sort", "ascending");
+      const filters = page.getByRole("region", { name: "篩選報價" });
+      await filters.getByRole("combobox", { name: "排序", exact: true }).selectOption("change_pct");
+      await filters.getByRole("radio", { name: "由大到小" }).check();
+      await expect(quotes.getByRole("columnheader", { name: "漲跌幅" })).toHaveAttribute("aria-sort", "descending");
+      await expect(quotes.locator("th[aria-sort]")).toHaveCount(1);
       await expectAccessible(page);
     }
 
