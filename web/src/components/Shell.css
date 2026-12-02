@@ -1,4 +1,4 @@
-/* Site chrome: a slim terminal bar on desktop, a two-row tab grid on phones.
+/* Site chrome: a slim terminal bar on desktop and a compact tab row on phones.
    Flat top nav: solid canvas and one hairline, no blur or glass. */
 .site-header {
   position: sticky;
@@ -210,7 +210,11 @@
   }
 }
 
-/* Phones: the header scrolls away; all eight destinations stay visible as a tab grid. */
+.site-nav .nav-more {
+  display: none;
+}
+
+/* Phones: keep common destinations on one row and disclose the rest on demand. */
 @media (max-width: 640px) {
   .site-header {
     position: static;
@@ -230,10 +234,51 @@
     overflow: visible;
   }
 
-  .site-nav ul {
+  .site-nav > ul {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.4em), 1fr));
-    gap: 4px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .site-nav .nav-desktop-only {
+    display: none;
+  }
+
+  .site-nav .nav-more {
+    display: block;
+  }
+
+  .nav-more summary {
+    display: grid;
+    place-content: center;
+    min-height: 44px;
+    padding: 4px;
+    border: var(--hairline);
+    border-radius: var(--radius-s);
+    background: var(--bg-sunken);
+    color: var(--ink);
+    cursor: pointer;
+    font-size: var(--label);
+    text-align: center;
+  }
+
+  .nav-more summary::after { content: "▾" / ""; }
+  .nav-more details[open] summary::after { content: "▴" / ""; }
+  .nav-more summary[data-current] { border-color: var(--accent); color: var(--accent); }
+
+  .site-nav .nav-more ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    position: absolute;
+    inset: 100% 0 auto;
+    padding: var(--space-2) var(--space-4);
+    gap: var(--space-2);
+    background: var(--bg);
+    border-bottom: var(--hairline);
+  }
+
+  .site-header {
+    position: relative;
   }
 
   .site-nav a {

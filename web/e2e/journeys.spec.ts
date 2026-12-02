@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, expectAccessible, fetchJson, openRoute, test } from "./fixtures";
+import { expect, expectAccessible, fetchJson, openNavigation, openRoute, test } from "./fixtures";
 
 interface Overview {
   dates: string[];
@@ -183,7 +183,7 @@ test.describe("F8 全市場盤後", () => {
     await expect(rows).toHaveCount(1);
     await expectAccessible(page);
     // The nav link clears the search even though the page stays mounted.
-    await page.getByRole("navigation", { name: "主要頁面" }).getByRole("link", { name: "全市場" }).click();
+    await (await openNavigation(page)).getByRole("link", { name: "全市場" }).click();
     await expect(page.getByLabel("搜尋代號或名稱")).toHaveValue("");
     await expect(page).not.toHaveURL(/q=/);
     expect(await rows.count()).toBeGreaterThan(1);

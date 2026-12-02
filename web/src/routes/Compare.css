@@ -1,0 +1,64 @@
+.compare-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+}
+
+.compare-controls .field {
+  min-width: 0;
+}
+
+.compare-controls > .field:has(#compare-period) {
+  grid-column: 1 / -1;
+}
+
+.compare-third {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.compare-third > summary {
+  min-height: 44px;
+  padding-block: var(--space-2);
+  cursor: pointer;
+  color: var(--accent);
+}
+
+@media (max-width: 900px) {
+  .compare-controls .symbol-search-input {
+    padding-inline-end: var(--space-2);
+  }
+
+  .compare-controls .symbol-search-list li {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+
+  .compare-controls .symbol-search-quote {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .compare-controls {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .compare-controls > .field:has(#compare-period),
+  .compare-third {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 400px) {
+  .compare-controls {
+    padding: var(--space-3);
+  }
+}
+
+@media (max-width: 350px) {
+  .compare-controls {
+    grid-template-columns: 1fr;
+  }
+}

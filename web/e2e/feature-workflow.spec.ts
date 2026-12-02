@@ -1,13 +1,25 @@
+import type { Locator, Page } from "@playwright/test";
 import { expect, openRoute, test } from "./fixtures";
+
+async function pickSymbol(page: Page, field: Locator, symbol: string) {
+  if (await field.evaluate((element) => element instanceof HTMLSelectElement)) {
+    await field.selectOption(symbol);
+  } else {
+    await field.fill(symbol);
+    await page.getByRole("option", { name: new RegExp(`^${symbol} `) }).click();
+  }
+}
+
+const symbolValue = (symbol: string) => new RegExp(`^${symbol}( |$)`);
 
 test("標的比較 keeps settings after reload", async ({ page }) => {
   await openRoute(page, "/compare");
   await expect(page.getByRole("heading", { name: "標的比較" })).toBeVisible();
-  await page.getByLabel("標的 A", { exact: true }).selectOption("2330");
-  await page.getByLabel("標的 B", { exact: true }).selectOption("2330");
+  await pickSymbol(page, page.getByRole("combobox", { name: "標的 A", exact: true }), "2330");
+  await pickSymbol(page, page.getByRole("combobox", { name: "標的 B", exact: true }), "2330");
   await expect(page).toHaveURL(/against=2330/);
   await page.reload();
-  await expect(page.getByLabel("標的 B", { exact: true })).toHaveValue("2330");
+  await expect(page.getByRole("combobox", { name: "標的 B", exact: true })).toHaveValue(symbolValue("2330"));
   const tradingDay = page.getByRole("slider", { name: "查看交易日" });
   const values = page.getByTestId("compare-trading-day-values");
   const latest = await tradingDay.getAttribute("aria-valuetext");
@@ -33,14 +45,15 @@ test("comparison links restore the selected session and swapping keeps that date
   await page.reload();
   await expect(tradingDay).toHaveAttribute("aria-valuetext", date!);
   await page.getByRole("button", { name: "交換標的 A／B" }).click();
-  await expect(page.getByLabel("標的 A", { exact: true })).toHaveValue("2330");
-  await expect(page.getByLabel("標的 B", { exact: true })).toHaveValue("0050");
+  await expect(page.getByRole("combobox", { name: "標的 A", exact: true })).toHaveValue(symbolValue("2330"));
+  await expect(page.getByRole("combobox", { name: "標的 B", exact: true })).toHaveValue(symbolValue("0050"));
   await expect(tradingDay).toHaveAttribute("aria-valuetext", date!);
 });
 
 test("a third symbol joins the comparison, its link and its CSV, and can be removed", async ({ page }) => {
   await openRoute(page, "/compare?symbol=0050&against=2330&period=1y");
-  await page.getByLabel("標的 C（選填）", { exact: true }).selectOption("2317");
+  await page.getByText("加入第三檔標的", { exact: true }).click();
+  await pickSymbol(page, page.getByRole("combobox", { name: "標的 C（選填）", exact: true }), "2317");
   await expect(page).toHaveURL(/also=2317/);
   const stats = page.getByRole("region", { name: "標的統計比較" });
   await expect(stats.getByRole("row")).toHaveCount(4);
@@ -52,6 +65,8 @@ test("a third symbol joins the comparison, its link and its CSV, and can be remo
   await page.getByRole("button", { name: "移除標的 C" }).click();
   await expect(page).not.toHaveURL(/also=/);
   await expect(stats.getByRole("row")).toHaveCount(3);
+  await expect(page.getByText("加入第三檔標的", { exact: true })).toBeFocused();
+  await expect(page.getByRole("combobox", { name: "標的 C（選填）" })).toBeHidden();
 });
 
 test("? opens the keyboard shortcut reference and Esc closes it", async ({ page }) => {

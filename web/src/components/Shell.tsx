@@ -5,6 +5,8 @@ import { Icon, type IconName } from "./Icon";
 import { KeyboardHelp } from "./KeyboardHelp";
 import "./Shell.css";
 
+const MOBILE_PRIMARY = new Set<Route["name"]>(["home", "events", "compare"]);
+
 /** Navigation keeps the selected symbol, so switching pages never loses context. */
 function navItems(symbol: string | undefined): { route: Extract<Route, { name: IconName }>; label: string; match: Route["name"][] }[] {
   return [
@@ -26,6 +28,14 @@ export function Shell({ children }: { children: ReactNode }) {
   const simulated = provenance.status === "ready" ? provenance.data.is_simulated : null;
   const provider = provenance.status === "ready" ? provenance.data.provider : null;
   const symbol = "symbol" in route ? route.symbol : undefined;
+  const items = navItems(symbol);
+  const secondary = items.filter((item) => !MOBILE_PRIMARY.has(item.route.name));
+  const navLink = (item: (typeof items)[number]) => (
+    <a href={routeToHash(item.route)} aria-current={item.match.includes(route.name) ? "page" : undefined}>
+      <Icon name={item.route.name} size={16} className="nav-icon" />
+      <span>{item.label}</span>
+    </a>
+  );
 
   return (
     <>
@@ -43,14 +53,15 @@ export function Shell({ children }: { children: ReactNode }) {
           </a>
           <nav aria-label="主要頁面" className="site-nav">
             <ul>
-              {navItems(symbol).map((item) => (
-                <li key={item.label}>
-                  <a href={routeToHash(item.route)} aria-current={item.match.includes(route.name) ? "page" : undefined}>
-                    <Icon name={item.route.name} size={16} className="nav-icon" />
-                    <span>{item.label}</span>
-                  </a>
-                </li>
+              {items.map((item) => (
+                <li key={item.label} className={MOBILE_PRIMARY.has(item.route.name) ? undefined : "nav-desktop-only"}>{navLink(item)}</li>
               ))}
+              <li className="nav-more">
+                <details key={route.name}>
+                  <summary data-current={secondary.some((item) => item.match.includes(route.name)) || undefined}>更多</summary>
+                  <ul>{secondary.map((item) => <li key={item.label}>{navLink(item)}</li>)}</ul>
+                </details>
+              </li>
             </ul>
           </nav>
           <div className="site-tools">

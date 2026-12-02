@@ -32,7 +32,7 @@ test("redesigned pages reflow with 200 percent text and retain reachable navigat
   }
 });
 
-test("the selected symbol chip is scrolled into view inside the toolbar rail", async ({ page }) => {
+test("the selected symbol stays reachable in the toolbar", async ({ page }) => {
   // 1024px is the narrowest sticky toolbar, where the rail scrolls; phones use the same rail.
   for (const width of [1024, 1180, 390]) {
     await page.setViewportSize({ width, height: 800 });
@@ -40,6 +40,14 @@ test("the selected symbol chip is scrolled into view inside the toolbar rail", a
     for (const { symbol } of [symbols.symbols[0]!, symbols.symbols.at(-1)!]) for (const path of ["/", "/regimes"]) {
       await openRoute(page, `${path}?symbol=${symbol}`);
       await page.locator(".analysis").waitFor();
+      const combobox = page.getByRole("combobox", { name: "標的", exact: true });
+      if (await combobox.count()) {
+        await expect(combobox).toHaveValue(new RegExp(`^${symbol} `));
+        const bounds = await combobox.boundingBox();
+        expect(bounds!.x).toBeGreaterThanOrEqual(0);
+        expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width + 1);
+        continue;
+      }
       const chip = page.locator(".symbol-rail input:checked + span");
       await expect(chip).toContainText(symbol);
       const inside = await page.evaluate(() => {

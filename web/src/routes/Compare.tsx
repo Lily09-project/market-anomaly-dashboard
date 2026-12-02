@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useDataset, useDocumentTitle, useRoute } from "../app/hooks";
 import { ChartFrame, Legend, LineChart } from "../components/charts";
 import { PageHead } from "../components/PageHead";
@@ -10,11 +10,13 @@ import { formatNumber, formatPercent } from "../lib/format";
 import { PERIOD_DAYS, routeToHash, type Period, type Route } from "../lib/router";
 import { compareCloses, comparisonMetrics } from "../lib/symbolComparison";
 import type { Overview } from "../lib/types";
+import "./Compare.css";
 
 type CompareRoute = Extract<Route, { name: "compare" }>;
 
 function Comparison({ data, route }: { data: Overview; route: CompareRoute }) {
   const [, navigate] = useRoute();
+  const thirdSummary = useRef<HTMLElement>(null);
   const [selection, setSelection] = useState<{ key: string; index: number }>();
   const symbols = data.symbols.filter((item) => !item.is_control);
   const a = symbols.find((item) => item.symbol === route.symbol) ?? symbols[0];
@@ -41,36 +43,43 @@ function Comparison({ data, route }: { data: Overview; route: CompareRoute }) {
   const value = (row: { a: number; b: number; c?: number }, k: "a" | "b" | "c") => row[k] ?? Number.NaN;
   return (
     <div className="stack">
-      <section className="card controls-row" aria-label="比較設定">
+      <section className="card compare-controls" aria-label="比較設定">
         <div className="field"><label htmlFor="compare-symbol-a">標的 A</label>{searchable
           ? <SymbolSearch id="compare-symbol-a" label="標的 A" options={searchOptions} value={a.symbol} onChange={(symbol) => update({ symbol })} />
           : <select className="input" id="compare-symbol-a" value={a.symbol} onChange={(event) => update({ symbol: event.target.value })}>{options}</select>}</div>
         <div className="field"><label htmlFor="compare-symbol-b">標的 B</label>{searchable
           ? <SymbolSearch id="compare-symbol-b" label="標的 B" options={searchOptions} value={b.symbol} onChange={(against) => update({ against })} />
           : <select className="input" id="compare-symbol-b" value={b.symbol} onChange={(event) => update({ against: event.target.value })}>{options}</select>}</div>
-        <div className="field"><label htmlFor="compare-symbol-c">標的 C（選填）</label>{searchable
+        <details className="compare-third" open={Boolean(c)}>
+          <summary ref={thirdSummary}>{c ? "第三檔標的" : "加入第三檔標的"}</summary>
+          <div className="field"><label htmlFor="compare-symbol-c">標的 C（選填）</label>{searchable
           ? <SymbolSearch id="compare-symbol-c" label="標的 C（選填）" placeholder="加入第三檔" options={searchOptions} value={c?.symbol ?? ""} onChange={(also) => update({ also })} />
           : <select className="input" id="compare-symbol-c" value={c?.symbol ?? ""} onChange={(event) => update({ also: event.target.value || undefined })}>
             <option value="">不加入</option>{options}
           </select>}</div>
+        </details>
         <div className="field"><label htmlFor="compare-period">共同交易期間</label><select className="input" id="compare-period" value={period} onChange={(event) => update({ period: event.target.value as Period })}>
           <option value="1y">近 252 個交易日</option><option value="3y">近 756 個交易日</option><option value="all">全部</option>
         </select></div>
         <button className="btn" type="button" disabled={a.symbol === b.symbol}
           onClick={() => update({ symbol: b.symbol, against: a.symbol })}>交換標的 A／B</button>
-        {c && <button className="btn" type="button" onClick={() => update({ also: undefined })}>移除標的 C</button>}
+        {c && <button className="btn" type="button" onClick={() => {
+          thirdSummary.current?.focus();
+          update({ also: undefined });
+        }}>移除標的 C</button>}
       </section>
       {rows ? <section className="card">
         <p>{rows[0]!.date} 至 {rows.at(-1)!.date} · {rows.length} 個共同交易日{c ? "（三檔皆有收盤的日期）" : ""}</p>
         {route.date && sharedIndex < 0 && <p className="muted">網址中的日期不在這個比較期間，已顯示最後一個共同交易日。</p>}
         <p className="muted">以同一口徑的收盤價比較，第一個共同交易日為 100。報酬未計交易成本。</p>
-        <ScrollRegion label="標的統計比較"><table>
-          <thead><tr><th scope="col">標的</th><th scope="col">累積報酬</th><th scope="col">最大回撤</th><th scope="col">年化波動</th></tr></thead>
-          <tbody>{keys.map((k, i) => {
-            const metrics = comparisonMetrics(rows.map((row) => value(row, k)));
-            return <tr key={k}><th scope="row">{names[i]}</th><td>{formatPercent(metrics.total)}</td><td>{formatPercent(metrics.drawdown)}</td><td>{formatPercent(metrics.volatility)}</td></tr>;
-          })}</tbody>
-        </table></ScrollRegion>
+        <ChartFrame title="收盤價走勢（起點 100）" summary={`${names.join("、")}，${rows.length} 個共同交易日`} table={<table>
+          <thead><tr><th scope="col">日期</th>{names.map((name) => <th key={name} scope="col">{name}</th>)}</tr></thead>
+          <tbody>{rows.map((row) => <tr key={row.date}><th scope="row">{row.date}</th>{keys.map((k) => <td key={k}>{formatNumber(value(row, k), 2)}</td>)}</tr>)}</tbody>
+        </table>}>
+          <LineChart labels={rows.map((row) => row.date)} series={keys.map((k, i) => ({ key: k, label: names[i]!, values: rows.map((row) => value(row, k)), tone: tones[i]! }))}
+            reference={{ value: 100, label: "起點" }} valueFormat={(v) => formatNumber(v, 2)} marker={selectedIndex} onPointSelect={selectDay} />
+          <Legend items={keys.map((k, i) => ({ key: k, label: names[i]!, tone: tones[i]! }))} />
+        </ChartFrame>
         {selectedDay && <div className="stack">
           <label className="field" htmlFor="compare-trading-day">查看交易日</label>
           <input className="input" id="compare-trading-day" type="range" min={0} max={rows.length - 1}
@@ -84,14 +93,13 @@ function Comparison({ data, route }: { data: Overview; route: CompareRoute }) {
             開啟這一天的分享連結
           </a></p>
         </div>}
-        <ChartFrame title="收盤價走勢（起點 100）" summary={`${names.join("、")}，${rows.length} 個共同交易日`} table={<table>
-          <thead><tr><th scope="col">日期</th>{names.map((name) => <th key={name} scope="col">{name}</th>)}</tr></thead>
-          <tbody>{rows.map((row) => <tr key={row.date}><th scope="row">{row.date}</th>{keys.map((k) => <td key={k}>{formatNumber(value(row, k), 2)}</td>)}</tr>)}</tbody>
-        </table>}>
-          <LineChart labels={rows.map((row) => row.date)} series={keys.map((k, i) => ({ key: k, label: names[i]!, values: rows.map((row) => value(row, k)), tone: tones[i]! }))}
-            reference={{ value: 100, label: "起點" }} valueFormat={(v) => formatNumber(v, 2)} marker={selectedIndex} onPointSelect={selectDay} />
-          <Legend items={keys.map((k, i) => ({ key: k, label: names[i]!, tone: tones[i]! }))} />
-        </ChartFrame>
+        <ScrollRegion label="標的統計比較"><table>
+          <thead><tr><th scope="col">標的</th><th scope="col">累積報酬</th><th scope="col">最大回撤</th><th scope="col">年化波動</th></tr></thead>
+          <tbody>{keys.map((k, i) => {
+            const metrics = comparisonMetrics(rows.map((row) => value(row, k)));
+            return <tr key={k}><th scope="row">{names[i]}</th><td>{formatPercent(metrics.total)}</td><td>{formatPercent(metrics.drawdown)}</td><td>{formatPercent(metrics.volatility)}</td></tr>;
+          })}</tbody>
+        </table></ScrollRegion>
         <button className="btn" type="button" onClick={() => downloadText(
           `market-${picked.map((item) => item.symbol).join("-")}.csv`,
           toCsv(
