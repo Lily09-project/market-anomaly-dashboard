@@ -159,6 +159,18 @@ def test_event_study_finds_a_real_drift() -> None:
     assert s.post_low[2] > 0  # CAR(+1..+3) is significantly positive
 
 
+def test_event_study_draws_whole_days_and_keeps_event_weights() -> None:
+    paths = [np.full(16, value) for value in (1.0, 1.0, -1.0)]
+    grouped = events.study(paths, dates=["2026-01-05", "2026-01-05", "2026-01-06"])
+    assert (grouped.n_events, grouped.n_event_days) == (3, 2)
+    assert grouped.post_car[0] == pytest.approx(1 / 3)
+    assert (grouped.post_low[0], grouped.post_high[0]) == (-1.0, 1.0)
+    single = events.study(paths, dates=["2026-01-05"] * 3)
+    assert math.isnan(single.post_low[0]) and math.isnan(single.post_high[0])
+    with pytest.raises(ValueError, match="one date"):
+        events.study(paths, dates=[])
+
+
 # ---------------------------------------------------------------- backtest
 
 def test_moving_average_and_crossover_positions() -> None:

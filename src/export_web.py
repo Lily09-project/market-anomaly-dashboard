@@ -180,15 +180,14 @@ def causal_event_scores(returns: np.ndarray, warmup: int = EVENT_WARMUP) -> tupl
     return z, states
 
 
-def analyse_events(dates: list[str], returns: np.ndarray, model: hmm.HMMResult, path_states: list[list[int]], truth_dates: set[str] | None) -> tuple[dict[str, Any], list[np.ndarray], list[np.ndarray]]:
-    # Retrospective display parameters and smoothed paths are not scoring inputs.
+def analyse_events(dates: list[str], returns: np.ndarray, truth_dates: set[str] | None) -> tuple[dict[str, Any], list[tuple[str, np.ndarray]], list[tuple[str, np.ndarray]]]:
     z, state_at = causal_event_scores(returns)
     found, negatives, positives = [], [], []
     for i in np.flatnonzero(np.abs(np.nan_to_num(z)) > EVENT_Z):
         date = dates[i + 1]
         abnormal = events.abnormal_returns(returns, int(i))
         if abnormal is not None:
-            (negatives if returns[i] < 0 else positives).append(abnormal)
+            (negatives if returns[i] < 0 else positives).append((date, abnormal))
         found.append(
             {
                 "date": date,
@@ -202,10 +201,16 @@ def analyse_events(dates: list[str], returns: np.ndarray, model: hmm.HMMResult, 
     return {"events": found}, negatives, positives
 
 
-def _study_payload(abnormal: list[np.ndarray]) -> dict[str, Any]:
-    s = events.study(abnormal)
+def _study_payload(observations: list[tuple[str, np.ndarray]]) -> dict[str, Any]:
+    dates = [date for date, _ in observations]
+    abnormal = [path for _, path in observations]
+    s = events.study(abnormal, dates=dates)
+    legacy = events.study(abnormal)
+    third = legacy.post_offsets.index(3)
     return {
         "n": s.n_events,
+        "event_days": s.n_event_days,
+        "event_bootstrap_day3": _nums([legacy.post_low[third], legacy.post_high[third]], 5),
         "offsets": s.offsets,
         "car": _nums(s.mean_car, 5),
         "low": _nums(s.low, 5),
@@ -477,8 +482,8 @@ def common_trading_days(prices: pd.DataFrame) -> pd.DataFrame:
 def _analyse_symbol(job):
     symbol, dates, prices, truth, jump_dates = job
     returns = np.diff(np.log(prices))
-    regime, model, _ = analyse_regimes(returns, truth)
-    event_info, negatives, positives = analyse_events(dates, returns, model, regime["segments"], jump_dates)
+    regime, _, _ = analyse_regimes(returns, truth)
+    event_info, negatives, positives = analyse_events(dates, returns, jump_dates)
     return regime, event_info, negatives, positives, analyse_backtest(dates, prices)
 
 
@@ -521,9 +526,9 @@ def export(out_dir: Path, cleaned_path: Path | None = None, twse_path: Path | No
     events_payload: dict[str, Any] = {"threshold": EVENT_Z, "window": list(events.WINDOW), "symbols": {}}
     backtest_payload: dict[str, Any] = {"symbols": {}}
     stress_payload: dict[str, Any] = {"defaults": STRESS_DEFAULTS, "parity": []}
-    pooled_negative: list[np.ndarray] = []
-    pooled_positive: list[np.ndarray] = []
-    control_events: list[np.ndarray] = []
+    pooled_negative: list[tuple[str, np.ndarray]] = []
+    pooled_positive: list[tuple[str, np.ndarray]] = []
+    control_events = 0
     matched = injected_total = detected_total = 0
 
     jobs = [
@@ -542,7 +547,7 @@ def export(out_dir: Path, cleaned_path: Path | None = None, twse_path: Path | No
         returns = np.diff(np.log(prices))
         is_control = symbol == CONTROL_SYMBOL
         if is_control:
-            control_events += negatives + positives
+            control_events += len(negatives) + len(positives)
         else:
             pooled_negative += negatives
             pooled_positive += positives
@@ -579,7 +584,7 @@ def export(out_dir: Path, cleaned_path: Path | None = None, twse_path: Path | No
             stress_payload["parity"] += stress_parity(symbol, returns)
 
     events_payload["study"] = {"negative": _study_payload(pooled_negative), "positive": _study_payload(pooled_positive)}
-    events_payload["control_events"] = len(control_events)
+    events_payload["control_events"] = control_events
     events_payload["validation"] = (
         {
             "injected": injected_total,

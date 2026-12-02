@@ -6,7 +6,7 @@ beyond the threshold. Abnormal returns use the mean-adjusted model: the
 return minus the stock's average return over an estimation window that ends
 before the event window starts. Cumulative abnormal returns (CAR) are
 averaged across events and given a percentile-bootstrap 95% interval by
-resampling events.
+resampling dates when event dates are available.
 """
 from __future__ import annotations
 
@@ -62,16 +62,27 @@ class EventStudy:
     post_low: list[float]
     post_high: list[float]
     n_events: int
+    n_event_days: int
 
 
-def _bootstrap(paths: np.ndarray, draws: int, rng: np.random.Generator) -> tuple[list[float], list[float], list[float]]:
-    picks = rng.integers(0, len(paths), size=(draws, len(paths)))
-    boot = paths[picks].mean(axis=1)
-    return paths.mean(axis=0).tolist(), np.quantile(boot, 0.025, axis=0).tolist(), np.quantile(boot, 0.975, axis=0).tolist()
+def _bootstrap(paths: np.ndarray, groups: np.ndarray, sizes: np.ndarray, draws: int, rng: np.random.Generator) -> tuple[list[float], list[float], list[float]]:
+    mean = paths.mean(axis=0).tolist()
+    if len(sizes) < 2:
+        missing = [float("nan")] * paths.shape[1]
+        return mean, missing, missing.copy()
+    totals = np.zeros((len(sizes), paths.shape[1]))
+    np.add.at(totals, groups, paths)
+    picks = rng.integers(0, len(sizes), size=(draws, len(sizes)))
+    boot = totals[picks].sum(axis=1) / sizes[picks].sum(axis=1)[:, None]
+    return mean, np.quantile(boot, 0.025, axis=0).tolist(), np.quantile(boot, 0.975, axis=0).tolist()
 
 
-def study(abnormal: list[np.ndarray], window: tuple[int, int] = WINDOW, draws: int = BOOTSTRAP_DRAWS, seed: int = 0) -> EventStudy:
-    """Average CAR paths with percentile-bootstrap intervals over events.
+def study(abnormal: list[np.ndarray], window: tuple[int, int] = WINDOW, draws: int = BOOTSTRAP_DRAWS, seed: int = 0, *, dates: list[str] | None = None) -> EventStudy:
+    """Average CAR across events, resampling whole dates for the interval.
+
+    Each draw averages all events from the sampled dates, including repeated
+    dates, so dates with multiple events retain their event weight. With no
+    dates supplied, resample individual events for the legacy comparison.
 
     ``mean_car`` accumulates from the start of the window (it includes the
     event day itself); ``post_car`` accumulates from the day after the event,
@@ -79,12 +90,18 @@ def study(abnormal: list[np.ndarray], window: tuple[int, int] = WINDOW, draws: i
     """
     offsets = list(range(window[0], window[1] + 1))
     post_offsets = [o for o in offsets if o > 0]
+    if dates is not None and len(dates) != len(abnormal):
+        raise ValueError("Each event must have one date.")
     if not abnormal:
         nan, post_nan = [float("nan")] * len(offsets), [float("nan")] * len(post_offsets)
-        return EventStudy(offsets, nan, nan, nan, post_offsets, post_nan, post_nan, post_nan, 0)
+        return EventStudy(offsets, nan, nan, nan, post_offsets, post_nan, post_nan, post_nan, 0, 0)
     ar = np.vstack(abnormal)
+    if dates is None:
+        groups, sizes = np.arange(len(ar)), np.ones(len(ar), dtype=int)
+    else:
+        _, groups, sizes = np.unique(dates, return_inverse=True, return_counts=True)
     rng = np.random.default_rng(seed)
-    mean_car, low, high = _bootstrap(np.cumsum(ar, axis=1), draws, rng)
+    mean_car, low, high = _bootstrap(np.cumsum(ar, axis=1), groups, sizes, draws, rng)
     first_post = offsets.index(1)
-    post_car, post_low, post_high = _bootstrap(np.cumsum(ar[:, first_post:], axis=1), draws, rng)
-    return EventStudy(offsets, mean_car, low, high, post_offsets, post_car, post_low, post_high, len(ar))
+    post_car, post_low, post_high = _bootstrap(np.cumsum(ar[:, first_post:], axis=1), groups, sizes, draws, rng)
+    return EventStudy(offsets, mean_car, low, high, post_offsets, post_car, post_low, post_high, len(ar), len(sizes))

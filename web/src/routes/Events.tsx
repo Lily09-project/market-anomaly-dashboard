@@ -13,22 +13,24 @@ import type { Events, Overview, Regimes, Study } from "../lib/types";
 
 type EventsRoute = Extract<Route, { name: "events" }>;
 
-function significant(study: Study, offset: number): "up" | "down" | "none" {
+function significant(study: Study, offset: number): "up" | "down" | "none" | "insufficient" {
   const i = study.post_offsets.indexOf(offset);
   const lo = study.post_low[i];
   const hi = study.post_high[i];
-  if (lo !== null && lo !== undefined && lo > 0) return "up";
-  if (hi !== null && hi !== undefined && hi < 0) return "down";
+  if (lo == null || hi == null) return "insufficient";
+  if (lo > 0) return "up";
+  if (hi < 0) return "down";
   return "none";
 }
 
 function StudyChart({ study, title }: { study: Study; title: string }) {
   const series: Series[] = [{ key: "car", label: "平均累積異常報酬", values: study.post_car, low: study.post_low, high: study.post_high, tone: 1 }];
   const i3 = study.post_offsets.indexOf(3);
+  const counts = `${study.n} 個事件${study.event_days === undefined ? "" : `，涵蓋 ${study.event_days} 個交易日`}`;
   return (
     <ChartFrame
-      title={title}
-      summary={`${study.n} 個事件；事件後第 3 天平均累積異常報酬 ${formatSignedPercent(study.post_car[i3] ?? null)}，95% 區間 ${formatSignedPercent(study.post_low[i3] ?? null)} 至 ${formatSignedPercent(study.post_high[i3] ?? null)}。`}
+      title={`${title}（${counts}）`}
+      summary={`事件後第 3 天平均累積異常報酬 ${formatSignedPercent(study.post_car[i3] ?? null)}，95% 區間 ${formatSignedPercent(study.post_low[i3] ?? null)} 至 ${formatSignedPercent(study.post_high[i3] ?? null)}。`}
       table={
         <table>
           <thead>
@@ -97,6 +99,8 @@ function EventsView({ overview, events, regimes, route }: { overview: Overview; 
               <span className="verdict-label">負向衝擊之後</span>
               {negative.n === 0
                 ? "沒有足夠事件可估計事件後報酬與 95% 區間。"
+                : negSig === "insufficient"
+                ? "事件日數不足，無法估計第 3 天的 95% 區間。"
                 : negSig === "up"
                 ? "結論：負向衝擊之後有顯著的反彈——第 3 天的 95% 區間完全在 0 以上。"
                 : negSig === "down"
@@ -108,11 +112,21 @@ function EventsView({ overview, events, regimes, route }: { overview: Overview; 
               <span className="verdict-label">正向衝擊之後</span>
               {positive.n === 0
                 ? "沒有足夠事件可估計事件後報酬與 95% 區間。"
+                : posSig === "insufficient"
+                ? "事件日數不足，無法估計第 3 天的 95% 區間。"
                 : posSig === "none"
                   ? "結論：95% 區間涵蓋 0，本次樣本未見顯著的事件後異常報酬。"
                   : `結論：第 3 天的區間${posSig === "up" ? "高於" : "低於"} 0。`}
               {v && positive.n > 0 && posSig === "none" && " 合成資料的設定為正向跳空後沒有延續或反轉。"}
             </p>
+            {(negative.event_bootstrap_day3 || positive.event_bootstrap_day3) && <details>
+              <summary>比較新舊方法的第 3 天 95% 區間</summary>
+              {([["負向", negative], ["正向", positive]] as const).map(([label, study]) => {
+                const i = study.post_offsets.indexOf(3);
+                const old = study.event_bootstrap_day3;
+                return <p key={label}>{label} · 按日期重抽 {formatSignedPercent(study.post_low[i] ?? null)} 至 {formatSignedPercent(study.post_high[i] ?? null)}；逐事件重抽 {formatSignedPercent(old?.[0] ?? null)} 至 {formatSignedPercent(old?.[1] ?? null)}。</p>;
+              })}
+            </details>}
           </section>
           {v && (
             <section className="card" aria-label="偵測器驗證">
@@ -154,16 +168,19 @@ function EventsView({ overview, events, regimes, route }: { overview: Overview; 
               異常定義：暖機 252 個交易日後，每 63 日只用此前最多 504 日重估 HMM，逐日計算 z 分數，|z| &gt; {events.threshold} 視為異常。
             </p>
             <p>
-              異常報酬採平均調整模型：事件日的報酬減去該股在事件前第 120 至第 11 天的平均報酬。事件窗為前 5 天到後 10 天。信賴區間以「重抽事件」的 bootstrap（2,000 次、固定種子）計算，因此反映的是事件之間的差異。
+              異常報酬採平均調整模型：事件日的報酬減去該股在事件前第 120 至第 11 天的平均報酬。事件窗為前 5 天到後 10 天。
+              {negative.event_days !== undefined
+                ? "信賴區間按交易日分群重抽 2,000 次。同一天的股票事件一同抽入，各次抽樣仍按事件取平均。相近日期的事件窗可能重疊。"
+                : "這份舊快照的信賴區間以逐事件重抽估計。"}
             </p>
           </section>
         </div>
         <div className="analysis-main">
           <div className="card is-hero">
-            <StudyChart study={negative} title={`負向衝擊之後（${negative.n} 個事件，所有個股合計）`} />
+            <StudyChart study={negative} title="負向衝擊之後" />
           </div>
           <div className="card">
-            <StudyChart study={positive} title={`正向衝擊之後（${positive.n} 個事件）`} />
+            <StudyChart study={positive} title="正向衝擊之後" />
           </div>
         </div>
       </div>
