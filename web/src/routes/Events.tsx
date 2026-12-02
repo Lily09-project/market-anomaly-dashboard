@@ -97,7 +97,9 @@ function EventsView({ overview, events, regimes, route }: { overview: Overview; 
             <h3 className="panel-title">結論（第 3 天，95% 區間）</h3>
             <p className="callout" data-testid="negative-verdict">
               <span className="verdict-label">負向衝擊之後</span>
-              {negSig === "insufficient"
+              {negative.n === 0
+                ? "沒有足夠事件可估計事件後報酬與 95% 區間。"
+                : negSig === "insufficient"
                 ? "事件日數不足，無法估計第 3 天的 95% 區間。"
                 : negSig === "up"
                 ? "結論：負向衝擊之後有顯著的反彈——第 3 天的 95% 區間完全在 0 以上。"
@@ -108,7 +110,9 @@ function EventsView({ overview, events, regimes, route }: { overview: Overview; 
             </p>
             <p className="callout" data-testid="positive-verdict">
               <span className="verdict-label">正向衝擊之後</span>
-              {posSig === "insufficient"
+              {positive.n === 0
+                ? "沒有足夠事件可估計事件後報酬與 95% 區間。"
+                : posSig === "insufficient"
                 ? "事件日數不足，無法估計第 3 天的 95% 區間。"
                 : posSig === "none"
                   ? "結論：95% 區間涵蓋 0，本次樣本未見顯著的事件後異常報酬。"
