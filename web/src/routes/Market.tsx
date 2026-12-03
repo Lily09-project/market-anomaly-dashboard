@@ -263,12 +263,13 @@ export default function Market({ route }: { route: MarketRoute }) {
         </h1>
         <div className="market-intro">
           <p className="lede">
-            所有上市股票與 ETF 的收盤、漲跌、成交值、估值與融資變化。名稱有連結的是有完整市場狀態、異常事件與回測分析的標的。這裡只有最新一天，不是即時報價，也不構成投資建議。
+            上市股票與 ETF 最新盤後報價。點選有連結的標的可看研究。非即時報價，非投資建議。
           </p>
-          <p className="muted small">
-            來源：<a href="https://openapi.twse.com.tw/">證交所 OpenAPI</a>（STOCK_DAY_ALL、BWIBBU_ALL、MI_MARGN），依<a href="https://data.gov.tw/license">政府資料開放授權條款</a>使用。沒有成交的證券收盤顯示「—」；ETF
-            沒有本益比、殖利率與淨值比。漲跌依臺股慣例：紅色上漲、綠色下跌。
-          </p>
+          <details className="muted small">
+            <summary>資料來源與欄位說明</summary>
+            <p>來源：<a href="https://openapi.twse.com.tw/">證交所 OpenAPI</a>（STOCK_DAY_ALL、BWIBBU_ALL、MI_MARGN），依<a href="https://data.gov.tw/license">政府資料開放授權條款</a>使用。</p>
+            <p>無成交時收盤顯示「—」。ETF 不列估值；紅漲、綠跌。</p>
+          </details>
         </div>
       </header>
       <Gate<[TwseMarket, Overview]> states={[market, overview]}>{(m, o) => <MarketView market={m} overview={o} route={route} />}</Gate>

@@ -25,7 +25,7 @@ function CostScenario({ dates, prices, result }: { dates: string[]; prices: numb
   return (
     <section className="card" aria-labelledby="cost-scenario-title">
       <h2 id="cost-scenario-title">交易成本情境</h2>
-      <p className="muted small">沿用各段原先選定的參數與相同測試日期。每次進出場扣成本，期末部位以收盤價估值。買進持有沿用既有基準，不扣成本。</p>
+      <p className="muted small">同期間、同參數。策略進出扣成本，買進持有基準不扣成本。</p>
       <div className="row">
         <label className="field">手續費（基點）
           <input className="input" type="number" inputMode="decimal" min={0} max={100} step={1} value={fee} onChange={e => setFee(e.target.value)} />
@@ -53,9 +53,9 @@ function CostScenario({ dates, prices, result }: { dates: string[]; prices: numb
 }
 
 function pboVerdict(pbo: number): { tone: string; text: string } {
-  if (pbo >= 0.5) return { tone: "bad", text: "樣本內冠軍有一半以上的機會在樣本外落到後段班：這套參數搜尋基本上是在擬合雜訊。" };
-  if (pbo >= 0.25) return { tone: "warn", text: "相當比例的切分中，樣本內冠軍在樣本外表現平庸：過度擬合的風險不小。" };
-  return { tone: "good", text: "樣本內表現好的參數，在樣本外多半仍維持前段：選參數的過程大致可靠。" };
+  if (pbo >= 0.5) return { tone: "bad", text: "至少半數切分中，樣本內最佳參數在樣本外排名未過半。" };
+  if (pbo >= 0.25) return { tone: "warn", text: "部分切分的最佳參數在樣本外落後，需留意過度擬合。" };
+  return { tone: "good", text: "樣本內最佳參數在多數切分的樣本外表現仍居前段。" };
 }
 
 function HeatTable({ result, values, title, selected, onSelect, testId }: { result: BacktestResult; values: number[]; title: string; selected: number; onSelect: (i: number) => void; testId: string }) {
@@ -159,7 +159,7 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
                   {formatPercent(result.dsr.dsr, 0)}
                 </span>
                 <span className="muted small">
-                  考慮試了 {result.dsr.trials} 組之後，最佳 Sharpe {formatNumber(result.dsr.sharpe, 2)} 要超過運氣門檻 {formatNumber(result.dsr.benchmark_sharpe, 2)} 的信心
+                  試驗 {result.dsr.trials} 組 · 最佳 Sharpe {formatNumber(result.dsr.sharpe, 2)} · 運氣門檻 {formatNumber(result.dsr.benchmark_sharpe, 2)}
                 </span>
               </dd>
             </div>
@@ -170,7 +170,7 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
           {result.pbo >= 0.5 && result.dsr.dsr >= 0.95 && (
             <>
               {" "}
-              Deflated Sharpe 仍高，表示最佳績效本身不太像純粹的運氣；但 PBO 顯示「從 {result.grid.length} 組裡挑出它」的過程並不可靠。兩個指標回答的是不同問題。
+              最佳績效可能有訊號，但選參數的穩定性仍低。
             </>
           )}
         </p>
@@ -181,9 +181,10 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
               前視偏誤檢查：通過
             </span>
           </p>
-          <p>
-            每個交易日的部位只用當天收盤以前的價格決定，並賺取下一天的報酬。匯出前會把價格序列截短 8 次重跑策略，只要任何一天的歷史部位因為「拿掉未來」而改變，管線就會失敗（測試裡刻意放了一個偷看明天價格的策略，確認它會被抓到）。
-          </p>
+          <details className="muted small">
+            <summary>如何檢查前視偏誤</summary>
+            <p>部位只用當日收盤前的資料決定，自下一日計算報酬。截短價格序列重跑 8 次，核對歷史部位是否改變。</p>
+          </details>
           <h3>最佳參數的風險</h3>
           <p>
             全期最佳 {result.grid[result.best_full]!.join("／")} 日均線的最大回撤 <strong>{formatPercent(result.max_drawdown_best, 1)}</strong>，每次換倉成本 {formatPercent(result.cost_per_trade, 1)}。
@@ -193,9 +194,9 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
       <div className="analysis-main">
         <CostScenario dates={overview.dates} prices={prices} result={result} />
         <section className="card is-hero">
-          <h2>同一組參數，樣本內與樣本外判若兩人</h2>
+          <h2>樣本內與樣本外比較</h2>
           <p className="muted small">
-            前 60%（至 {result.split_date}）為樣本內、後 40% 為樣本外。點選任一格看看它在兩段的表現；★ 是樣本內最佳，它在樣本外排第 {result.best_is_oos_rank} 名（共 {result.grid.length} 組）。兩段排名的 Spearman 相關係數為{" "}
+            前 60%（至 {result.split_date}）為樣本內。★ 在樣本外排第 {result.best_is_oos_rank}／{result.grid.length} 名，排名相關{" "}
             <strong data-testid="rank-correlation">{formatNumber(rho, 2)}</strong>。
           </p>
           <div className="heat-pair">
@@ -332,7 +333,7 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
           >
             <Histogram bins={logitBins} format={(v) => formatNumber(v, 1)} highlight={0} />
           </ChartFrame>
-          <p className="muted small">把資料切成 10 塊，取其中 5 塊當樣本內、其餘當樣本外，共 252 種組合。紅色是冠軍「掉到後段」的切分，它們的比例就是 PBO。</p>
+          <p className="muted small">紅色為樣本內第一名在樣本外落到中位數或以下的切分。</p>
         </section>
       </div>
     </div>
@@ -346,7 +347,7 @@ export default function BacktestPage({ route }: { route: BacktestRoute }) {
   return (
     <div className="page">
       <PageHead eyebrow="回測過度擬合" title="誠實回測實驗室">
-        試夠多組參數，總有一組在歷史上看起來很賺錢。這一頁對均線交叉策略的整個參數網格做搜尋，再用三種方法檢查那個「最佳參數」是真的有效，還是只是運氣。
+        比較均線策略的樣本外表現、交易成本與過度擬合風險。
       </PageHead>
       <SymbolBar route={route} />
       <Gate<[Overview, Backtest]> states={[overview, backtest]}>{(o, b) => <BacktestView overview={o} backtest={b} route={route} />}</Gate>
