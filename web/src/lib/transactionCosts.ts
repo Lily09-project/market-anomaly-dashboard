@@ -1,0 +1,50 @@
+import type { Fold } from "./types";
+
+export function walkForwardCostScenarios(
+  dates: readonly string[], prices: readonly number[], folds: readonly Fold[], costs: readonly number[],
+) {
+  if (dates.length !== prices.length || !folds.length || prices.some(p => !Number.isFinite(p) || p <= 0)) return null;
+  const byDate = new Map(dates.map((date, i) => [date, i]));
+  const sums = [0];
+  for (const price of prices) sums.push(sums.at(-1)! + price);
+  const average = (i: number, n: number) => (sums[i + 1]! - sums[i + 1 - n]!) / n;
+  const benchmark: number[] = [];
+  const gross: number[] = [];
+  const changes: number[] = [];
+  let holding = 0;
+  let previousEnd: number | undefined;
+  for (const fold of folds) {
+    const first = byDate.get(fold.test_start);
+    const last = byDate.get(fold.test_end);
+    if (first === undefined || last === undefined || first < 1 || last < first || (previousEnd !== undefined && first !== previousEnd + 1)) return null;
+    const [fast, slow] = fold.params;
+    if (!Number.isInteger(fast) || !Number.isInteger(slow) || fast < 1 || fast >= slow) return null;
+    for (let i = first; i <= last; i++) {
+      const next = i >= slow && average(i - 1, fast) > average(i - 1, slow) ? 1 : 0;
+      const dailyReturn = (prices[i]! - prices[i - 1]!) / prices[i - 1]!;
+      benchmark.push(dailyReturn);
+      gross.push(next * dailyReturn);
+      changes.push(Math.abs(next - holding));
+      holding = next;
+    }
+    previousEnd = last;
+  }
+  const metrics = (returns: readonly number[], trades: number) => {
+    let equity = 1;
+    let peak = 1;
+    let drawdown = 0;
+    for (const r of returns) {
+      equity *= 1 + r;
+      peak = Math.max(peak, equity);
+      drawdown = Math.max(drawdown, 1 - equity / peak);
+    }
+    const mean = returns.reduce((sum, r) => sum + r, 0) / returns.length;
+    const sd = returns.length > 1 ? Math.sqrt(returns.reduce((sum, r) => sum + (r - mean) ** 2, 0) / (returns.length - 1)) : 0;
+    return { total: equity - 1, drawdown, sharpe: sd > 0 ? mean / sd * Math.sqrt(252) : 0, trades };
+  };
+  const trades = changes.reduce((sum, change) => sum + change, 0);
+  return {
+    scenarios: costs.map(cost => metrics(gross.map((r, i) => r - changes[i]! * cost), trades)),
+    benchmark: metrics(benchmark, 1),
+  };
+}

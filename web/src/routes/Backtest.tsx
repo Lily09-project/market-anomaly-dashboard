@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { useState } from "react";
 import { useDataset, useDocumentTitle, useRoute } from "../app/hooks";
 import { ChartFrame, DivergingBars, Histogram, Legend, LineChart } from "../components/charts";
 import { pickSymbol } from "../components/Common";
@@ -11,9 +12,45 @@ import { heatmap, rankCorrelation, sampledDates } from "../lib/market";
 import type { Route } from "../lib/router";
 import { histogramAround } from "../lib/stress";
 import type { Backtest, BacktestResult, Overview } from "../lib/types";
+import { walkForwardCostScenarios } from "../lib/transactionCosts";
 import "./Backtest.css";
 
 type BacktestRoute = Extract<Route, { name: "backtest" }>;
+
+function CostScenario({ dates, prices, result }: { dates: string[]; prices: number[]; result: BacktestResult }) {
+  const [fee, setFee] = useState("10");
+  const [slippage, setSlippage] = useState("0");
+  const valid = [fee, slippage].every(value => value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100);
+  const comparison = valid ? walkForwardCostScenarios(dates, prices, result.walk_forward, [result.cost_per_trade, (Number(fee) + Number(slippage)) / 10_000]) : null;
+  return (
+    <section className="card" aria-labelledby="cost-scenario-title">
+      <h2 id="cost-scenario-title">交易成本情境</h2>
+      <p className="muted small">沿用各段原先選定的參數與相同測試日期。每次進出場扣成本，期末部位以收盤價估值。買進持有沿用既有基準，不扣成本。</p>
+      <div className="row">
+        <label className="field">手續費（基點）
+          <input className="input" type="number" inputMode="decimal" min={0} max={100} step={1} value={fee} onChange={e => setFee(e.target.value)} />
+        </label>
+        <label className="field">滑價（基點）
+          <input className="input" type="number" inputMode="decimal" min={0} max={100} step={1} value={slippage} onChange={e => setSlippage(e.target.value)} />
+        </label>
+      </div>
+      {comparison ? (
+        <ScrollRegion label="交易成本比較表">
+          <table data-testid="cost-scenario">
+            <thead><tr><th scope="col">情境</th><th scope="col">累積報酬</th><th scope="col">Sharpe</th><th scope="col">最大回撤</th><th scope="col">交易次數</th></tr></thead>
+            <tbody>{[...comparison.scenarios, comparison.benchmark].map((row, index) => (
+              <tr key={index}>
+                <th scope="row">{index === 0 ? `原設定（${result.cost_per_trade * 10_000} 基點）` : index === 1 ? `自訂（${Number(fee) + Number(slippage)} 基點）` : "買進持有"}</th>
+                <td className="num">{formatPercent(row.total, 2)}</td><td className="num">{formatNumber(row.sharpe, 3)}</td>
+                <td className="num">{formatPercent(row.drawdown, 2)}</td><td className="num">{row.trades}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </ScrollRegion>
+      ) : <p role="status">{valid ? "這個標的沒有完整的樣本外資料。" : "手續費與滑價各填 0 至 100 基點（100 基點為 1%）。"}</p>}
+    </section>
+  );
+}
 
 function pboVerdict(pbo: number): { tone: string; text: string } {
   if (pbo >= 0.5) return { tone: "bad", text: "樣本內冠軍有一半以上的機會在樣本外落到後段班：這套參數搜尋基本上是在擬合雜訊。" };
@@ -151,6 +188,7 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
         </div>
       </div>
       <div className="analysis-main">
+        <CostScenario dates={overview.dates} prices={overview.symbols.find(item => item.symbol === symbol)?.close ?? []} result={result} />
         <section className="card is-hero">
           <h2>同一組參數，樣本內與樣本外判若兩人</h2>
           <p className="muted small">
