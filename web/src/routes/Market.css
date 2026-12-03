@@ -369,6 +369,11 @@
 }
 
 @media (max-width: 640px) {
+  .market-table th:nth-child(-n + 4),
+  .market-table td:nth-child(-n + 4) {
+    padding-inline: var(--space-1);
+  }
+
   .market-table .market-name {
     min-width: 6em;
     max-width: 8em;
