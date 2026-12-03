@@ -110,6 +110,9 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
   const [, navigate] = useRoute();
   const symbol = pickSymbol(overview, route.symbol);
   const result = backtest.symbols[symbol]!;
+  const prices = overview.symbols.find(item => item.symbol === symbol)?.close ?? [];
+  const foldComparison = walkForwardCostScenarios(overview.dates, prices, result.walk_forward, [result.cost_per_trade])?.folds;
+  const foldsAhead = foldComparison?.filter(row => Number(row.scenarios[0]!.sharpe.toFixed(3)) > Number(row.benchmark.sharpe.toFixed(3))).length;
   const selected = route.cell !== undefined && route.cell < result.grid.length ? route.cell : result.best_is;
   const [fast, slow] = result.grid[selected]!;
   const verdict = pboVerdict(result.pbo);
@@ -188,7 +191,7 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
         </div>
       </div>
       <div className="analysis-main">
-        <CostScenario dates={overview.dates} prices={overview.symbols.find(item => item.symbol === symbol)?.close ?? []} result={result} />
+        <CostScenario dates={overview.dates} prices={prices} result={result} />
         <section className="card is-hero">
           <h2>同一組參數，樣本內與樣本外判若兩人</h2>
           <p className="muted small">
@@ -216,25 +219,40 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
                       <th scope="col">選出的參數</th>
                       <th scope="col">訓練 Sharpe</th>
                       <th scope="col">測試 Sharpe</th>
+                      <th scope="col">同期買進持有 Sharpe</th>
+                      <th scope="col">差值</th>
+                      <th scope="col">策略報酬</th>
+                      <th scope="col">基準報酬</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {result.walk_forward.map((f) => (
-                      <tr key={f.test_start}>
-                        <th scope="row">
-                          {f.test_start}～{f.test_end}
-                        </th>
-                        <td>{f.params.join("／")}</td>
-                        <td className="num">{formatNumber(f.train_sharpe, 2)}</td>
-                        <td className="num">{formatNumber(f.test_sharpe, 2)}</td>
-                      </tr>
-                    ))}
+                    {result.walk_forward.map((f, index) => {
+                      const periods = foldComparison?.[index];
+                      const benchmarkSharpe = periods ? Number(periods.benchmark.sharpe.toFixed(3)) : null;
+                      return (
+                        <tr key={f.test_start}>
+                          <th scope="row">{f.test_start}～{f.test_end}</th>
+                          <td>{f.params.join("／")}</td>
+                          <td className="num">{formatNumber(f.train_sharpe, 2)}</td>
+                          <td className="num">{formatNumber(f.test_sharpe, 3)}</td>
+                          <td className="num">{formatNumber(benchmarkSharpe, 3)}</td>
+                          <td className="num">{benchmarkSharpe === null ? "—" : formatSigned(f.test_sharpe - benchmarkSharpe, 3)}</td>
+                          <td className="num">{formatPercent(periods?.scenarios[0]?.total, 2)}</td>
+                          <td className="num">{formatPercent(periods?.benchmark.total, 2)}</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               }
             >
               <DivergingBars rows={result.walk_forward.map((f) => ({ key: f.test_start, label: `${f.test_start.slice(0, 7)} 測試`, value: f.test_sharpe }))} format={(v) => formatNumber(v, 2)} />
             </ChartFrame>
+            {foldsAhead !== undefined && (
+              <p className="muted small" data-testid="fold-baseline-summary">
+                {result.walk_forward.length} 段測試中，有 {foldsAhead} 段的 Sharpe 高於同期買進持有。逐段表格以原成本比較，Sharpe 保留三位小數。
+              </p>
+            )}
             <p className="muted small">
               每一段用前 2 年訓練、接下來半年測試，測試窗彼此不重疊；訓練 Sharpe 平均 {formatNumber(trainMean, 2)}，串接後的測試 Sharpe {formatNumber(result.oos_sharpe_stitched, 2)}
               {result.oos_sharpe_stitched < trainMean ? "，樣本外明顯打了折扣。" : "，這次樣本外沒有比訓練期差。"}

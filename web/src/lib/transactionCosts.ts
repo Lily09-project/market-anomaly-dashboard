@@ -11,6 +11,7 @@ export function walkForwardCostScenarios(
   const benchmark: number[] = [];
   const gross: number[] = [];
   const changes: number[] = [];
+  const foldEnds: number[] = [];
   let holding = 0;
   let previousEnd: number | undefined;
   for (const fold of folds) {
@@ -28,6 +29,7 @@ export function walkForwardCostScenarios(
       holding = next;
     }
     previousEnd = last;
+    foldEnds.push(gross.length);
   }
   const metrics = (returns: readonly number[], trades: number) => {
     let equity = 1;
@@ -43,8 +45,19 @@ export function walkForwardCostScenarios(
     return { total: equity - 1, drawdown, sharpe: sd > 0 ? mean / sd * Math.sqrt(252) : 0, trades };
   };
   const trades = changes.reduce((sum, change) => sum + change, 0);
+  const net = (cost: number) => gross.map((r, i) => r - changes[i]! * cost);
   return {
-    scenarios: costs.map(cost => metrics(gross.map((r, i) => r - changes[i]! * cost), trades)),
+    scenarios: costs.map(cost => metrics(net(cost), trades)),
     benchmark: metrics(benchmark, 1),
+    folds: foldEnds.map((end, index) => {
+      const start = foldEnds[index - 1] ?? 0;
+      return {
+        benchmark: metrics(benchmark.slice(start, end), 0),
+        scenarios: costs.map(cost => metrics(
+          gross.slice(start, end).map((value, offset) => value - changes[start + offset]! * cost),
+          changes.slice(start, end).reduce((sum, change) => sum + change, 0),
+        )),
+      };
+    }),
   };
 }
