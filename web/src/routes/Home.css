@@ -27,7 +27,7 @@
 
 .cover-body {
   display: grid;
-  gap: var(--space-6);
+  gap: var(--space-5);
   padding: clamp(var(--space-4), 3vw, var(--space-7));
   border: var(--hairline);
   border-radius: var(--radius-xl);
@@ -49,6 +49,7 @@
   font-weight: var(--weight-bold);
   letter-spacing: var(--track-display);
   line-height: var(--lh-display);
+  text-wrap: balance;
 }
 
 .cover-copy .lede {
@@ -96,7 +97,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-1) var(--space-4);
-  padding: var(--space-3) 0;
+  padding: var(--space-2) 0;
   border-bottom: var(--hairline);
 }
 
@@ -106,11 +107,8 @@
   text-wrap: balance;
 }
 
-/* The meter row is reserved while loading and the meter only appears with the data,
-   so nothing in the column moves when the figures arrive. */
 .cover-figures dd {
   display: grid;
-  grid-template-rows: auto 6px;
   justify-items: end;
   gap: 6px;
   margin: 0;
@@ -127,13 +125,21 @@
   white-space: nowrap;
 }
 
-/* Stat callout: the accent figure alone carries the weight, in the numeric face. */
 .cover-number strong {
   font-family: var(--font-num);
-  font-size: clamp(2rem, 1.6rem + 1.4vw, 3rem);
+  font-size: var(--step-1);
   font-weight: var(--weight-bold);
   line-height: 1;
   letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.cover-primary-figure dd {
+  grid-template-rows: auto 5px;
+}
+
+.cover-primary-figure .cover-number strong {
+  font-size: clamp(2.4rem, 1.8rem + 2.4vw, 4rem);
   color: var(--accent);
 }
 
@@ -153,7 +159,7 @@
   font-weight: var(--weight-semibold);
 }
 
-/* Colophon: source, period, days, coverage. Values sit on one line, so loading never resizes it. */
+/* The data strip groups source, range, and number of sessions. */
 .cover-colophon {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
@@ -212,7 +218,7 @@
   }
 
   .cover-colophon {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr) auto;
   }
 
   .cover-colophon > div + div {
@@ -357,7 +363,8 @@
 
 /* ---- Cover redesign: layout and motion only; every colour is an existing token ---- */
 .cover-title-em {
-  color: var(--accent);
+  display: block;
+  color: var(--ink);
 }
 
 /* Fade the terminal grid before it reaches the body copy. */
@@ -389,10 +396,6 @@
 
 .cover-figures > div:last-child {
   border-bottom: 0;
-}
-
-.cover-figures dd {
-  grid-template-rows: auto 8px;
 }
 
 /* Contents cards: bigger chapter number and an arrow that slides in on hover. */
