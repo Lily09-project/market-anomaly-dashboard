@@ -6,7 +6,7 @@ import { PageHead } from "../components/PageHead";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { Gate } from "../components/States";
 import { SymbolBar } from "../components/SymbolBar";
-import { formatNumber, formatPercent } from "../lib/format";
+import { formatNumber, formatPercent, formatSigned } from "../lib/format";
 import { heatmap, rankCorrelation, sampledDates } from "../lib/market";
 import type { Route } from "../lib/router";
 import { histogramAround } from "../lib/stress";
@@ -76,7 +76,8 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
   const selected = route.cell !== undefined && route.cell < result.grid.length ? route.cell : result.best_is;
   const [fast, slow] = result.grid[selected]!;
   const verdict = pboVerdict(result.pbo);
-  const beatsHold = result.oos_sharpe_stitched >= result.buy_hold_sharpe_oos;
+  const sharpeDifference = result.oos_sharpe_stitched - result.buy_hold_sharpe_oos;
+  const holdComparison = sharpeDifference > 0 ? "樣本外高於買進持有" : sharpeDifference < 0 ? "樣本外低於買進持有" : "樣本外與買進持有相同";
   const rho = rankCorrelation(result.is_sharpe, result.oos_sharpe);
   const equityDates = result.equity.dates ?? sampledDates(overview.dates, result.equity.start, result.equity.step, result.equity.walk_forward.length);
   const logitBins = histogramAround(result.logits, 12, 0);
@@ -100,14 +101,14 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
               </dd>
             </div>
             <div>
-              <dt>全期最佳參數 → walk-forward 樣本外 Sharpe</dt>
+              <dt>樣本外 Sharpe（逐段重新選參數）</dt>
               <dd>
-                <span className="stat-value" data-testid="sharpe-drop">
-                  {formatNumber(result.full_sharpe[result.best_full], 2)} → {formatNumber(result.oos_sharpe_stitched, 2)}
+                <span className="stat-value" data-testid="oos-sharpe">
+                  {formatNumber(result.oos_sharpe_stitched, 3)}
                 </span>
-                <span className="muted small">同期間買進持有 Sharpe {formatNumber(result.buy_hold_sharpe_oos, 2)}</span>
-                <span className="tag" data-tone={beatsHold ? "good" : "bad"} data-testid="vs-buy-hold">
-                  {beatsHold ? "樣本外勝過買進持有" : "樣本外不如買進持有"}
+                <span className="muted small">同期間買進持有 Sharpe {formatNumber(result.buy_hold_sharpe_oos, 3)} · 差值 {formatSigned(sharpeDifference, 3)}</span>
+                <span className="tag" data-tone={sharpeDifference > 0 ? "good" : sharpeDifference < 0 ? "bad" : undefined} data-testid="vs-buy-hold">
+                  {holdComparison}
                 </span>
               </dd>
             </div>

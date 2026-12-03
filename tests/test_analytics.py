@@ -244,6 +244,13 @@ def test_cscv_validation_and_logit_shape() -> None:
         bt.cscv_pbo(matrix[:, :1])
 
 
+def test_vectorised_sharpe_matches_scalar_with_ties() -> None:
+    series = np.random.default_rng(4).normal(0, 0.01, 503)
+    matrix = np.column_stack([series, np.zeros_like(series), series, -series])
+    scores = bt._strategy_sharpes(matrix)
+    np.testing.assert_array_equal(scores, [bt.sharpe(column) for column in matrix.T])
+
+
 def test_deflated_sharpe_penalises_many_trials() -> None:
     rng = np.random.default_rng(8)
     best = rng.normal(0.0008, 0.01, 1000)
