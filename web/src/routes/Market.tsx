@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useDataset, useDocumentTitle, useRoute } from "../app/hooks";
 import { Icon } from "../components/Icon";
 import { ScrollRegion } from "../components/ScrollRegion";
@@ -37,6 +37,7 @@ const TREND_DAYS = 60;
 function MarketView({ market, overview, route }: { market: TwseMarket; overview: Overview; route: MarketRoute }) {
   const [, navigate] = useRoute();
   const [query, setQuery] = useState(route.q ?? "");
+  const searchField = useRef<HTMLInputElement>(null);
   const deferred = useDeferredValue(query);
   const sort = route.sort ?? "code";
   const desc = route.desc ?? false;
@@ -131,7 +132,7 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
       <section className="market-controls" aria-label="篩選報價">
         <label className="field market-search">
           <span>搜尋代號或名稱</span>
-          <input className="input" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="例如 2330 或 台積" maxLength={40} />
+          <input ref={searchField} className="input" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="例如 2330 或 台積" maxLength={40} />
         </label>
         <label className="field market-sort">
           <span>排序</span>
@@ -224,6 +225,15 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
           <div className="state state-empty market-empty">
             <strong>{deferred.trim() ? `找不到符合「${deferred.trim()}」的證券` : "目前的篩選條件沒有結果"}</strong>
             <p className="muted">試試代號或名稱的一部分，或把類型切回「全部」。</p>
+            {(deferred.trim() || route.kind) && market.rows.length > 0 && (
+              <button type="button" className="btn" onClick={() => {
+                searchField.current?.focus();
+                setQuery("");
+                navigate({ ...route, q: undefined, kind: undefined }, { replace: true });
+              }}>
+                清除搜尋與類型
+              </button>
+            )}
           </div>
         )}
         {rows.length > shown.length && (
