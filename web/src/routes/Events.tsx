@@ -219,7 +219,7 @@ function EventsView({ overview, events, regimes, route }: { overview: Overview; 
               </button>
             </div>
             <ScrollRegion label="異常日列表">
-              <table data-testid="events-table">
+              <table className="events-table" data-testid="events-table">
                 <thead>
                   <tr>
                     <th scope="col">日期</th>
@@ -233,7 +233,7 @@ function EventsView({ overview, events, regimes, route }: { overview: Overview; 
                   {list.map((e) => (
                     <tr key={e.date} aria-current={selected?.date === e.date ? "true" : undefined}>
                       <th scope="row">
-                        <a href={routeToHash({ name: "events", symbol, date: e.date })}>{e.date}</a>
+                        <a href={routeToHash({ name: "events", symbol, date: e.date })} aria-current={selected?.date === e.date ? "date" : undefined}>{e.date}</a>
                       </th>
                       <td className="num">{formatSignedPercent(e.return, 2)}</td>
                       <td className="num">{formatNumber(e.z, 1)}</td>
@@ -252,11 +252,13 @@ function EventsView({ overview, events, regimes, route }: { overview: Overview; 
           {selected && (
             <div className="card is-lead" data-testid="event-detail" ref={detail}>
               <h3 className="event-detail-title">
-                {selected.date}：{formatSignedPercent(selected.return, 2)}
+                <time dateTime={selected.date}>{selected.date}</time> 異常事件
               </h3>
-              <p className="muted">
-                z = {formatNumber(selected.z, 1)}，當時處於 <StateChip state={selected.state} labels={labels} />。
-              </p>
+              <dl className="event-detail-stats">
+                <div><dt>當日報酬</dt><dd>{formatSignedPercent(selected.return, 2)}</dd></div>
+                <div><dt>異常程度（z）</dt><dd>{formatNumber(selected.z, 1)}</dd></div>
+                <div><dt>當時市場狀態</dt><dd><StateChip state={selected.state} labels={labels} /></dd></div>
+              </dl>
               {selected.car_post ? (
                 <>
                   <ChartFrame

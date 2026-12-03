@@ -82,6 +82,8 @@ test("picking an event date on a phone brings the detail into view", async ({ pa
   const date = (await links.nth(1).textContent())!;
   await links.nth(1).click();
   await expect(page.locator(".event-detail-title")).toContainText(date);
+  await expect(links.nth(1)).toHaveAttribute("aria-current", "date");
+  await expect(page.getByTestId("event-detail")).toContainText("當日報酬");
   const top = await page.getByTestId("event-detail").evaluate((el) => el.getBoundingClientRect().top);
   expect(top).toBeGreaterThanOrEqual(-1);
 });

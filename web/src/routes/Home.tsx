@@ -87,7 +87,10 @@ function Cover({ finding, provenance, analysed, ready }: { finding: Finding | nu
     <header className="cover">
       <div className="cover-rule">
         <span>研究報告 · 臺股市場狀態與回測檢驗</span>
-        <span className="cover-rule-date">{provenance ? `資料截至 ${provenance.range.end}` : "資料載入中"}</span>
+        <span className="cover-rule-date">
+          {provenance ? <>截至 <time dateTime={provenance.range.end}>{provenance.range.end}</time></> : "資料載入中"}
+          {analysed !== null && ` · 分析 ${analysed.toLocaleString("zh-TW")} 檔`}
+        </span>
       </div>
 
       <div className="cover-body">
@@ -95,11 +98,10 @@ function Cover({ finding, provenance, analysed, ready }: { finding: Finding | nu
           <p className="eyebrow">市場狀態實驗室 · 研究用途，非投資建議</p>
           <h1 className="cover-title">
             漂亮的回測，
-            <br />
             <span className="cover-title-em">經得起檢驗嗎？</span>
           </h1>
           <p className="lede">
-            用隱藏馬可夫模型找出平穩、震盪與高波動三種狀態；檢驗異常日之後是否真的有可預測的報酬；再用過度擬合檢定揭穿「漂亮回測」。每個方法都先在已知答案的合成資料上接受檢驗。
+            用臺股日行情辨識市場狀態、追蹤異常日，並檢驗策略在樣本外的表現。
           </p>
         </div>
 
@@ -112,7 +114,7 @@ function Cover({ finding, provenance, analysed, ready }: { finding: Finding | nu
           </h2>
           <dl className="cover-figures">
             {FIGURES.map((f) => (
-              <div key={f.key}>
+              <div key={f.key} className={f.key === "overfit" ? "cover-primary-figure" : undefined}>
                 <dt>{f.label}</dt>
                 <dd>
                   {/* Remounted when the data arrives: proportional figures differ in width from the
@@ -121,15 +123,20 @@ function Cover({ finding, provenance, analysed, ready }: { finding: Finding | nu
 
                     <strong>{finding ? finding[f.key] : pending}</strong> / {finding ? finding.n : pending} 檔
                   </span>
-                  {finding && <Meter filled={finding[f.key]} n={finding.n} />}
+                  {finding && f.key === "overfit" && <Meter filled={finding[f.key]} n={finding.n} />}
 
                 </dd>
               </div>
             ))}
           </dl>
-          <a className="cover-link" href={routeToHash({ name: "backtest" })}>
-            看回測如何被檢驗 →
-          </a>
+          <div className="cover-actions">
+            <a className="cover-link" href={routeToHash({ name: "backtest" })}>
+              看回測如何被檢驗 →
+            </a>
+            <a className="cover-link" href={routeToHash({ name: "market" })}>
+              看全市場報價 →
+            </a>
+          </div>
         </aside>
       </div>
 
@@ -153,10 +160,6 @@ function Cover({ finding, provenance, analysed, ready }: { finding: Finding | nu
         <div>
           <dt>交易日</dt>
           <dd>{provenance ? `${provenance.trading_days.toLocaleString("zh-TW")} 日，非即時` : pending}</dd>
-        </div>
-        <div>
-          <dt>分析標的</dt>
-          <dd>{analysed !== null ? `${analysed} 檔` : pending}</dd>
         </div>
         <div className="cover-colophon-link">
           <dt className="visually-hidden">驗證</dt>

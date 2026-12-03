@@ -249,6 +249,10 @@
   background: var(--bg-sunken);
 }
 
+.market-table thead th[aria-sort] {
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-sunken));
+}
+
 .market-table tbody th {
   color: var(--ink-soft);
   font-family: var(--font-num);
@@ -362,6 +366,34 @@
   display: inline-flex;
   margin-left: var(--space-2);
   vertical-align: middle;
+}
+
+@media (max-width: 640px) {
+  .market-table th:nth-child(-n + 4),
+  .market-table td:nth-child(-n + 4) {
+    padding-inline: var(--space-1);
+  }
+
+  .market-table .market-name {
+    min-width: 6em;
+    max-width: 8em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .market-name a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .market-name .sparkline {
+    display: none;
+  }
+
+  .market-etf {
+    margin-inline-start: 0;
+  }
 }
 
 .sparkline polyline {

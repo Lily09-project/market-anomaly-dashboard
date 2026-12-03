@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { useState } from "react";
 import { useDataset, useDocumentTitle, useRoute } from "../app/hooks";
 import { ChartFrame, DivergingBars, Histogram, Legend, LineChart } from "../components/charts";
 import { pickSymbol } from "../components/Common";
@@ -6,19 +7,55 @@ import { PageHead } from "../components/PageHead";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { Gate } from "../components/States";
 import { SymbolBar } from "../components/SymbolBar";
-import { formatNumber, formatPercent } from "../lib/format";
+import { formatNumber, formatPercent, formatSigned } from "../lib/format";
 import { heatmap, rankCorrelation, sampledDates } from "../lib/market";
 import type { Route } from "../lib/router";
 import { histogramAround } from "../lib/stress";
 import type { Backtest, BacktestResult, Overview } from "../lib/types";
+import { walkForwardCostScenarios } from "../lib/transactionCosts";
 import "./Backtest.css";
 
 type BacktestRoute = Extract<Route, { name: "backtest" }>;
 
+function CostScenario({ dates, prices, result }: { dates: string[]; prices: number[]; result: BacktestResult }) {
+  const [fee, setFee] = useState("10");
+  const [slippage, setSlippage] = useState("0");
+  const valid = [fee, slippage].every(value => value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100);
+  const comparison = valid ? walkForwardCostScenarios(dates, prices, result.walk_forward, [result.cost_per_trade, (Number(fee) + Number(slippage)) / 10_000]) : null;
+  return (
+    <section className="card" aria-labelledby="cost-scenario-title">
+      <h2 id="cost-scenario-title">交易成本情境</h2>
+      <p className="muted small">同期間、同參數。策略進出扣成本，買進持有基準不扣成本。</p>
+      <div className="row">
+        <label className="field">手續費（基點）
+          <input className="input" type="number" inputMode="decimal" min={0} max={100} step={1} value={fee} onChange={e => setFee(e.target.value)} />
+        </label>
+        <label className="field">滑價（基點）
+          <input className="input" type="number" inputMode="decimal" min={0} max={100} step={1} value={slippage} onChange={e => setSlippage(e.target.value)} />
+        </label>
+      </div>
+      {comparison ? (
+        <ScrollRegion label="交易成本比較表">
+          <table data-testid="cost-scenario">
+            <thead><tr><th scope="col">情境</th><th scope="col">累積報酬</th><th scope="col">Sharpe</th><th scope="col">最大回撤</th><th scope="col">交易次數</th></tr></thead>
+            <tbody>{[...comparison.scenarios, comparison.benchmark].map((row, index) => (
+              <tr key={index}>
+                <th scope="row">{index === 0 ? `原設定（${result.cost_per_trade * 10_000} 基點）` : index === 1 ? `自訂（${Number(fee) + Number(slippage)} 基點）` : "買進持有"}</th>
+                <td className="num">{formatPercent(row.total, 2)}</td><td className="num">{formatNumber(row.sharpe, 3)}</td>
+                <td className="num">{formatPercent(row.drawdown, 2)}</td><td className="num">{row.trades}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </ScrollRegion>
+      ) : <p role="status">{valid ? "這個標的沒有完整的樣本外資料。" : "手續費與滑價各填 0 至 100 基點（100 基點為 1%）。"}</p>}
+    </section>
+  );
+}
+
 function pboVerdict(pbo: number): { tone: string; text: string } {
-  if (pbo >= 0.5) return { tone: "bad", text: "樣本內冠軍有一半以上的機會在樣本外落到後段班：這套參數搜尋基本上是在擬合雜訊。" };
-  if (pbo >= 0.25) return { tone: "warn", text: "相當比例的切分中，樣本內冠軍在樣本外表現平庸：過度擬合的風險不小。" };
-  return { tone: "good", text: "樣本內表現好的參數，在樣本外多半仍維持前段：選參數的過程大致可靠。" };
+  if (pbo >= 0.5) return { tone: "bad", text: "至少半數切分中，樣本內最佳參數在樣本外排名未過半。" };
+  if (pbo >= 0.25) return { tone: "warn", text: "部分切分的最佳參數在樣本外落後，需留意過度擬合。" };
+  return { tone: "good", text: "樣本內最佳參數在多數切分的樣本外表現仍居前段。" };
 }
 
 function HeatTable({ result, values, title, selected, onSelect, testId }: { result: BacktestResult; values: number[]; title: string; selected: number; onSelect: (i: number) => void; testId: string }) {
@@ -73,10 +110,14 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
   const [, navigate] = useRoute();
   const symbol = pickSymbol(overview, route.symbol);
   const result = backtest.symbols[symbol]!;
+  const prices = overview.symbols.find(item => item.symbol === symbol)?.close ?? [];
+  const foldComparison = walkForwardCostScenarios(overview.dates, prices, result.walk_forward, [result.cost_per_trade])?.folds;
+  const foldsAhead = foldComparison?.filter(row => Number(row.scenarios[0]!.sharpe.toFixed(3)) > Number(row.benchmark.sharpe.toFixed(3))).length;
   const selected = route.cell !== undefined && route.cell < result.grid.length ? route.cell : result.best_is;
   const [fast, slow] = result.grid[selected]!;
   const verdict = pboVerdict(result.pbo);
-  const beatsHold = result.oos_sharpe_stitched >= result.buy_hold_sharpe_oos;
+  const sharpeDifference = result.oos_sharpe_stitched - result.buy_hold_sharpe_oos;
+  const holdComparison = sharpeDifference > 0 ? "樣本外高於買進持有" : sharpeDifference < 0 ? "樣本外低於買進持有" : "樣本外與買進持有相同";
   const rho = rankCorrelation(result.is_sharpe, result.oos_sharpe);
   const equityDates = result.equity.dates ?? sampledDates(overview.dates, result.equity.start, result.equity.step, result.equity.walk_forward.length);
   const logitBins = histogramAround(result.logits, 12, 0);
@@ -100,14 +141,14 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
               </dd>
             </div>
             <div>
-              <dt>全期最佳參數 → walk-forward 樣本外 Sharpe</dt>
+              <dt>樣本外 Sharpe（逐段重新選參數）</dt>
               <dd>
-                <span className="stat-value" data-testid="sharpe-drop">
-                  {formatNumber(result.full_sharpe[result.best_full], 2)} → {formatNumber(result.oos_sharpe_stitched, 2)}
+                <span className="stat-value" data-testid="oos-sharpe">
+                  {formatNumber(result.oos_sharpe_stitched, 3)}
                 </span>
-                <span className="muted small">同期間買進持有 Sharpe {formatNumber(result.buy_hold_sharpe_oos, 2)}</span>
-                <span className="tag" data-tone={beatsHold ? "good" : "bad"} data-testid="vs-buy-hold">
-                  {beatsHold ? "樣本外勝過買進持有" : "樣本外不如買進持有"}
+                <span className="muted small">同期間買進持有 Sharpe {formatNumber(result.buy_hold_sharpe_oos, 3)} · 差值 {formatSigned(sharpeDifference, 3)}</span>
+                <span className="tag" data-tone={sharpeDifference > 0 ? "good" : sharpeDifference < 0 ? "bad" : undefined} data-testid="vs-buy-hold">
+                  {holdComparison}
                 </span>
               </dd>
             </div>
@@ -118,7 +159,7 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
                   {formatPercent(result.dsr.dsr, 0)}
                 </span>
                 <span className="muted small">
-                  考慮試了 {result.dsr.trials} 組之後，最佳 Sharpe {formatNumber(result.dsr.sharpe, 2)} 要超過運氣門檻 {formatNumber(result.dsr.benchmark_sharpe, 2)} 的信心
+                  試驗 {result.dsr.trials} 組 · 最佳 Sharpe {formatNumber(result.dsr.sharpe, 2)} · 運氣門檻 {formatNumber(result.dsr.benchmark_sharpe, 2)}
                 </span>
               </dd>
             </div>
@@ -129,7 +170,7 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
           {result.pbo >= 0.5 && result.dsr.dsr >= 0.95 && (
             <>
               {" "}
-              Deflated Sharpe 仍高，表示最佳績效本身不太像純粹的運氣；但 PBO 顯示「從 {result.grid.length} 組裡挑出它」的過程並不可靠。兩個指標回答的是不同問題。
+              最佳績效可能有訊號，但選參數的穩定性仍低。
             </>
           )}
         </p>
@@ -140,9 +181,10 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
               前視偏誤檢查：通過
             </span>
           </p>
-          <p>
-            每個交易日的部位只用當天收盤以前的價格決定，並賺取下一天的報酬。匯出前會把價格序列截短 8 次重跑策略，只要任何一天的歷史部位因為「拿掉未來」而改變，管線就會失敗（測試裡刻意放了一個偷看明天價格的策略，確認它會被抓到）。
-          </p>
+          <details className="muted small">
+            <summary>如何檢查前視偏誤</summary>
+            <p>部位只用當日收盤前的資料決定，自下一日計算報酬。截短價格序列重跑 8 次，核對歷史部位是否改變。</p>
+          </details>
           <h3>最佳參數的風險</h3>
           <p>
             全期最佳 {result.grid[result.best_full]!.join("／")} 日均線的最大回撤 <strong>{formatPercent(result.max_drawdown_best, 1)}</strong>，每次換倉成本 {formatPercent(result.cost_per_trade, 1)}。
@@ -150,10 +192,11 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
         </div>
       </div>
       <div className="analysis-main">
+        <CostScenario dates={overview.dates} prices={prices} result={result} />
         <section className="card is-hero">
-          <h2>同一組參數，樣本內與樣本外判若兩人</h2>
+          <h2>樣本內與樣本外比較</h2>
           <p className="muted small">
-            前 60%（至 {result.split_date}）為樣本內、後 40% 為樣本外。點選任一格看看它在兩段的表現；★ 是樣本內最佳，它在樣本外排第 {result.best_is_oos_rank} 名（共 {result.grid.length} 組）。兩段排名的 Spearman 相關係數為{" "}
+            前 60%（至 {result.split_date}）為樣本內。★ 在樣本外排第 {result.best_is_oos_rank}／{result.grid.length} 名，排名相關{" "}
             <strong data-testid="rank-correlation">{formatNumber(rho, 2)}</strong>。
           </p>
           <div className="heat-pair">
@@ -177,25 +220,40 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
                       <th scope="col">選出的參數</th>
                       <th scope="col">訓練 Sharpe</th>
                       <th scope="col">測試 Sharpe</th>
+                      <th scope="col">同期買進持有 Sharpe</th>
+                      <th scope="col">差值</th>
+                      <th scope="col">策略報酬</th>
+                      <th scope="col">基準報酬</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {result.walk_forward.map((f) => (
-                      <tr key={f.test_start}>
-                        <th scope="row">
-                          {f.test_start}～{f.test_end}
-                        </th>
-                        <td>{f.params.join("／")}</td>
-                        <td className="num">{formatNumber(f.train_sharpe, 2)}</td>
-                        <td className="num">{formatNumber(f.test_sharpe, 2)}</td>
-                      </tr>
-                    ))}
+                    {result.walk_forward.map((f, index) => {
+                      const periods = foldComparison?.[index];
+                      const benchmarkSharpe = periods ? Number(periods.benchmark.sharpe.toFixed(3)) : null;
+                      return (
+                        <tr key={f.test_start}>
+                          <th scope="row">{f.test_start}～{f.test_end}</th>
+                          <td>{f.params.join("／")}</td>
+                          <td className="num">{formatNumber(f.train_sharpe, 2)}</td>
+                          <td className="num">{formatNumber(f.test_sharpe, 3)}</td>
+                          <td className="num">{formatNumber(benchmarkSharpe, 3)}</td>
+                          <td className="num">{benchmarkSharpe === null ? "—" : formatSigned(f.test_sharpe - benchmarkSharpe, 3)}</td>
+                          <td className="num">{formatPercent(periods?.scenarios[0]?.total, 2)}</td>
+                          <td className="num">{formatPercent(periods?.benchmark.total, 2)}</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               }
             >
               <DivergingBars rows={result.walk_forward.map((f) => ({ key: f.test_start, label: `${f.test_start.slice(0, 7)} 測試`, value: f.test_sharpe }))} format={(v) => formatNumber(v, 2)} />
             </ChartFrame>
+            {foldsAhead !== undefined && (
+              <p className="muted small" data-testid="fold-baseline-summary">
+                {result.walk_forward.length} 段測試中，有 {foldsAhead} 段的 Sharpe 高於同期買進持有。逐段表格以原成本比較，Sharpe 保留三位小數。
+              </p>
+            )}
             <p className="muted small">
               每一段用前 2 年訓練、接下來半年測試，測試窗彼此不重疊；訓練 Sharpe 平均 {formatNumber(trainMean, 2)}，串接後的測試 Sharpe {formatNumber(result.oos_sharpe_stitched, 2)}
               {result.oos_sharpe_stitched < trainMean ? "，樣本外明顯打了折扣。" : "，這次樣本外沒有比訓練期差。"}
@@ -275,7 +333,7 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
           >
             <Histogram bins={logitBins} format={(v) => formatNumber(v, 1)} highlight={0} />
           </ChartFrame>
-          <p className="muted small">把資料切成 10 塊，取其中 5 塊當樣本內、其餘當樣本外，共 252 種組合。紅色是冠軍「掉到後段」的切分，它們的比例就是 PBO。</p>
+          <p className="muted small">紅色為樣本內第一名在樣本外落到中位數或以下的切分。</p>
         </section>
       </div>
     </div>
@@ -289,7 +347,7 @@ export default function BacktestPage({ route }: { route: BacktestRoute }) {
   return (
     <div className="page">
       <PageHead eyebrow="回測過度擬合" title="誠實回測實驗室">
-        試夠多組參數，總有一組在歷史上看起來很賺錢。這一頁對均線交叉策略的整個參數網格做搜尋，再用三種方法檢查那個「最佳參數」是真的有效，還是只是運氣。
+        比較均線策略的樣本外表現、交易成本與過度擬合風險。
       </PageHead>
       <SymbolBar route={route} />
       <Gate<[Overview, Backtest]> states={[overview, backtest]}>{(o, b) => <BacktestView overview={o} backtest={b} route={route} />}</Gate>

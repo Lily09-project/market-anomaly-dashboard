@@ -25,6 +25,73 @@
   color: var(--accent);
 }
 
+.compare-day {
+  display: grid;
+  gap: var(--space-2);
+  margin-block: var(--space-3) var(--space-4);
+  padding: var(--space-3);
+  border: var(--hairline);
+  border-radius: var(--radius-m);
+  background: var(--bg-sunken);
+}
+
+.compare-day-heading,
+.compare-day-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.compare-day-heading time,
+.compare-day-footer strong {
+  color: var(--ink);
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+}
+
+.compare-day input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.compare-readings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5em), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.compare-readings > div {
+  padding: var(--space-2);
+  border: var(--hairline);
+  border-radius: var(--radius-s);
+  background: var(--bg-raised);
+  min-width: 0;
+}
+
+.compare-readings dt {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--muted);
+  font-size: var(--label);
+  overflow-wrap: anywhere;
+}
+
+.compare-readings dd {
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-num);
+  font-size: var(--step-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-day-footer p {
+  margin: 0;
+}
+
 @media (max-width: 900px) {
   .compare-controls .symbol-search-input {
     padding-inline-end: var(--space-2);
