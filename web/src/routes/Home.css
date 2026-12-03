@@ -151,8 +151,13 @@
   background: linear-gradient(90deg, var(--accent) var(--share), var(--line) var(--share));
 }
 
+.cover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+}
+
 .cover-link {
-  justify-self: start;
   display: inline-flex;
   align-items: center;
   min-height: 44px;

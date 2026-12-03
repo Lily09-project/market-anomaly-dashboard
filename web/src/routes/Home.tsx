@@ -129,9 +129,14 @@ function Cover({ finding, provenance, analysed, ready }: { finding: Finding | nu
               </div>
             ))}
           </dl>
-          <a className="cover-link" href={routeToHash({ name: "backtest" })}>
-            看回測如何被檢驗 →
-          </a>
+          <div className="cover-actions">
+            <a className="cover-link" href={routeToHash({ name: "backtest" })}>
+              看回測如何被檢驗 →
+            </a>
+            <a className="cover-link" href={routeToHash({ name: "market" })}>
+              看全市場報價 →
+            </a>
+          </div>
         </aside>
       </div>
 
