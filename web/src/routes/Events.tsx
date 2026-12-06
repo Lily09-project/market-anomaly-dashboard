@@ -119,12 +119,15 @@ function EventsView({ overview, events, regimes, route }: { overview: Overview; 
                   : `結論：第 3 天的區間${posSig === "up" ? "高於" : "低於"} 0。`}
               {v && positive.n > 0 && posSig === "none" && " 合成資料的設定為正向跳空後沒有延續或反轉。"}
             </p>
-            {(negative.event_bootstrap_day3 || positive.event_bootstrap_day3) && <details>
+            {(negative.event_bootstrap_day3 || positive.event_bootstrap_day3) && negative.n + positive.n > 0 && <details>
               <summary>比較新舊方法的第 3 天 95% 區間</summary>
-              {([["負向", negative], ["正向", positive]] as const).map(([label, study]) => {
+              {([["負向", negative], ["正向", positive]] as const).filter(([, study]) => study.n > 0).map(([label, study]) => {
                 const i = study.post_offsets.indexOf(3);
                 const old = study.event_bootstrap_day3;
-                return <p key={label}>{label} · 按日期重抽 {formatSignedPercent(study.post_low[i] ?? null)} 至 {formatSignedPercent(study.post_high[i] ?? null)}；逐事件重抽 {formatSignedPercent(old?.[0] ?? null)} 至 {formatSignedPercent(old?.[1] ?? null)}。</p>;
+                // An interval that could not be estimated says so instead of printing "— 至 —".
+                const range = (lo: number | null | undefined, hi: number | null | undefined) =>
+                  lo == null || hi == null ? "無法估計" : `${formatSignedPercent(lo)} 至 ${formatSignedPercent(hi)}`;
+                return <p key={label}>{label} · 按日期重抽 {range(study.post_low[i], study.post_high[i])}；逐事件重抽 {range(old?.[0], old?.[1])}。</p>;
               })}
             </details>}
           </section>
