@@ -8,7 +8,7 @@ import "./Shell.css";
 const MOBILE_PRIMARY = new Set<Route["name"]>(["home", "events", "compare"]);
 
 /** Navigation keeps the selected symbol, so switching pages never loses context. */
-function navItems(symbol: string | undefined): { route: Extract<Route, { name: IconName }>; label: string; match: Route["name"][] }[] {
+function navItems(symbol: string | undefined, forecastRoute: Extract<Route, { name: "forecast" }>): { route: Extract<Route, { name: IconName }>; label: string; match: Route["name"][] }[] {
   return [
     { route: { name: "home", symbol }, label: "總覽", match: ["home"] },
     { route: { name: "regimes", symbol }, label: "市場狀態", match: ["regimes"] },
@@ -16,6 +16,7 @@ function navItems(symbol: string | undefined): { route: Extract<Route, { name: I
     { route: { name: "backtest", symbol }, label: "誠實回測", match: ["backtest"] },
     { route: { name: "stress", symbol }, label: "壓力測試", match: ["stress"] },
     { route: { name: "market" }, label: "全市場", match: ["market"] },
+    { route: forecastRoute, label: "風險預測", match: ["forecast"] },
     { route: { name: "compare", symbol }, label: "標的比較", match: ["compare"] },
     { route: { name: "snapshot" }, label: "研究快照", match: ["snapshot"] },
     { route: { name: "data" }, label: "資料可信度", match: ["data"] },
@@ -28,7 +29,10 @@ export function Shell({ children }: { children: ReactNode }) {
   const simulated = provenance.status === "ready" ? provenance.data.is_simulated : null;
   const provider = provenance.status === "ready" ? provenance.data.provider : null;
   const symbol = "symbol" in route ? route.symbol : undefined;
-  const items = navItems(symbol);
+  const items = navItems(
+    route.name === "forecast" && route.market === "us" ? undefined : symbol,
+    route.name === "forecast" ? route : { name: "forecast", symbol },
+  );
   const secondary = items.filter((item) => !MOBILE_PRIMARY.has(item.route.name));
   // The phone "更多" menu overlays the page, so it closes like a menu: on Esc
   // (focus returns to its toggle), on a tap outside it, and after a link is chosen.

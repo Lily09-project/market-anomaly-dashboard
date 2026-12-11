@@ -25,11 +25,13 @@ test("標的比較 keeps settings after reload", async ({ page }) => {
   const latest = await tradingDay.getAttribute("aria-valuetext");
   await tradingDay.press("Home");
   await expect(tradingDay).toHaveValue("0");
+  await expect(values.locator("time")).toHaveText((await tradingDay.getAttribute("aria-valuetext"))!);
   await expect(values).toContainText("100.00");
   await expect(values).toContainText("0.00 個百分點");
   await expect(tradingDay).not.toHaveAttribute("aria-valuetext", latest!);
   await tradingDay.press("End");
   await expect(tradingDay).toHaveAttribute("aria-valuetext", latest!);
+  await expect(values.locator("time")).toHaveText(latest!);
   const downloadReady = page.waitForEvent("download");
   await page.getByRole("button", { name: "下載比較 CSV" }).click();
   expect((await downloadReady).suggestedFilename()).toBe("market-2330-2330.csv");
@@ -58,6 +60,7 @@ test("a third symbol joins the comparison, its link and its CSV, and can be remo
   const stats = page.getByRole("region", { name: "標的統計比較" });
   await expect(stats.getByRole("row")).toHaveCount(4);
   await expect(page.getByTestId("compare-trading-day-values")).toContainText("2317");
+  await expect(page.locator(".compare-readings dd")).toHaveCount(3);
   await expect(page.getByRole("link", { name: "開啟這一天的分享連結" })).toHaveAttribute("href", /also=2317/);
   const downloadReady = page.waitForEvent("download");
   await page.getByRole("button", { name: "下載比較 CSV" }).click();

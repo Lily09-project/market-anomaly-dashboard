@@ -1,3 +1,4 @@
+import type { ForecastData } from "../src/lib/types";
 import { expect, expectAccessible, fetchJson, openRoute, test } from "./fixtures";
 
 interface Provenance {
@@ -11,7 +12,7 @@ interface Provenance {
 }
 
 const BASELINE = ["0050", "1301", "2308", "2317", "2330", "2382", "2412", "2454", "2881", "2882"];
-const SYMBOL_COUNT = 200;
+const SYMBOL_COUNT = 251;
 
 interface Twse {
   status: string;
@@ -25,6 +26,26 @@ interface Overview {
 }
 
 test.describe("正式公開行情資料", () => {
+  test("risk forecasts use dated closes and the approved model or its baseline", async ({ page }) => {
+    const dataset = await fetchJson<ForecastData>(page, "forecast.json");
+    expect(dataset.is_simulated).toBe(false);
+    for (const market of ["tw", "us"] as const) {
+      const result = dataset.volatility?.[market];
+      expect(result?.rows.length).toBeGreaterThan(0);
+      expect(result?.as_of).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(["har_ridge", "ewma"]).toContain(result?.status);
+      if (result?.status === "har_ridge") {
+        expect(result.backtest?.ci95[1]).toBeLessThanOrEqual(0);
+      } else {
+        expect(result?.rows.every((row) => row.volatility === row.baseline_volatility)).toBe(true);
+      }
+      await openRoute(page, market === "us" ? "/forecast?market=us" : "/forecast");
+      await expect(page.getByRole("heading", { name: "風險預測" })).toBeVisible();
+      await expect(page.locator(".forecast-picker select")).toBeVisible();
+      await expect(page.getByRole("heading", { name: "樣本外回測" })).toBeVisible();
+    }
+  });
+
   test("the public site renders verified FinMind data and its provenance", async ({ page }) => {
     const provenance = await fetchJson<Provenance>(page, "provenance.json");
     const overview = await fetchJson<Overview>(page, "overview.json");
@@ -125,7 +146,7 @@ test.describe("正式公開行情資料", () => {
 
     await openRoute(page, "/data");
     await expect(page.getByTestId("data-source")).toHaveText("FinMind 公開歷史日行情");
-    await expect(page.getByTestId("integrity-summary")).toHaveText("8/8");
+    await expect(page.getByTestId("integrity-summary")).toHaveText("9/9");
     await expect(page.getByRole("heading", { name: "價格還原基準" })).toBeVisible();
     await expectAccessible(page);
   });

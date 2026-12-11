@@ -8,7 +8,7 @@ import type { DataFiles, Events, Manifest, Provenance, Regimes } from "../lib/ty
 import { safeExternalUrl } from "../lib/links";
 import "./DataTrust.css";
 
-const FILES: (keyof DataFiles)[] = ["overview.json", "regimes.json", "events.json", "backtest.json", "stress.json", "provenance.json", "twse.json", "twse_market.json"];
+const FILES: (keyof DataFiles)[] = ["overview.json", "regimes.json", "events.json", "backtest.json", "stress.json", "provenance.json", "twse.json", "twse_market.json", "forecast.json"];
 
 type Check = { file: string; status: "pending" | "ok" | "failed"; hash?: string };
 
@@ -174,7 +174,7 @@ function Trust({ provenance, regimes, events }: { provenance: Provenance; regime
               <h3>價格還原基準</h3>
               <p>
                 {provenance.price_basis?.splits.length
-                  ? `${provenance.price_basis.splits.map((s) => `${s.symbol} 已依官方公告還原 ${s.effective_date} 的 1 拆 ${s.new_units_per_old}`).join("；")}：分割前 OHLC 除以分割比、成交股數乘以分割比，原始下載檔保持不變。`
+                  ? `${provenance.price_basis.splits.map((s) => `${s.symbol} 已依官方公告還原 ${s.effective_date} 的換股比率 ${s.new_units_per_old}`).join("；")}：分割前 OHLC 除以分割比、成交股數乘以分割比，原始下載檔保持不變。`
                   : "本次資料沒有套用已知的分割還原，原始下載檔保持不變。"}
                 分析使用還原後價格；未再投入現金股息，不是含息總報酬，其他公司行動仍可能影響結果。
               </p>

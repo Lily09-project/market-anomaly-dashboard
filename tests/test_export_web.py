@@ -13,7 +13,7 @@ from run_all import run
 from src import export_web
 from src.analytics import risk
 
-FILES = ("overview.json", "regimes.json", "events.json", "backtest.json", "stress.json", "provenance.json", "twse.json", "twse_market.json")
+FILES = ("overview.json", "regimes.json", "events.json", "backtest.json", "stress.json", "provenance.json", "twse.json", "twse_market.json", "forecast.json")
 
 
 @pytest.fixture(scope="module", autouse=True)

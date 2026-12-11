@@ -1,12 +1,12 @@
 import { useRef, useState } from "react";
 import { useDataset, useDocumentTitle, useRoute } from "../app/hooks";
-import { ChartFrame, Legend, LineChart } from "../components/charts";
+import { ChartFrame, LineChart } from "../components/charts";
 import { PageHead } from "../components/PageHead";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { SEARCH_THRESHOLD, SymbolSearch, toSymbolOptions } from "../components/SymbolSearch";
 import { EmptyState, Gate } from "../components/States";
 import { downloadText, toCsv } from "../lib/csv";
-import { formatNumber, formatPercent } from "../lib/format";
+import { formatNumber, formatPercent, formatSigned } from "../lib/format";
 import { PERIOD_DAYS, routeToHash, type Period, type Route } from "../lib/router";
 import { compareCloses, comparisonMetrics } from "../lib/symbolComparison";
 import type { Overview } from "../lib/types";
@@ -86,20 +86,33 @@ function Comparison({ data, route }: { data: Overview; route: CompareRoute }) {
         </table>}>
           <LineChart labels={rows.map((row) => row.date)} series={keys.map((k, i) => ({ key: k, label: names[i]!, values: rows.map((row) => value(row, k)), tone: tones[i]! }))}
             reference={{ value: 100, label: "起點" }} valueFormat={(v) => formatNumber(v, 2)} marker={selectedIndex} onPointSelect={selectDay} />
-          <Legend items={keys.map((k, i) => ({ key: k, label: names[i]!, tone: tones[i]! }))} />
         </ChartFrame>
-        {selectedDay && <div className="stack">
-          <label className="field" htmlFor="compare-trading-day">查看交易日</label>
+        {selectedDay && <div className="compare-day" data-testid="compare-trading-day-values">
+          <div className="compare-day-heading">
+            <label htmlFor="compare-trading-day">查看交易日</label>
+            <time dateTime={selectedDay.date}>{selectedDay.date}</time>
+          </div>
           <input className="input" id="compare-trading-day" type="range" min={0} max={rows.length - 1}
             value={selectedIndex} aria-valuetext={selectedDay.date} onChange={(event) => selectDay(Number(event.target.value))} />
-          <p data-testid="compare-trading-day-values">
-            <strong>{selectedDay.date}</strong>
-            {keys.map((k, i) => <span key={k}> · {names[i]} {formatNumber(value(selectedDay, k), 2)}</span>)}
-            {" "}· B − A {formatNumber(selectedDay.b - selectedDay.a, 2)} 個百分點
-          </p>
-          <p><a href={routeToHash({ name: "compare", symbol: a.symbol, against: b.symbol, also: c?.symbol, period, date: selectedDay.date })}>
-            開啟這一天的分享連結
-          </a></p>
+          <dl className="compare-readings" aria-label="所選交易日收盤指數">
+            {keys.map((k, i) => (
+              <div key={k}>
+                <dt>
+                  <svg width="28" height="10" aria-hidden="true">
+                    <line x1="1" x2="27" y1="5" y2="5" className={`series series-${tones[i]}`} />
+                  </svg>
+                  <span>{k.toUpperCase()} · {names[i]}</span>
+                </dt>
+                <dd>{formatNumber(value(selectedDay, k), 2)}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="compare-day-footer">
+            <p><span>B − A</span> <strong>{formatSigned(selectedDay.b - selectedDay.a, 2)}</strong> 個百分點</p>
+            <a href={routeToHash({ name: "compare", symbol: a.symbol, against: b.symbol, also: c?.symbol, period, date: selectedDay.date })}>
+              開啟這一天的分享連結
+            </a>
+          </div>
         </div>}
         <ScrollRegion label="標的統計比較"><table>
           <thead><tr><th scope="col">標的</th><th scope="col">累積報酬</th><th scope="col">最大回撤</th><th scope="col">年化波動</th></tr></thead>

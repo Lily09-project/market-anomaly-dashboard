@@ -128,6 +128,17 @@ def walk_forward(
     return folds, (np.concatenate(oos) if oos else np.array([]))
 
 
+def _strategy_sharpes(matrix: np.ndarray) -> np.ndarray:
+    # Separate contiguous rows keep NumPy's reductions in the same order as
+    # sharpe() on each strategy, including ties used by the PBO rank.
+    returns = np.ascontiguousarray(matrix.T, dtype=float)
+    if returns.shape[1] < 2:
+        return np.zeros(returns.shape[0])
+    sd = returns.std(axis=1, ddof=1)
+    scores = np.divide(returns.mean(axis=1), sd, out=np.zeros_like(sd), where=sd > 0)
+    return scores * math.sqrt(TRADING_DAYS)
+
+
 def cscv_pbo(matrix: np.ndarray, blocks: int = 10) -> tuple[float, list[float]]:
     """Probability of Backtest Overfitting by combinatorially symmetric cross-validation.
 
@@ -145,8 +156,8 @@ def cscv_pbo(matrix: np.ndarray, blocks: int = 10) -> tuple[float, list[float]]:
     for combo in itertools.combinations(range(blocks), blocks // 2):
         is_rows = np.concatenate([chunks[i] for i in combo])
         oos_rows = np.concatenate([chunks[i] for i in range(blocks) if i not in combo])
-        is_perf = np.array([sharpe(matrix[is_rows, j]) for j in range(n_strategies)])
-        oos_perf = np.array([sharpe(matrix[oos_rows, j]) for j in range(n_strategies)])
+        is_perf = _strategy_sharpes(matrix[is_rows])
+        oos_perf = _strategy_sharpes(matrix[oos_rows])
         best = int(np.argmax(is_perf))
         # Relative rank in (0, 1): average rank of the winner among the OOS results.
         rank = (np.sum(oos_perf < oos_perf[best]) + 0.5 * (np.sum(oos_perf == oos_perf[best]) - 1) + 1) / (n_strategies + 1)

@@ -145,7 +145,7 @@
   min-width: 0;
 }
 
-.market-controls > fieldset:last-child {
+.market-kind {
   grid-column: 1 / -1;
 }
 
@@ -155,9 +155,37 @@
   }
 
   .market-search,
-  .market-controls > fieldset:last-child {
+  .market-kind {
     grid-column: auto;
   }
+}
+
+.market-results {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-2);
+  border-top: var(--hairline);
+}
+
+.market-results p {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.market-sort-summary {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-s);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--label);
+}
+
+.market-clear {
+  margin-inline-start: auto;
+  min-height: 44px;
 }
 
 /* ---- Quote board ---- */
@@ -247,6 +275,10 @@
 .market-table thead th:first-child {
   z-index: 3;
   background: var(--bg-sunken);
+}
+
+.market-table thead th[aria-sort] {
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-sunken));
 }
 
 .market-table tbody th {
@@ -362,6 +394,34 @@
   display: inline-flex;
   margin-left: var(--space-2);
   vertical-align: middle;
+}
+
+@media (max-width: 640px) {
+  .market-table th:nth-child(-n + 4),
+  .market-table td:nth-child(-n + 4) {
+    padding-inline: var(--space-1);
+  }
+
+  .market-table .market-name {
+    min-width: 6em;
+    max-width: 8em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .market-name a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .market-name .sparkline {
+    display: none;
+  }
+
+  .market-etf {
+    margin-inline-start: 0;
+  }
 }
 
 .sparkline polyline {

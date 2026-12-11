@@ -203,7 +203,43 @@ export interface Manifest {
   files: Record<string, string>;
 }
 
+interface RiskBacktestStrategy {
+  periods: number;
+  net_return: number;
+  max_drawdown: number;
+  annualized_volatility: number;
+}
+
+export interface VolatilityBacktest {
+  from: string;
+  to: string;
+  days: number;
+  observations: number;
+  model_qlike: number;
+  baseline_qlike: number;
+  delta: number;
+  ci95: [number, number];
+  quarters_won: number;
+  quarters: number;
+  model_vol_mae: number;
+  baseline_vol_mae: number;
+  strategy: Partial<Record<"model" | "ewma" | "full_exposure", RiskBacktestStrategy>>;
+}
+
+interface VolatilityForecast {
+  status: "har_ridge" | "ewma" | "unavailable";
+  as_of: string | null;
+  backtest: VolatilityBacktest | null;
+  rows: { symbol: string; name: string; volatility: number; baseline_volatility: number }[];
+}
+
+export interface ForecastData {
+  volatility?: Record<"tw" | "us", VolatilityForecast>;
+  is_simulated: boolean;
+}
+
 export interface DataFiles {
+  "forecast.json": ForecastData;
   "overview.json": Overview;
   "regimes.json": Regimes;
   "events.json": Events;

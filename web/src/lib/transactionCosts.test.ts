@@ -1,0 +1,19 @@
+import { describe, expect, it } from "vitest";
+import { walkForwardCostScenarios } from "./transactionCosts";
+
+describe("walk-forward cost scenarios", () => {
+  it("charges the initial entry and a switch across folds without changing buy and hold", () => {
+    const dates = ["1", "2", "3", "4", "5"];
+    const prices = [90, 100, 110, 95, 105];
+    const folds = [
+      { train_start: "1", test_start: "3", test_end: "4", params: [1, 2] as [number, number], train_sharpe: 0, test_sharpe: 0 },
+      { train_start: "2", test_start: "5", test_end: "5", params: [1, 3] as [number, number], train_sharpe: 0, test_sharpe: 0 },
+    ];
+    const result = walkForwardCostScenarios(dates, prices, folds, [0, 0.01])!;
+    expect(result.scenarios[0]!.trades).toBe(2);
+    expect(result.scenarios[0]!.total).toBeCloseTo(0.95 - 1);
+    expect(result.scenarios[1]!.total).toBeCloseTo(1.09 * (95 / 110) * 0.99 - 1);
+    expect(result.benchmark.total).toBeCloseTo(105 / 100 - 1);
+    expect(walkForwardCostScenarios(dates, prices, [{ ...folds[0]!, test_start: "missing" }], [0])).toBeNull();
+  });
+});
