@@ -141,7 +141,7 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
           <h2 id="board-title">盤後報價表</h2>
           <p className="muted">{market.trade_date} 收盤</p>
         </div>
-        <div className="market-controls" role="group" aria-label="篩選報價">
+        <section className="market-controls" aria-label="篩選報價">
           <label className="field market-search">
             <span>搜尋代號或名稱</span>
             <input ref={searchField} className="input" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="例如 2330 或 台積" maxLength={40} />
@@ -185,7 +185,7 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
             </span>
             {hasFilters && <button type="button" className="btn market-clear" onClick={clearFilters}>清除篩選</button>}
           </div>
-        </div>
+        </section>
         <ScrollRegion label="全市場盤後資料表" className="quote-scroll">
           <table className="market-table" data-testid="market-table">
             <thead>

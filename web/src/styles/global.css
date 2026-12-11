@@ -506,7 +506,6 @@ tr[aria-current="true"] td {
   font-size: var(--label);
   font-weight: var(--weight-semibold);
   white-space: nowrap;
-  transition: background var(--duration) var(--ease), color var(--duration) var(--ease), border-color var(--duration) var(--ease);
 }
 
 .segmented label:first-of-type span {
