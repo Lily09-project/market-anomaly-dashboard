@@ -279,7 +279,7 @@ export default function Market({ route }: { route: MarketRoute }) {
           <p className="lede">
             上市股票與 ETF 最新盤後報價。點選有連結的標的可看研究。非即時報價，非投資建議。
           </p>
-          <a href={routeToHash({ name: "forecast" })}>查看台股與美股預測 →</a>
+          <a href={routeToHash({ name: "forecast" })}>查看台股與美股風險預測 →</a>
           <details className="muted small">
             <summary>資料來源與欄位說明</summary>
             <p>來源：<a href="https://openapi.twse.com.tw/">證交所 OpenAPI</a>（STOCK_DAY_ALL、BWIBBU_ALL、MI_MARGN），依<a href="https://data.gov.tw/license">政府資料開放授權條款</a>使用。</p>

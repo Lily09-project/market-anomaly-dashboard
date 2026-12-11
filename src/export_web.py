@@ -21,7 +21,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from src.analytics import backtest, events, forecast, hmm, risk, stats
+from src.analytics import backtest, events, hmm, risk, stats, volatility_forecast
 from src.fetch_twse import MARKET_COLUMNS
 from src.generate_sample_data import CONTROL_SYMBOL, JUMPS_PER_STOCK, REBOUND_DAYS, REBOUND_PER_DAY, REGIMES
 from src.utils import load_config, project_path
@@ -612,6 +612,7 @@ def export(
         market_sources = [
             {"label": "FinMind API 文件（免 token 公開存取）", "url": "https://finmind.github.io/quickstart/"},
             {"label": "0050 官方 1 拆 4 分割公告（2025-06-18）", "url": "https://api.yuantafunds.com/ECImage/ECBackstage/file/2025-06-17/ca6610a73d444bc09bc2035df79bfd25.pdf"},
+            {"label": "聯昌 2431 減資換股公告（2026-12-14）", "url": "https://www.nstock.tw/news/article_m?id=577341"},
             {"label": "FinMind TaiwanStockPrice 資料集欄位與涵蓋範圍", "url": "https://finmind.github.io/tutor/TaiwanMarket/Technical/"},
             {"label": "證交所個股日成交資訊資料集（政府資料開放平臺）", "url": "https://data.gov.tw/dataset/11549"},
             {"label": "政府資料開放授權條款－第 1 版", "url": "https://data.gov.tw/license"},
@@ -628,7 +629,12 @@ def export(
         "trading_days": len(dates),
         "symbols": list(wide.columns),
         "source_quality": source_quality,
-        "price_basis": PRICE_BASIS if not simulated and provider == "finmind" else None,
+        "price_basis": {
+            **PRICE_BASIS,
+            "splits": [action for action in PRICE_BASIS["splits"] if (
+                (cleaned["symbol"] == action["symbol"]) & (cleaned["date"] >= action["effective_date"])
+            ).any()],
+        } if not simulated and provider == "finmind" else None,
         "input_sha256": hashlib.sha256(input_bytes).hexdigest(),
         "truth": {"regimes": truth_states is not None, "injected_events": truth_jumps is not None},
         "disclaimer": config["project"]["disclaimer"],
@@ -642,6 +648,8 @@ def export(
     if twse["status"] == "ok":
         provenance["sources"] = _unique_sources(market_sources + twse["sources"] + provenance["sources"][len(market_sources):])
 
+    taiwan_prices = cleaned.loc[cleaned["symbol"].ne(CONTROL_SYMBOL)]
+    us_names = config.get("forecast", {}).get("us_symbols", {})
     files = {
         "overview.json": overview,
         "regimes.json": regimes_payload,
@@ -653,9 +661,11 @@ def export(
         "twse_market.json": market_wide_payload(twse["trade_date"], simulated, twse_path),
         "forecast.json": {
             "is_simulated": simulated,
-            "tw": forecast.forecast_rows(cleaned.loc[cleaned["symbol"].ne(CONTROL_SYMBOL)], names),
-            "us": forecast.forecast_rows(us_prices, config.get("forecast", {}).get("us_symbols", {})) if us_prices is not None else [],
-            "us_requested": len(config.get("forecast", {}).get("us_symbols", {})),
+            "us_requested": len(us_names),
+            "volatility": {
+                "tw": volatility_forecast.market_forecast(taiwan_prices, names),
+                "us": volatility_forecast.market_forecast(us_prices, us_names),
+            },
         },
     }
     out_dir.mkdir(parents=True, exist_ok=True)

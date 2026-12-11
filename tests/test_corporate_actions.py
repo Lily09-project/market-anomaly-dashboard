@@ -79,3 +79,13 @@ def test_unexplained_jumps_are_rejected_but_ex_dividend_moves_pass():
     capital_reduction = pd.DataFrame({"date": ["2022-09-16", "2022-09-19"], "symbol": ["2603", "2603"], "close": [81.0, 169.0]})
     with pytest.raises(ValueError, match="2603 2022-09-19"):
         reject_unexplained_jumps(capital_reduction)
+
+def test_verified_reduction_adjusts_only_history_before_2431_relisting():
+    raw = prices().iloc[:2].assign(
+        symbol="2431", date=["2026-12-02", "2026-12-14"], close=[8.0, 11.0]
+    )
+    adjusted = adjust_finmind_splits(raw)
+    assert adjusted.iloc[0]["close"] == pytest.approx(8.0 / 0.7276355244)
+    assert adjusted.iloc[1]["close"] == 11.0
+    with pytest.raises(ValueError, match="2431"):
+        adjust_finmind_splits(adjusted)

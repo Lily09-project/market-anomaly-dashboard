@@ -10,7 +10,8 @@ import hashlib
 import json
 import math
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from typing import Any
 
@@ -33,8 +34,10 @@ FREE_REQUEST_LIMIT = 300
 NUMERIC_PATTERN = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$")
 
 
-def _taipei_today() -> str:
-    return (datetime.now(timezone.utc) + timedelta(hours=8)).date().isoformat()
+def _last_closed_date(market_tz: str, closes: time, now: datetime | None = None) -> str:
+    local = (now or datetime.now(timezone.utc)).astimezone(ZoneInfo(market_tz))
+    cutoff = local.date() - timedelta(days=int(local.time() < closes))
+    return cutoff.isoformat()
 
 
 def _validate_date(value: Any, name: str) -> str:
@@ -151,7 +154,8 @@ def fetch_us_prices(config: dict[str, Any], *, client: Any = None) -> pd.DataFra
     if symbols:
         api = config.get("api", {})
         start = _validate_date(api.get("start_date", "2021-01-01"), "start_date")
-        end = _validate_date(api.get("end_date") or _taipei_today(), "end_date")
+        cutoff = _last_closed_date("America/New_York", time(16))
+        end = min(_validate_date(api.get("end_date") or cutoff, "end_date"), cutoff)
         timeout = normalize_http_timeout(api.get("timeout_seconds"), default=20.0)
         budget = RequestBudget(max_requests=2 * len(symbols))
         for symbol in symbols:
@@ -183,7 +187,8 @@ def fetch_finmind(config: dict[str, Any] | None = None, *, client: Any = None) -
     api = cfg.get("api", {})
     symbols = finmind_symbols(api)
     start = _validate_date(api.get("start_date", "2021-01-01"), "start_date")
-    end = _validate_date(api.get("end_date") or _taipei_today(), "end_date")
+    cutoff = _last_closed_date("Asia/Taipei", time(13, 30))
+    end = min(_validate_date(api.get("end_date") or cutoff, "end_date"), cutoff)
     try:
         if not symbols or len(symbols) > MAX_SYMBOLS or len(set(symbols)) != len(symbols):
             raise ValueError("Configured symbol list is empty, duplicated, or too large.")

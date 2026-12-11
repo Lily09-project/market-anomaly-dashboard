@@ -9,36 +9,51 @@ import pandas as pd
 
 SPLIT_SOURCE = "https://api.yuantafunds.com/ECImage/ECBackstage/file/2025-06-17/ca6610a73d444bc09bc2035df79bfd25.pdf"
 SPLIT_DATE = pd.Timestamp("2025-06-18")
+REDUCTION_DATE = pd.Timestamp("2026-12-14")
+REDUCTION_SOURCE = "https://www.nstock.tw/news/article_m?id=577341"
+REDUCTION_RATIO = 0.7276355244
 PRICE_BASIS = {
     "kind": "known_split_adjusted",
     "cash_dividends_reinvested": False,
-    "splits": [{"symbol": "0050", "effective_date": "2025-06-18", "new_units_per_old": 4, "source": SPLIT_SOURCE}],
+    "splits": [
+        {"symbol": "0050", "effective_date": "2025-06-18", "new_units_per_old": 4, "source": SPLIT_SOURCE},
+        {"symbol": "2431", "effective_date": "2026-12-14", "new_units_per_old": REDUCTION_RATIO, "source": REDUCTION_SOURCE},
+    ],
 }
 
 
 def adjust_finmind_splits(frame: pd.DataFrame) -> pd.DataFrame:
-    """Apply only the verified 0050 1:4 split, once, to raw input.
-
-    Reject an unexpected/already-adjusted boundary instead of guessing a
-    corporate action from an outlier. Other symbols and sample data are untouched.
-    """
+    """Apply verified share exchanges once, only when both sides are present."""
     adjusted = frame.copy(deep=True)
     dates = pd.to_datetime(adjusted["date"])
-    symbol = adjusted["symbol"].astype(str).eq("0050")
-    before = symbol & dates.lt(SPLIT_DATE)
-    after = symbol & dates.ge(SPLIT_DATE)
+    actions = (
+        ("0050", SPLIT_DATE, 4., 2.5, 6.),
+        ("2431", REDUCTION_DATE, REDUCTION_RATIO, .62, .84),
+    )
+    for symbol, effective, ratio, lower, upper in actions:
+        adjusted = _adjust_exchange(adjusted, dates, symbol, effective, ratio, lower, upper)
+    return adjusted
+
+
+def _adjust_exchange(
+    adjusted: pd.DataFrame, dates: pd.Series, code: str, effective: pd.Timestamp,
+    ratio: float, lower: float, upper: float,
+) -> pd.DataFrame:
+    symbol = adjusted["symbol"].astype(str).eq(code)
+    before = symbol & dates.lt(effective)
+    after = symbol & dates.ge(effective)
     if not before.any() or not after.any():
         return adjusted
     previous = adjusted.loc[before].assign(_date=dates[before]).sort_values("_date").iloc[-1]
     following = adjusted.loc[after].assign(_date=dates[after]).sort_values("_date").iloc[0]
     boundary_ratio = float(previous["close"]) / float(following["close"])
-    if not 2.5 < boundary_ratio < 6.0:
-        raise ValueError("0050 split boundary is inconsistent with raw FinMind prices; refusing to double-adjust or guess.")
+    if not lower < boundary_ratio < upper:
+        raise ValueError(f"{code} share-exchange boundary is inconsistent with raw FinMind prices; refusing to double-adjust or guess.")
     for column in ("open", "high", "low", "close"):
         adjusted[column] = adjusted[column].astype(float)
-        adjusted.loc[before, column] = adjusted.loc[before, column] / 4.0
+        adjusted.loc[before, column] = adjusted.loc[before, column] / ratio
     adjusted["volume"] = adjusted["volume"].astype(float)
-    adjusted.loc[before, "volume"] = adjusted.loc[before, "volume"] * 4.0
+    adjusted.loc[before, "volume"] = adjusted.loc[before, "volume"] * ratio
     return adjusted
 
 

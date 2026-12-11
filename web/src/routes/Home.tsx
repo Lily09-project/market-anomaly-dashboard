@@ -221,7 +221,7 @@ function Dashboard({ overview, regimes, backtest, events, provenance, route }: {
   if (regime.current.days === undefined) for (let i = daysInState.length - 1; i >= 0 && daysInState[i] === regime.current.state; i -= 1) streak += 1;
   const negative = events.study.negative;
   const reboundIndex = negative.post_offsets.indexOf(3);
-  const split = provenance.price_basis?.splits.find((s) => s.symbol === symbol);
+  const split = provenance.price_basis?.splits.find((s) => s.symbol === symbol && s.effective_date <= (overview.dates.at(-1) ?? ""));
 
   return (
     <div className="analysis">
