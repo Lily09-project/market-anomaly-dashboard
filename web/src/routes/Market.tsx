@@ -179,8 +179,9 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
               <strong>{rows.length.toLocaleString("zh-TW")}</strong> 檔
               {rows.length > shown.length && <span className="muted"> · 顯示前 {shown.length} 檔</span>}
             </p>
-            <span className="market-sort-summary" aria-label={`排序：${sortLabel}，${desc ? "由大到小" : "由小到大"}`}>
+            <span className="market-sort-summary">
               {sortLabel} <span aria-hidden="true">{desc ? "↓" : "↑"}</span>
+              <span className="visually-hidden">{desc ? "由大到小" : "由小到大"}</span>
             </span>
             {hasFilters && <button type="button" className="btn market-clear" onClick={clearFilters}>清除篩選</button>}
           </div>

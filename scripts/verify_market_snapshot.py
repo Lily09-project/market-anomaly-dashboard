@@ -5,9 +5,9 @@ import argparse
 import json
 from datetime import date, datetime, time
 from pathlib import Path
-from urllib.error import HTTPError
-from urllib.request import urlopen
 from zoneinfo import ZoneInfo
+
+import requests
 
 MARKETS = {"tw": ("Asia/Taipei", time(13, 30), 14), "us": ("America/New_York", time(16), 7)}
 LIVE = "https://lily09-project.github.io/market-anomaly-dashboard/data/forecast.json"
@@ -46,12 +46,12 @@ def main():
     args = parser.parse_args()
     previous = {}
     if args.compare_live:
-        try:
-            with urlopen(LIVE, timeout=15) as response:
-                previous = json.load(response)
-        except HTTPError as exc:
-            if exc.code != 404:
-                raise
+        with requests.get(LIVE, timeout=15, allow_redirects=False) as response:
+            if response.is_redirect:
+                raise ValueError("Unexpected redirect fetching the published cutoff.")
+            if response.status_code != 404:
+                response.raise_for_status()
+                previous = response.json()
     payload = json.loads(args.data.read_text(encoding="utf-8"))
     verify(payload, previous, datetime.now().astimezone())
     quotes = json.loads(args.data.with_name("twse_market.json").read_text(encoding="utf-8"))

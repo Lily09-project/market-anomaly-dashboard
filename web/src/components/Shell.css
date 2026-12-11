@@ -338,7 +338,7 @@
   }
 }
 
-/* Small laptops (1024–1199px): nine tabs, the brand and the data badge share one
+/* Small laptops (1024–1199px): the tabs, brand and data badge share one
    row. Tighter tabs and gaps keep it to one line with no sideways scrollbar. */
 @media (min-width: 1024px) and (max-width: 1199.98px) {
   .site-header-inner {
@@ -346,10 +346,17 @@
   }
 
   .site-nav a {
-    padding: 0 6px;
+    padding: 0 3px;
   }
 
   .brand-text strong {
     white-space: nowrap;
+  }
+}
+
+/* The icons return at 1360px, so reclaim their width from horizontal padding. */
+@media (min-width: 1360px) and (max-width: 1439.98px) {
+  .site-nav a {
+    padding-inline: 6px;
   }
 }

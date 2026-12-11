@@ -25,8 +25,10 @@ EPS = 1e-10
 def panel(path):
     raw = pd.read_csv(path, usecols=["date","symbol","close"], dtype={"symbol":"string"})
     raw["date"] = pd.to_datetime(raw["date"], format="%Y-%m-%d")
-    assert not raw.duplicated(["date","symbol"]).any()
-    assert np.isfinite(raw["close"]).all() and raw["close"].gt(0).all()
+    if raw.duplicated(["date", "symbol"]).any():
+        raise ValueError(f"Duplicate symbol-date rows in {path}")
+    if not (np.isfinite(raw["close"]).all() and raw["close"].gt(0).all()):
+        raise ValueError(f"Invalid closing prices in {path}")
     close = raw.pivot(index="date",columns="symbol",values="close").sort_index()
     r = np.log(close).diff()
     sq = r.pow(2)
@@ -156,7 +158,8 @@ def main():
                 if test.empty:
                     continue
                 train = frame[frame.position + h < split]
-                assert train.date.max() < test.date.min() and (train.position + h).max() < split
+                if train.empty or train.date.max() >= test.date.min() or (train.position + h).max() >= split:
+                    raise ValueError(f"Invalid training window for {market} {target} {quarter}")
                 predictions = fit_models(train,test,target)
                 folds.append(test[["date","symbol",target]].rename(columns={target:"actual"}).assign(**predictions))
             pred = pd.concat(folds,ignore_index=True)
