@@ -85,7 +85,7 @@
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 0 var(--space-3);
+  padding: 0 6px;
   border-radius: var(--radius-s);
   color: var(--muted);
   font-size: var(--label);
@@ -338,9 +338,9 @@
   }
 }
 
-/* Small laptops (1024–1199px): the tabs, brand and data badge share one
+/* Narrow desktops: the tabs, brand and data badge share one
    row. Tighter tabs and gaps keep it to one line with no sideways scrollbar. */
-@media (min-width: 1024px) and (max-width: 1199.98px) {
+@media (min-width: 1024px) and (max-width: 1359.98px) {
   .site-header-inner {
     gap: var(--space-3);
   }
@@ -351,12 +351,5 @@
 
   .brand-text strong {
     white-space: nowrap;
-  }
-}
-
-/* The icons return at 1360px, so reclaim their width from horizontal padding. */
-@media (min-width: 1360px) and (max-width: 1439.98px) {
-  .site-nav a {
-    padding-inline: 6px;
   }
 }
