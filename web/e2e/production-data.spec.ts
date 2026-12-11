@@ -11,7 +11,7 @@ interface Provenance {
 }
 
 const BASELINE = ["0050", "1301", "2308", "2317", "2330", "2382", "2412", "2454", "2881", "2882"];
-const SYMBOL_COUNT = 200;
+const SYMBOL_COUNT = 251;
 
 interface Twse {
   status: string;
@@ -125,7 +125,7 @@ test.describe("正式公開行情資料", () => {
 
     await openRoute(page, "/data");
     await expect(page.getByTestId("data-source")).toHaveText("FinMind 公開歷史日行情");
-    await expect(page.getByTestId("integrity-summary")).toHaveText("8/8");
+    await expect(page.getByTestId("integrity-summary")).toHaveText("9/9");
     await expect(page.getByRole("heading", { name: "價格還原基準" })).toBeVisible();
     await expectAccessible(page);
   });

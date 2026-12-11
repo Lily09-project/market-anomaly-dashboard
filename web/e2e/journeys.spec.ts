@@ -193,7 +193,7 @@ test.describe("F8 全市場盤後", () => {
 test.describe("F7 資料可信度", () => {
   test("every file passes in-browser SHA-256 verification against the manifest", async ({ page }) => {
     await openRoute(page, "/data");
-    await expect(page.getByTestId("integrity-summary")).toHaveText("8/8");
+    await expect(page.getByTestId("integrity-summary")).toHaveText("9/9");
     const manifest = await fetchJson<{ files: Record<string, string> }>(page, "manifest.json");
     const rows = page.getByTestId("integrity-table").locator("tbody tr");
     for (const [name, hash] of Object.entries(manifest.files)) {

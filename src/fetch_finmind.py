@@ -28,7 +28,7 @@ from src.utils import atomic_write_dataframe, ensure_parent, load_config, normal
 API_URL = "https://api.finmindtrade.com/api/v4/data"
 API_HOSTS = {"api.finmindtrade.com"}
 SYMBOL_PATTERN = re.compile(r"^[0-9]{4,6}$")
-MAX_SYMBOLS = 200
+MAX_SYMBOLS = 275
 FREE_REQUEST_LIMIT = 300
 NUMERIC_PATTERN = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$")
 
@@ -126,6 +126,58 @@ def finmind_symbols(api: dict[str, Any]) -> list[str]:
     return [str(item).strip() for item in [*api.get("symbols", []), *api.get("sampled_names", {})]]
 
 
+def _request_prices(http: Any, params: dict[str, str], timeout: float, budget: RequestBudget) -> Any:
+    response, _attempts = request_with_retry(
+        lambda url, **kwargs: http.get(url, params=params, **kwargs),
+        API_URL,
+        timeout=timeout,
+        budget=budget,
+        provider="finmind",
+    )
+    try:
+        validate_response_origin(response, API_URL, allowed_hosts=API_HOSTS)
+        response.raise_for_status()
+        return json.loads(read_http_response_bytes(response).decode("utf-8-sig"))
+    finally:
+        close = getattr(response, "close", None)
+        if callable(close):
+            close()
+
+
+def fetch_us_prices(config: dict[str, Any], *, client: Any = None) -> pd.DataFrame:
+    """Load adjusted US closes using their own market calendar and provider schema."""
+    symbols = config.get("forecast", {}).get("us_symbols", {})
+    frames: list[pd.DataFrame] = []
+    if symbols:
+        api = config.get("api", {})
+        start = _validate_date(api.get("start_date", "2021-01-01"), "start_date")
+        end = _validate_date(api.get("end_date") or _taipei_today(), "end_date")
+        timeout = normalize_http_timeout(api.get("timeout_seconds"), default=20.0)
+        budget = RequestBudget(max_requests=2 * len(symbols))
+        for symbol in symbols:
+            try:
+                payload = _request_prices(client or requests, {
+                    "dataset": "USStockPrice", "data_id": symbol, "start_date": start, "end_date": end,
+                }, timeout, budget)
+                if payload.get("status") != 200 or not payload.get("data"):
+                    raise ValueError("No US price records.")
+                frame = pd.DataFrame(payload["data"])[["date", "stock_id", "Adj_Close"]]
+                if not frame["stock_id"].eq(symbol).all():
+                    raise ValueError("FinMind returned an unexpected US symbol.")
+                dates = pd.to_datetime(frame["date"], format="%Y-%m-%d", errors="coerce")
+                close = pd.to_numeric(frame["Adj_Close"], errors="coerce")
+                valid = dates.notna() & dates.between(start, end) & (close > 0) & (close < float("inf"))
+                cleaned = pd.DataFrame({"date": dates[valid].dt.strftime("%Y-%m-%d"), "symbol": symbol, "close": close[valid]})
+                if cleaned["date"].duplicated().any():
+                    raise ValueError("Duplicate US closing prices.")
+                if cleaned.empty:
+                    raise ValueError("No eligible US closing prices.")
+                frames.append(cleaned)
+            except Exception as exc:
+                print(f"FinMind US history unavailable for {symbol}: {safe_exception_message(exc)}", flush=True)
+    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=["date", "symbol", "close"])
+
+
 def fetch_finmind(config: dict[str, Any] | None = None, *, client: Any = None) -> Path | None:
     cfg = config or load_config()
     api = cfg.get("api", {})
@@ -144,31 +196,18 @@ def fetch_finmind(config: dict[str, Any] | None = None, *, client: Any = None) -
         if http is None:
             raise RuntimeError("requests is not installed.")
         timeout = normalize_http_timeout(api.get("timeout_seconds"), default=20.0)
-        budget = RequestBudget(max_requests=min(len(symbols) * 2, FREE_REQUEST_LIMIT))
+        reserved = 2 * len(cfg.get("forecast", {}).get("us_symbols", {}))
+        budget = RequestBudget(max_requests=min(len(symbols) * 2, FREE_REQUEST_LIMIT - reserved))
         frames: list[pd.DataFrame] = []
         source_row_count = 0
         excluded_no_trade_rows = 0
         for symbol in symbols:
             params = {"dataset": "TaiwanStockPrice", "data_id": symbol, "start_date": start, "end_date": end}
-            response, _attempts = request_with_retry(
-                lambda url, **kwargs: http.get(url, params=params, **kwargs),
-                API_URL,
-                timeout=timeout,
-                budget=budget,
-                provider="finmind",
-            )
-            try:
-                validate_response_origin(response, API_URL, allowed_hosts=API_HOSTS)
-                response.raise_for_status()
-                payload = json.loads(read_http_response_bytes(response).decode("utf-8-sig"))
-                normalized = normalize_finmind_payload(payload, symbol, start, end)
-                source_row_count += int(normalized.attrs["source_row_count"])
-                excluded_no_trade_rows += int(normalized.attrs["excluded_no_trade_rows"])
-                frames.append(normalized)
-            finally:
-                close = getattr(response, "close", None)
-                if callable(close):
-                    close()
+            payload = _request_prices(http, params, timeout, budget)
+            normalized = normalize_finmind_payload(payload, symbol, start, end)
+            source_row_count += int(normalized.attrs["source_row_count"])
+            excluded_no_trade_rows += int(normalized.attrs["excluded_no_trade_rows"])
+            frames.append(normalized)
         combined = pd.concat(frames, ignore_index=True)
         minimum = max(1, int(api.get("minimum_history_days", 400)))
         counts = combined.groupby("symbol")["date"].nunique()

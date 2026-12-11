@@ -203,7 +203,27 @@ export interface Manifest {
   files: Record<string, string>;
 }
 
+export interface ForecastRow {
+  symbol: string;
+  name: string;
+  as_of: string;
+  forecast_return: number;
+  mae: number;
+  baseline_mae: number;
+  evaluation_from: string;
+  evaluation_to: string;
+  evaluation_n: number;
+}
+
+export interface ForecastData {
+  is_simulated: boolean;
+  tw: ForecastRow[];
+  us: ForecastRow[];
+  us_requested: number;
+}
+
 export interface DataFiles {
+  "forecast.json": ForecastData;
   "overview.json": Overview;
   "regimes.json": Regimes;
   "events.json": Events;

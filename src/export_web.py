@@ -21,7 +21,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from src.analytics import backtest, events, hmm, risk, stats
+from src.analytics import backtest, events, forecast, hmm, risk, stats
 from src.fetch_twse import MARKET_COLUMNS
 from src.generate_sample_data import CONTROL_SYMBOL, JUMPS_PER_STOCK, REBOUND_DAYS, REBOUND_PER_DAY, REGIMES
 from src.utils import load_config, project_path
@@ -499,7 +499,13 @@ def _analyse_symbols(jobs):
             yield result
 
 
-def export(out_dir: Path, cleaned_path: Path | None = None, twse_path: Path | None = None) -> dict[str, str]:
+def export(
+    out_dir: Path,
+    cleaned_path: Path | None = None,
+    twse_path: Path | None = None,
+    *,
+    us_prices: pd.DataFrame | None = None,
+) -> dict[str, str]:
     config = load_config()
     input_bytes = Path(cleaned_path or project_path(config["data"]["cleaned_path"])).read_bytes()
     cleaned = pd.read_csv(io.BytesIO(input_bytes), dtype={"symbol": "string"})
@@ -645,6 +651,12 @@ def export(out_dir: Path, cleaned_path: Path | None = None, twse_path: Path | No
         "provenance.json": provenance,
         "twse.json": twse,
         "twse_market.json": market_wide_payload(twse["trade_date"], simulated, twse_path),
+        "forecast.json": {
+            "is_simulated": simulated,
+            "tw": forecast.forecast_rows(cleaned.loc[cleaned["symbol"].ne(CONTROL_SYMBOL)], names),
+            "us": forecast.forecast_rows(us_prices, config.get("forecast", {}).get("us_symbols", {})) if us_prices is not None else [],
+            "us_requested": len(config.get("forecast", {}).get("us_symbols", {})),
+        },
     }
     out_dir.mkdir(parents=True, exist_ok=True)
     hashes = {name: _write_json(out_dir / name, payload) for name, payload in files.items()}

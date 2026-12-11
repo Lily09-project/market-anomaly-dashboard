@@ -1,0 +1,76 @@
+.forecast-panel {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.forecast-toolbar,
+.forecast-markets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.forecast-toolbar {
+  justify-content: space-between;
+}
+
+.forecast-toolbar h2,
+.forecast-panel p {
+  margin: 0;
+}
+
+.forecast-markets a[aria-current="page"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.forecast-picker {
+  max-width: 28rem;
+}
+
+.forecast-picker select {
+  width: 100%;
+  min-width: 0;
+}
+
+.forecast-readings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.forecast-readings > div {
+  min-width: 0;
+  padding: var(--space-3);
+  border: var(--hairline);
+  border-radius: var(--radius-m);
+  background: var(--bg-sunken);
+}
+
+.forecast-readings > div:first-child {
+  border-color: var(--accent);
+}
+
+.forecast-readings dt,
+.forecast-readings span {
+  font-size: var(--label);
+  color: var(--muted);
+}
+
+.forecast-readings dd {
+  margin: var(--space-1) 0 0;
+}
+
+.forecast-readings strong {
+  display: block;
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+}
+
+.forecast-method summary {
+  cursor: pointer;
+}

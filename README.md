@@ -7,7 +7,7 @@
 ![React 19](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 
-用臺股 200 檔的歷史行情探索市場狀態、異常事件、回測風險與壓力情境的互動式研究網站，另附證交所全市場盤後一覽。每個方法都先在已知答案的合成資料上接受檢驗，每個資料檔都在瀏覽器端重新驗證雜湊。
+用 250 檔臺股與 0050 的歷史行情探索市場狀態、異常事件、回測風險與壓力情境。另提供證交所盤後報價，以及臺股和 8 檔美股的機器學習預測。每個方法都先在已知答案的合成資料上接受檢驗，每個資料檔都在瀏覽器端重新驗證雜湊。
 
 > **研究用途，不構成投資建議。** 網站是每日更新的歷史快照，不是即時報價；所有績效與風險數字都是歷史或模擬結果，不代表未來表現。
 
@@ -54,11 +54,11 @@
 3. **[誠實回測：台積電 40／150 日均線](https://lily09-project.github.io/market-anomaly-dashboard/#/backtest?symbol=2330&cell=40)**：在 48 組參數熱圖中選定一格，對照樣本內、樣本外 Sharpe，再看 PBO 與 Deflated Sharpe。重點：回測不只報最好的數字，還量化「從一堆參數裡挑冠軍」有多不可靠。
 4. **[壓力測試：0050 模擬 250 天、20,000 條路徑](https://lily09-project.github.io/market-anomaly-dashboard/#/stress?symbol=0050&horizon=250&block=20&paths=20000)**：開頁即開始模擬，進度條跑到一半按「取消」，再按「開始模擬」重跑。重點：區塊拔靴法在 Web Worker 執行，取消會直接終止 worker，畫面不卡；固定種子讓同一組設定每次結果相同。
 5. **[標的比較：台積電、0050、聯發科](https://lily09-project.github.io/market-anomaly-dashboard/#/compare?symbol=2330&against=0050&also=2454)**：三檔以共同交易日對齊、起點為 100，拖動「查看交易日」看任一天的數值，再用分享連結把這一天傳給別人。
-6. **[資料可信度](https://lily09-project.github.io/market-anomaly-dashboard/#/data)**：看 8 個資料檔的 SHA-256 檢查全部通過，以及資料來源、涵蓋範圍與排除筆數。重點：瀏覽器用 Web Crypto 重新計算雜湊並對照 manifest，內容被截斷或竄改就拒絕顯示。
+6. **[資料可信度](https://lily09-project.github.io/market-anomaly-dashboard/#/data)**：看 9 個資料檔的 SHA-256 檢查全部通過，以及資料來源、涵蓋範圍與排除筆數。重點：瀏覽器用 Web Crypto 重新計算雜湊並對照 manifest，內容被截斷或竄改就拒絕顯示。
 
 ## 功能
 
-### 分析（200 檔）
+### 臺股分析（250 檔股票與 0050）
 
 標的為原有的 10 檔（含 0050 ETF），加上從 2021 年初前已上市的普通股中以固定種子 42 抽取的 190 檔；抽樣標的須涵蓋原有標的的共同交易日，並通過行情與企業行動檢查。
 
@@ -151,17 +151,21 @@ flowchart LR
 - **失敗就停止，不靜默替代**：正式建置以 `--require-api` 執行，來源取不到、分割邊界對不上或出現無法解釋的大幅跳動都會中止發布；合成資料只用於測試與 PR 預覽。限流時依伺服器的 `Retry-After` 重試（上限 30 秒）。
 - **瀏覽器與 Python 同一套引擎**：壓力測試的 TypeScript 版本與 Python 參考實作使用同一條 mulberry32 亂數序列與迴圈順序，由匯出的對照案例在測試中鎖定結果一致。
 - **可重現**：CI 以合成資料連跑兩次完整管線，`diff -r` 兩份匯出必須完全相同；匯出數值先四捨五入，避免不同平台的浮點末位差異。
-- **效能**：HMM 的前向-後向計算向量化後，200 檔的分析在 CI 上約 13 分鐘完成；首次載入的 JavaScript 約 87 KB（gzip，預算上限 200 KB），程式載入前先顯示佔位畫面，閒置時才預載其餘分頁（省流量模式或 2G 不預載）。
+- **效能**：HMM 的前向-後向計算已向量化；首次載入的 JavaScript 約 87 KB（gzip，預算上限 200 KB），程式載入前先顯示佔位畫面，閒置時才預載其餘分頁（省流量模式或 2G 不預載）。
 - **安全**：嚴格的 Content-Security-Policy（無行內腳本、只連自己的網域）、容器以非 root 使用者執行、外部請求只允許 HTTPS 公開位址且不跟隨轉址、發布前檢查不得提交 `.env` 等私密檔案。
+
+## 股價預測
+
+「股價預測」頁估計下一交易日的收盤報酬。Ridge 迴歸使用 1、5、20 日報酬與 20 日波動，台股與美股分開建立交易日曆。每 21 筆樣本外預測重新訓練一次，最多以最近 252 筆比較模型與零報酬基準的平均絕對誤差。網站顯示美股預測與評估摘要，美股歷史價格留在建置程序中。
 
 ## 正式資料
 
 | 來源 | 內容 | 更新 |
 | --- | --- | --- |
-| [FinMind](https://finmind.github.io/Pricing/) 公開 API（免 token） | 200 檔 2021 年起的歷史日行情，供所有分析使用 | 平日台北時間 22:30 |
+| [FinMind](https://finmind.github.io/Pricing/) 公開 API（免 token） | 250 檔臺股、0050 與 8 檔美股的歷史日行情。美股只進入預測頁 | 平日台北時間 22:30 |
 | [證交所 OpenAPI](https://openapi.twse.com.tw/)（免金鑰） | 最新一個交易日的盤後資料，涵蓋所有上市證券 | 同上 |
 
-- 價格為未再投入現金股息的價格報酬，不是含息總報酬。
+- 臺股價格研究使用未再投入現金股息的價格報酬。美股模型使用 FinMind 的還原收盤價。
 - FinMind 免費方案不帶 token 每小時最多 300 次，限非商業用途並須標示來源。證交所資料依[政府資料開放授權條款](https://data.gov.tw/license)使用。
 - 證交所 OpenAPI 只提供最新資料，所以盤後快照與全市場頁不納入歷史分析；取得失敗時網站會標示「未取得」，不會因此停止發布價格分析。
 - 固定種子的合成資料只用於本機研究、方法測試與 PR 預覽。正式 Pages 與 Docker 建置都必須以嚴格模式取得並驗證 FinMind 公開資料；來源失敗即停止，不會以合成資料替代。
@@ -184,7 +188,7 @@ flowchart LR
 python -m venv .venv
 .venv/bin/python -m pip install -r requirements-dev.lock.txt   # Windows：.venv\Scripts\python.exe
 .venv/bin/python run_all.py --mode sample                      # 合成資料（離線、可重現）
-# .venv/bin/python run_all.py --mode api --require-api          # 或抓取正式公開資料（需網路；200 檔的下載與分析需要一段時間）
+# .venv/bin/python run_all.py --mode api --require-api          # 或抓取正式公開資料（需網路；全量下載與分析需要一段時間）
 
 # 2. 前端
 cd web
@@ -266,7 +270,7 @@ market-anomaly-dashboard/
 
 ## 限制
 
-- 分析只涵蓋 200 檔與 2021 年起的日資料，不代表整個市場；抽樣標的以固定種子選出，但仍有存活者偏差（只納入至今仍有資料的股票）。
+- 臺股研究涵蓋 250 檔股票與 0050。原樣本使用固定種子，新增 51 檔依 2026/11/27 成交值選取。兩批皆有存活者偏差。
 - 價格報酬未含現金股息；回測只以每次換倉 0.1% 估算交易成本，未另計滑價與證券交易稅。
 - HMM 狀態用於描述歷史行情。事件研究按交易日分群重抽，相近日期的事件窗仍可能重疊。
 - 所有方法的細節與不應該怎麼用，見 [方法說明](docs/METHODS.md#不應該怎麼用)。

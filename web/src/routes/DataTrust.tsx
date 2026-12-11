@@ -8,7 +8,7 @@ import type { DataFiles, Events, Manifest, Provenance, Regimes } from "../lib/ty
 import { safeExternalUrl } from "../lib/links";
 import "./DataTrust.css";
 
-const FILES: (keyof DataFiles)[] = ["overview.json", "regimes.json", "events.json", "backtest.json", "stress.json", "provenance.json", "twse.json", "twse_market.json"];
+const FILES: (keyof DataFiles)[] = ["overview.json", "regimes.json", "events.json", "backtest.json", "stress.json", "provenance.json", "twse.json", "twse_market.json", "forecast.json"];
 
 type Check = { file: string; status: "pending" | "ok" | "failed"; hash?: string };
 

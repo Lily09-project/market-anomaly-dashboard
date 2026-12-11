@@ -145,7 +145,7 @@
   min-width: 0;
 }
 
-.market-controls > fieldset:last-child {
+.market-kind {
   grid-column: 1 / -1;
 }
 
@@ -155,9 +155,37 @@
   }
 
   .market-search,
-  .market-controls > fieldset:last-child {
+  .market-kind {
     grid-column: auto;
   }
+}
+
+.market-results {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-2);
+  border-top: var(--hairline);
+}
+
+.market-results p {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.market-sort-summary {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-s);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--label);
+}
+
+.market-clear {
+  margin-inline-start: auto;
+  min-height: 44px;
 }
 
 /* ---- Quote board ---- */

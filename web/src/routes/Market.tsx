@@ -77,6 +77,13 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
   }
   const rows = selectMarketRows(market.rows, { q: deferred, sort, desc, kind: route.kind });
   const shown = rows.slice(0, limit);
+  const sortLabel = SORTS.find((option) => option.value === sort)?.label ?? "代號";
+  const hasFilters = Boolean(query.trim() || route.kind);
+  const clearFilters = () => {
+    setQuery("");
+    navigate({ ...route, q: undefined, kind: undefined }, { replace: true });
+    searchField.current?.focus();
+  };
   const breadth = marketBreadth(market.rows);
   const byValue = { name: "market", sort: "value_twd", desc: true } as const;
   const total = Math.max(market.rows.length, 1);
@@ -129,47 +136,54 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
         </div>
       </section>
 
-      <section className="market-controls" aria-label="篩選報價">
-        <label className="field market-search">
-          <span>搜尋代號或名稱</span>
-          <input ref={searchField} className="input" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="例如 2330 或 台積" maxLength={40} />
-        </label>
-        <label className="field market-sort">
-          <span>排序</span>
-          <select className="input" value={sort} onChange={(e) => navigate({ ...route, q: query.trim() || undefined, sort: e.target.value as MarketSort }, { replace: true })}>
-            {SORTS.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <fieldset className="segmented">
-          <legend>方向</legend>
-          {[false, true].map((d) => (
-            <label key={String(d)}>
-              <input type="radio" name="direction" checked={desc === d} onChange={() => navigate({ ...route, q: query.trim() || undefined, desc: d || undefined }, { replace: true })} />
-              <span>{d ? "由大到小" : "由小到大"}</span>
-            </label>
-          ))}
-        </fieldset>
-        <fieldset className="segmented">
-          <legend>類型</legend>
-          {KINDS.map((k) => (
-            <label key={k.label}>
-              <input type="radio" name="kind" checked={route.kind === k.value} onChange={() => navigate({ ...route, q: query.trim() || undefined, kind: k.value }, { replace: true })} />
-              <span>{k.label}</span>
-            </label>
-          ))}
-        </fieldset>
-      </section>
-
       <section className="quote-board" aria-labelledby="board-title">
         <div className="quote-board-head">
           <h2 id="board-title">盤後報價表</h2>
-          <p className="muted" role="status" data-testid="market-count">
-            {market.trade_date} 收盤，共 {rows.length.toLocaleString("zh-TW")} 檔{rows.length > shown.length ? `，顯示前 ${shown.length} 檔` : ""}。
-          </p>
+          <p className="muted">{market.trade_date} 收盤</p>
+        </div>
+        <div className="market-controls" role="group" aria-label="篩選報價">
+          <label className="field market-search">
+            <span>搜尋代號或名稱</span>
+            <input ref={searchField} className="input" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="例如 2330 或 台積" maxLength={40} />
+          </label>
+          <label className="field market-sort">
+            <span>排序</span>
+            <select className="input" value={sort} onChange={(e) => navigate({ ...route, q: query.trim() || undefined, sort: e.target.value as MarketSort }, { replace: true })}>
+              {SORTS.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <fieldset className="segmented">
+            <legend>方向</legend>
+            {[false, true].map((d) => (
+              <label key={String(d)}>
+                <input type="radio" name="direction" checked={desc === d} onChange={() => navigate({ ...route, q: query.trim() || undefined, desc: d || undefined }, { replace: true })} />
+                <span>{d ? "由大到小" : "由小到大"}</span>
+              </label>
+            ))}
+          </fieldset>
+          <fieldset className="segmented market-kind">
+            <legend>類型</legend>
+            {KINDS.map((k) => (
+              <label key={k.label}>
+                <input type="radio" name="kind" checked={route.kind === k.value} onChange={() => navigate({ ...route, q: query.trim() || undefined, kind: k.value }, { replace: true })} />
+                <span>{k.label}</span>
+              </label>
+            ))}
+          </fieldset>
+          <div className="market-results">
+            <p role="status" data-testid="market-count">
+              <strong>{rows.length.toLocaleString("zh-TW")}</strong> 檔
+              {rows.length > shown.length && <span className="muted"> · 顯示前 {shown.length} 檔</span>}
+            </p>
+            <span className="market-sort-summary" aria-label={`排序：${sortLabel}，${desc ? "由大到小" : "由小到大"}`}>
+              {sortLabel} <span aria-hidden="true">{desc ? "↓" : "↑"}</span>
+            </span>
+            {hasFilters && <button type="button" className="btn market-clear" onClick={clearFilters}>清除篩選</button>}
+          </div>
         </div>
         <ScrollRegion label="全市場盤後資料表" className="quote-scroll">
           <table className="market-table" data-testid="market-table">
@@ -265,6 +279,7 @@ export default function Market({ route }: { route: MarketRoute }) {
           <p className="lede">
             上市股票與 ETF 最新盤後報價。點選有連結的標的可看研究。非即時報價，非投資建議。
           </p>
+          <a href={routeToHash({ name: "forecast" })}>查看台股與美股預測 →</a>
           <details className="muted small">
             <summary>資料來源與欄位說明</summary>
             <p>來源：<a href="https://openapi.twse.com.tw/">證交所 OpenAPI</a>（STOCK_DAY_ALL、BWIBBU_ALL、MI_MARGN），依<a href="https://data.gov.tw/license">政府資料開放授權條款</a>使用。</p>

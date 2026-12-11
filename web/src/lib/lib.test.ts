@@ -200,6 +200,8 @@ describe("router", () => {
       { name: "stress", symbol: "0050", horizon: 60, block: 10, paths: 2000 },
       { name: "market", q: "台積", sort: "change_pct", desc: true, kind: "stock" },
       { name: "market", q: undefined, sort: undefined, desc: undefined, kind: undefined },
+      { name: "forecast", market: "us", symbol: "AAPL" },
+      { name: "forecast", market: undefined, symbol: "2330" },
       { name: "snapshot" },
       { name: "data" },
     ];
