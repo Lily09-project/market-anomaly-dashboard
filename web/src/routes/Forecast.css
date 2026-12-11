@@ -21,19 +21,53 @@
   margin: 0;
 }
 
+.forecast-panel .state-empty {
+  overflow-wrap: anywhere;
+}
+
 .forecast-markets a[aria-current="page"] {
   border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--accent);
 }
 
-.forecast-picker {
-  max-width: 28rem;
+.forecast-selection {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-3) var(--space-5);
 }
 
-.forecast-picker select {
+.forecast-picker .symbol-search {
   width: 100%;
-  min-width: 0;
+}
+
+.forecast-context {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: var(--hairline);
+  border-radius: var(--radius-m);
+}
+
+.forecast-context dt {
+  color: var(--muted);
+  font-size: var(--label);
+}
+
+.forecast-context dd {
+  margin: 0;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+}
+
+@media (min-width: 48rem) {
+  .forecast-selection {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
 }
 
 .forecast-readings {
@@ -51,8 +85,9 @@
   background: var(--bg-sunken);
 }
 
-.forecast-readings > div:first-child {
+.forecast-readings .forecast-primary {
   border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--bg-sunken));
 }
 
 .forecast-readings dt,
@@ -72,6 +107,34 @@
   font-weight: var(--weight-semibold);
 }
 
+.forecast-comparison {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.forecast-comparison span {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+}
+
+.forecast-comparison b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.forecast-costs {
+  border-top: var(--hairline);
+}
+
+.forecast-costs summary,
 .forecast-method summary {
+  min-height: var(--control-h);
+  align-content: center;
   cursor: pointer;
+}
+
+.forecast-costs .table-scroll {
+  margin-top: var(--space-3);
 }
