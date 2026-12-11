@@ -18,11 +18,15 @@ function Comparison({ data, route }: { data: Overview; route: CompareRoute }) {
   const [, navigate] = useRoute();
   const thirdSummary = useRef<HTMLElement>(null);
   const [selection, setSelection] = useState<{ key: string; index: number }>();
+  const [third, setThird] = useState<{ for: string | undefined; open: boolean }>({ for: undefined, open: false });
   const symbols = data.symbols.filter((item) => !item.is_control);
   const a = symbols.find((item) => item.symbol === route.symbol) ?? symbols[0];
   const b = symbols.find((item) => item.symbol === route.against) ?? symbols.find((item) => item.symbol !== a?.symbol) ?? a;
   // The optional third symbol; an unknown code in a shared link is simply left out.
   const c = route.also ? symbols.find((item) => item.symbol === route.also) : undefined;
+  // The C section follows the user's own toggle, but reopens whenever C itself
+  // changes (picked, swapped by a link, or removed), so a chosen C is never hidden.
+  const thirdOpen = third.for === c?.symbol ? third.open : Boolean(c);
   if (!a || !b) return <EmptyState title="目前沒有可比較的歷史行情" />;
   const period = route.period ?? "1y";
   const rows = compareCloses(data.dates, a.close, b.close, PERIOD_DAYS[period], c?.close);
@@ -50,7 +54,10 @@ function Comparison({ data, route }: { data: Overview; route: CompareRoute }) {
         <div className="field"><label htmlFor="compare-symbol-b">標的 B</label>{searchable
           ? <SymbolSearch id="compare-symbol-b" label="標的 B" options={searchOptions} value={b.symbol} onChange={(against) => update({ against })} />
           : <select className="input" id="compare-symbol-b" value={b.symbol} onChange={(event) => update({ against: event.target.value })}>{options}</select>}</div>
-        <details className="compare-third" open={Boolean(c)}>
+        <details className="compare-third" open={thirdOpen} onToggle={(event) => {
+          const open = event.currentTarget.open;
+          if (open !== thirdOpen) setThird({ for: c?.symbol, open });
+        }}>
           <summary ref={thirdSummary}>{c ? "第三檔標的" : "加入第三檔標的"}</summary>
           <div className="field"><label htmlFor="compare-symbol-c">標的 C（選填）</label>{searchable
           ? <SymbolSearch id="compare-symbol-c" label="標的 C（選填）" placeholder="加入第三檔" options={searchOptions} value={c?.symbol ?? ""} onChange={(also) => update({ also })} />
@@ -65,6 +72,7 @@ function Comparison({ data, route }: { data: Overview; route: CompareRoute }) {
           onClick={() => update({ symbol: b.symbol, against: a.symbol })}>交換標的 A／B</button>
         {c && <button className="btn" type="button" onClick={() => {
           thirdSummary.current?.focus();
+          setThird({ for: undefined, open: false });
           update({ also: undefined });
         }}>移除標的 C</button>}
       </section>
