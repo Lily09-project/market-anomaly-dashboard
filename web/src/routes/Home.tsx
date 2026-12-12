@@ -118,7 +118,7 @@ function Cover({ finding, provenance, analysed, ready }: { finding: Finding | nu
           <h2 id="headline-title" className="cover-verdict">
             {!finding ? "核心發現計算中"
               : finding.pboCount === 0 ? "資料不足以判斷"
-                : finding.overfit * 2 > finding.pboCount ? "多數「漂亮回測」經不起檢驗" : "過度擬合未過半數"}
+                : finding.overfit * 2 > finding.pboCount ? "過半標的有過擬合風險" : "過度擬合未過半數"}
           </h2>
           <dl className="cover-figures">
             {FIGURES.map((f) => (
@@ -130,7 +130,10 @@ function Cover({ finding, provenance, analysed, ready }: { finding: Finding | nu
                   <span className="cover-number" key={finding ? "value" : "pending"}>
 
                     {f.key === "overfit" && finding?.pboCount === 0 ? "—" : (
-                      <><strong>{finding ? finding[f.key] : pending}</strong> / {(f.key === "overfit" ? finding?.pboCount : finding?.n) ?? pending} 檔</>
+                      <>
+                        <strong>{finding ? finding[f.key] : pending}</strong>
+                        <span className="cover-denominator"> / {(f.key === "overfit" ? finding?.pboCount : finding?.n) ?? pending} 檔</span>
+                      </>
                     )}
                   </span>
                   {finding && f.key === "overfit" && finding.pboCount > 0 && <Meter filled={finding.overfit} n={finding.pboCount} />}
