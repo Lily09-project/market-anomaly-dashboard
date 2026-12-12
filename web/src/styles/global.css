@@ -988,3 +988,10 @@ figcaption {
     font-size: 13.5px;
   }
 }
+
+/* Preserve a comfortable disclosure target even at the smallest text size. */
+details.small > summary {
+  min-block-size: 2.75rem;
+  padding-block: 0.625rem;
+  cursor: pointer;
+}

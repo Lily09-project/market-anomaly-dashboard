@@ -33,6 +33,7 @@ const JOURNEY: { name: "regimes" | "events" | "backtest" | "stress"; label: stri
 interface Finding {
   n: number;
   overfit: number;
+  ranked: number;
   losing: number;
   stressed: number;
 }
@@ -44,7 +45,8 @@ function computeFinding(overview: Overview, regimes: Regimes, backtest: Record<s
   if (n === 0) return null;
   return {
     n,
-    overfit: symbols.filter((s) => backtest[s]!.pbo >= 0.5).length,
+    ranked: symbols.filter((s) => backtest[s]!.pbo != null).length,
+    overfit: symbols.filter((s) => (backtest[s]!.pbo ?? 0) >= 0.5).length,
     losing: symbols.filter((s) => backtest[s]!.oos_sharpe_stitched < backtest[s]!.buy_hold_sharpe_oos).length,
     stressed: symbols.filter((s) => {
       const r = regimes.symbols[s]!;
@@ -65,7 +67,7 @@ function compactBacktest(backtest: Backtest): Record<string, BacktestSummary> {
   ]));
 }
 
-const FIGURES: { key: keyof Omit<Finding, "n">; label: string }[] = [
+const FIGURES: { key: keyof Omit<Finding, "n" | "ranked">; label: string }[] = [
   { key: "overfit", label: "回測過度擬合機率（PBO）≥ 50%" },
   { key: "losing", label: "均線策略樣本外 Sharpe 不如買進持有" },
   { key: "stressed", label: "目前處於高波動狀態" },
@@ -110,7 +112,7 @@ function Cover({ finding, provenance, analysed, ready }: { finding: Finding | nu
             核心發現 · <span className="cover-count">{finding ? finding.n : pending}</span> 檔合計
           </p>
           <h2 id="headline-title" className="cover-verdict">
-            {finding ? (finding.overfit * 2 > finding.n ? "多數「漂亮回測」經不起檢驗" : "過度擬合未過半數") : "核心發現計算中"}
+            {finding ? (!finding.ranked ? "策略排名不足以判斷過度擬合" : finding.overfit * 2 > finding.ranked ? "多數「漂亮回測」經不起檢驗" : "過度擬合未過半數") : "核心發現計算中"}
           </h2>
           <dl className="cover-figures">
             {FIGURES.map((f) => (
@@ -121,9 +123,9 @@ function Cover({ finding, provenance, analysed, ready }: { finding: Finding | nu
                       placeholder, and a fresh node is an insertion, not a layout shift. */}
                   <span className="cover-number" key={finding ? "value" : "pending"}>
 
-                    <strong>{finding ? finding[f.key] : pending}</strong> / {finding ? finding.n : pending} 檔
+                    <strong>{finding ? finding[f.key] : pending}</strong> / {finding ? (f.key === "overfit" ? finding.ranked : finding.n) : pending} 檔
                   </span>
-                  {finding && f.key === "overfit" && <Meter filled={finding[f.key]} n={finding.n} />}
+                  {finding && finding.ranked > 0 && f.key === "overfit" && <Meter filled={finding[f.key]} n={finding.ranked} />}
 
                 </dd>
               </div>
@@ -278,7 +280,7 @@ function Dashboard({ overview, regimes, backtest, events, provenance, route }: {
               )}
             </li>
             <li>
-              <a href={routeToHash({ name: "backtest", symbol })}>誠實回測</a>：均線策略的回測過度擬合機率 <strong>{formatPercent(bt.pbo, 0)}</strong>，walk-forward 樣本外 Sharpe{" "}
+              <a href={routeToHash({ name: "backtest", symbol })}>誠實回測</a>：均線策略的回測過度擬合機率 <strong>{bt.pbo == null ? "無法判斷" : formatPercent(bt.pbo, 0)}</strong>，walk-forward 樣本外 Sharpe{" "}
               <strong>{formatNumber(bt.oos_sharpe_stitched, 2)}</strong>（全期最高 Sharpe {formatNumber(bt.best_full_sharpe, 2)}）。
             </li>
             <li>

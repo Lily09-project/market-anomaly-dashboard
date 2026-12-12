@@ -2,8 +2,10 @@ import type { Fold } from "./types";
 
 export function walkForwardCostScenarios(
   dates: readonly string[], prices: readonly number[], folds: readonly Fold[], costs: readonly number[],
+  exitTaxes: readonly number[] = [],
 ) {
   if (dates.length !== prices.length || !folds.length || prices.some(p => !Number.isFinite(p) || p <= 0)) return null;
+  if ([...costs, ...exitTaxes].some(v => !Number.isFinite(v) || v < 0 || v > 1)) return null;
   const byDate = new Map(dates.map((date, i) => [date, i]));
   const sums = [0];
   for (const price of prices) sums.push(sums.at(-1)! + price);
@@ -11,6 +13,7 @@ export function walkForwardCostScenarios(
   const benchmark: number[] = [];
   const gross: number[] = [];
   const changes: number[] = [];
+  const sales: number[] = [];
   const foldEnds: number[] = [];
   let holding = 0;
   let previousEnd: number | undefined;
@@ -26,6 +29,7 @@ export function walkForwardCostScenarios(
       benchmark.push(dailyReturn);
       gross.push(next * dailyReturn);
       changes.push(Math.abs(next - holding));
+      sales.push(Math.max(holding - next, 0));
       holding = next;
     }
     previousEnd = last;
@@ -45,16 +49,17 @@ export function walkForwardCostScenarios(
     return { total: equity - 1, drawdown, sharpe: sd > 0 ? mean / sd * Math.sqrt(252) : 0, trades };
   };
   const trades = changes.reduce((sum, change) => sum + change, 0);
-  const net = (cost: number) => gross.map((r, i) => r - changes[i]! * cost);
+  const nets = costs.map((cost, scenario) => gross.map((r, i) =>
+    r - changes[i]! * cost - sales[i]! * (exitTaxes[scenario] ?? 0)));
   return {
-    scenarios: costs.map(cost => metrics(net(cost), trades)),
+    scenarios: nets.map(net => metrics(net, trades)),
     benchmark: metrics(benchmark, 1),
     folds: foldEnds.map((end, index) => {
       const start = foldEnds[index - 1] ?? 0;
       return {
         benchmark: metrics(benchmark.slice(start, end), 0),
-        scenarios: costs.map(cost => metrics(
-          gross.slice(start, end).map((value, offset) => value - changes[start + offset]! * cost),
+        scenarios: nets.map(net => metrics(
+          net.slice(start, end),
           changes.slice(start, end).reduce((sum, change) => sum + change, 0),
         )),
       };

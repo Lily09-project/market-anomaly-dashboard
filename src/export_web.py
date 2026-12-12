@@ -233,7 +233,8 @@ def analyse_backtest(dates: list[str], prices: np.ndarray) -> dict[str, Any]:
             f"Need at least {MIN_HISTORY_DAYS} prices for a complete walk-forward test fold; got {len(prices)}."
         )
     grid = backtest.parameter_grid()
-    matrix = backtest.returns_matrix(prices, grid)
+    signals = np.column_stack([backtest.crossover_positions(prices, f, s) for f, s in grid])
+    matrix = np.column_stack([backtest.strategy_returns(prices, column) for column in signals.T])
     split = int(len(matrix) * IS_SHARE)
     in_sample = [stats.sharpe(matrix[:split, j]) for j in range(len(grid))]
     out_sample = [stats.sharpe(matrix[split:, j]) for j in range(len(grid))]
@@ -242,7 +243,7 @@ def analyse_backtest(dates: list[str], prices: np.ndarray) -> dict[str, Any]:
     best_full = int(np.argmax(full))
     fast, slow = grid[best_full]
     backtest.assert_causal(lambda p: backtest.crossover_positions(p, fast, slow), prices)
-    positions = np.column_stack([backtest.crossover_positions(prices, f, s)[:-1] for f, s in grid])
+    positions = signals[:-1]
     folds, oos = backtest.walk_forward(matrix, positions=positions)
     pbo, logits = backtest.cscv_pbo(matrix)
     dsr = backtest.deflated_sharpe(matrix[:, best_full], full)
@@ -284,7 +285,8 @@ def analyse_backtest(dates: list[str], prices: np.ndarray) -> dict[str, Any]:
             "walk_forward": _equity(oos, indices),
             "buy_hold": _equity(asset[first_oos : first_oos + len(oos)], indices),
         },
-        "pbo": _num(pbo, 3),
+        "pbo": _num(pbo, 3) if pbo is not None else None,
+        "median_splits": logits.count(0.0),
         "logits": _nums(logits, 3),
         "dsr": {k: _num(v, 4) for k, v in dsr.items()},
         "max_drawdown_best": _num(stats.max_drawdown(matrix[:, best_full]), 4),

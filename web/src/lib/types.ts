@@ -108,7 +108,8 @@ export interface BacktestResult {
   oos_sharpe_stitched: number;
   buy_hold_sharpe_oos: number;
   equity: { start: string; step: number; dates?: string[]; walk_forward: number[]; buy_hold: number[] };
-  pbo: number;
+  pbo: number | null;
+  median_splits?: number;
   logits: number[];
   dsr: { sharpe: number; benchmark_sharpe: number; dsr: number; trials: number };
   max_drawdown_best: number;

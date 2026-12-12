@@ -12,6 +12,7 @@ import { heatmap, rankCorrelation, sampledDates } from "../lib/market";
 import type { Route } from "../lib/router";
 import { histogramAround } from "../lib/stress";
 import type { Backtest, BacktestResult, Overview } from "../lib/types";
+import { downloadText } from "../lib/csv";
 import { walkForwardCostScenarios } from "../lib/transactionCosts";
 import "./Backtest.css";
 
@@ -20,12 +21,23 @@ type BacktestRoute = Extract<Route, { name: "backtest" }>;
 function CostScenario({ dates, prices, result }: { dates: string[]; prices: number[]; result: BacktestResult }) {
   const [fee, setFee] = useState("10");
   const [slippage, setSlippage] = useState("0");
-  const valid = [fee, slippage].every(value => value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100);
-  const comparison = valid ? walkForwardCostScenarios(dates, prices, result.walk_forward, [result.cost_per_trade, (Number(fee) + Number(slippage)) / 10_000]) : null;
+  const [fixed, setFixed] = useState("");
+  const [tax, setTax] = useState("0");
+  const valid = [fee, slippage, tax].every(value => value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100);
+  const pair = fixed === "" ? undefined : result.grid[Number(fixed)];
+  const folds = pair ? result.walk_forward.map(f => ({ ...f, params: pair })) : result.walk_forward;
+  const comparison = valid ? walkForwardCostScenarios(dates, prices, folds, [result.cost_per_trade, (Number(fee) + Number(slippage)) / 10_000], [0, Number(tax) / 10_000]) : null;
   return (
     <section className="card" aria-labelledby="cost-scenario-title">
       <h2 id="cost-scenario-title">交易成本情境</h2>
-      <p className="muted small">同期間、同參數。策略進出扣成本，買進持有基準不扣成本。</p>
+      <p className="muted small">策略進出扣手續費與滑價，只有賣出扣稅。買進持有不扣成本。此處調整僅影響下表，不改變原始回測。</p>
+      <label className="field">均線策略
+        <select className="input" value={fixed} onChange={e => setFixed(e.target.value)}>
+          <option value="">逐段重新選參數</option>
+          {result.grid.map(([fast, slow], i) => <option key={i} value={i}>固定 {fast}／{slow} 日</option>)}
+        </select>
+      </label>
+      {pair && <p className="muted small">固定參數使用相同測試期間。看過結果再挑選參數，績效可能過度樂觀。</p>}
       <div className="row">
         <label className="field">手續費（基點）
           <input className="input" type="number" inputMode="decimal" min={0} max={100} step={1} value={fee} onChange={e => setFee(e.target.value)} />
@@ -33,8 +45,17 @@ function CostScenario({ dates, prices, result }: { dates: string[]; prices: numb
         <label className="field">滑價（基點）
           <input className="input" type="number" inputMode="decimal" min={0} max={100} step={1} value={slippage} onChange={e => setSlippage(e.target.value)} />
         </label>
+        <label className="field">賣出稅（基點）
+          <input className="input" type="number" inputMode="decimal" min={0} max={100} step={1} value={tax} onChange={e => setTax(e.target.value)} />
+        </label>
       </div>
       {comparison ? (
+        <>
+        <button type="button" className="btn" onClick={() => downloadText("backtest-scenario.json",
+          JSON.stringify({ start: folds[0]?.test_start, end: folds.at(-1)?.test_end,
+            parameters: folds.map(f => [f.test_start, f.params]), original_cost: result.cost_per_trade,
+            fee_bps: Number(fee), slippage_bps: Number(slippage), sell_tax_bps: Number(tax),
+            results: comparison }, null, 2), "application/json")}>下載情境報告</button>
         <ScrollRegion label="交易成本比較表">
           <table data-testid="cost-scenario">
             <thead><tr><th scope="col">情境</th><th scope="col">累積報酬</th><th scope="col">Sharpe</th><th scope="col">最大回撤</th><th scope="col">交易次數</th></tr></thead>
@@ -47,7 +68,8 @@ function CostScenario({ dates, prices, result }: { dates: string[]; prices: numb
             ))}</tbody>
           </table>
         </ScrollRegion>
-      ) : <p role="status">{valid ? "這個標的沒有完整的樣本外資料。" : "手續費與滑價各填 0 至 100 基點（100 基點為 1%）。"}</p>}
+        </>
+      ) : <p role="status">{valid ? "這個標的沒有完整的樣本外資料。" : "手續費、滑價與賣出稅各填 0 至 100 基點（100 基點為 1%）。"}</p>}
     </section>
   );
 }
@@ -115,7 +137,9 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
   const foldsAhead = foldComparison?.filter(row => Number(row.scenarios[0]!.sharpe.toFixed(3)) > Number(row.benchmark.sharpe.toFixed(3))).length;
   const selected = route.cell !== undefined && route.cell < result.grid.length ? route.cell : result.best_is;
   const [fast, slow] = result.grid[selected]!;
-  const verdict = pboVerdict(result.pbo);
+  const verdict = result.pbo == null
+    ? { tone: "neutral", text: "所有切分的樣本外相對排名都在中位數，沒有足夠資訊判斷過度擬合。" }
+    : pboVerdict(result.pbo);
   const sharpeDifference = result.oos_sharpe_stitched - result.buy_hold_sharpe_oos;
   const holdComparison = sharpeDifference > 0 ? "樣本外高於買進持有" : sharpeDifference < 0 ? "樣本外低於買進持有" : "樣本外與買進持有相同";
   const rho = rankCorrelation(result.is_sharpe, result.oos_sharpe);
@@ -133,10 +157,10 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
               <dt>回測過度擬合機率（PBO）</dt>
               <dd>
                 <span className="stat-value" data-testid="pbo">
-                  {formatPercent(result.pbo, 0)}
+                  {result.pbo == null ? "—" : formatPercent(result.pbo, 0)}
                 </span>
                 <span className="tag" data-tone={verdict.tone}>
-                  {result.pbo >= 0.5 ? "高度過擬合" : result.pbo >= 0.25 ? "需要警惕" : "較可信"}
+                  {result.pbo == null ? "無法判斷" : result.pbo >= 0.5 ? "高度過擬合" : result.pbo >= 0.25 ? "需要警惕" : "較可信"}
                 </span>
               </dd>
             </div>
@@ -167,7 +191,7 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
         </section>
         <p className="callout is-lead">
           {verdict.text}
-          {result.pbo >= 0.5 && result.dsr.dsr >= 0.95 && (
+          {result.pbo != null && result.pbo >= 0.5 && result.dsr.dsr >= 0.95 && (
             <>
               {" "}
               最佳績效可能有訊號，但選參數的穩定性仍低。
@@ -196,7 +220,7 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
         <section className="card is-hero">
           <h2>樣本內與樣本外比較</h2>
           <p className="muted small">
-            前 60%（至 {result.split_date}）為樣本內。★ 在樣本外排第 {result.best_is_oos_rank}／{result.grid.length} 名，排名相關{" "}
+            前 60% 為樣本內，樣本外自 {result.split_date} 開始。★ 在樣本外排第 {result.best_is_oos_rank}／{result.grid.length} 名，排名相關{" "}
             <strong data-testid="rank-correlation">{formatNumber(rho, 2)}</strong>。
           </p>
           <div className="heat-pair">
@@ -309,7 +333,7 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
         <section className="card">
           <ChartFrame
             title="CSCV：樣本內冠軍在樣本外的相對排名（logit）"
-            summary={`${result.logits.length} 種切分中，${formatPercent(result.pbo, 0)} 的 logit ≤ 0，也就是冠軍在樣本外落到中位數以下。`}
+            summary={result.pbo == null ? verdict.text : `${result.logits.length} 種切分中，${formatPercent(result.pbo, 0)} 的 logit ≤ 0，其中 ${result.median_splits ?? result.logits.filter(v => v === 0).length} 次恰在中位數。`}
             table={
               <table>
                 <thead>

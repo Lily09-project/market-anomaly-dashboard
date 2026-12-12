@@ -180,6 +180,9 @@ test.describe("F8 全市場盤後", () => {
     await expect(page).toHaveURL(/q=/);
     await page.reload();
     await expect(page.getByLabel("搜尋代號或名稱")).toHaveValue("樣本股 02");
+    const disclosure = page.getByText("資料來源與欄位說明", { exact: true });
+    await expect(disclosure).toBeVisible();
+    expect(await disclosure.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(24);
     await expect(rows).toHaveCount(1);
     await expectAccessible(page);
     // The nav link clears the search even though the page stays mounted.
