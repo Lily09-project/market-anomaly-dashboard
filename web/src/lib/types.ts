@@ -153,6 +153,7 @@ export interface Provenance {
   range: { start: string; end: string };
   trading_days: number;
   symbols: string[];
+  excluded_suspensions?: { symbol: string; start: string; end: string; source: string }[];
   source_quality: { source_row_count: number; usable_price_rows: number; excluded_no_trade_rows: number } | null;
   input_sha256: string;
   /** Known corporate actions applied to the price series (absent in older data). */
