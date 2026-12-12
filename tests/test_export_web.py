@@ -108,6 +108,14 @@ def test_backtest_reports_overfitting_metrics(exported: Path) -> None:
         assert all(f["train_start"] < f["test_start"] for f in folds)
 
 
+def test_backtest_exports_unavailable_pbo_when_all_strategies_tie() -> None:
+    dates = pd.date_range("2023-01-01", periods=631).strftime("%Y-%m-%d").tolist()
+    result = export_web.analyse_backtest(dates, np.full(len(dates), 100.0))
+    assert result["pbo"] is None
+    assert result["pbo_tied_share"] == 1
+    assert result["logits"] == []
+
+
 def test_stress_parity_cases_reproduce(exported: Path) -> None:
     overview = _load(exported, "overview.json")
     closes = {s["symbol"]: s["close"] for s in overview["symbols"]}

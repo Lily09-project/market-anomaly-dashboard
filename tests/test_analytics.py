@@ -225,6 +225,24 @@ def _trending(seed: int) -> np.ndarray:
     return 100 * np.exp(np.cumsum(drift + rng.normal(0, 0.012, 1300)))
 
 
+def test_pbo_is_unavailable_when_no_split_distinguishes_strategies() -> None:
+    returns = np.linspace(-0.01, 0.02, 630)
+    assert bt.cscv_pbo(np.column_stack([returns, returns])) == (None, [])
+    assert bt.cscv_pbo(np.zeros((630, 48))) == (None, [])
+    assert bt.cscv_pbo(np.tile([0.1, 0.2], (630, 1))) == (None, [])
+    assert bt.cscv_pbo(np.zeros((3, 2))) == (None, [])
+
+
+def test_pbo_excludes_splits_with_a_fully_tied_half() -> None:
+    matrix = np.zeros((12, 2))
+    matrix[:3, 1] = [0.01, 0.02, 0.03]
+    assert bt.cscv_pbo(matrix, blocks=4) == (None, [])
+    matrix[3:6, 1] = [-0.01, -0.02, -0.03]
+    pbo, logits = bt.cscv_pbo(matrix, blocks=4)
+    assert len(logits) == 4
+    assert pbo == 1
+
+
 def test_pbo_is_high_on_random_walks_and_low_with_a_real_signal() -> None:
     grid = bt.parameter_grid()
     noise = [bt.cscv_pbo(bt.returns_matrix(_random_walk(s), grid))[0] for s in range(6)]
