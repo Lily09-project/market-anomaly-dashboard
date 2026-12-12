@@ -298,8 +298,18 @@
   background: var(--bg-sunken);
 }
 
-.market-table tbody tr:hover > * {
+.market-table tbody [data-sorted="true"] {
+  background: color-mix(in srgb, var(--accent) 9%, var(--bg-raised));
+}
+
+.market-table tbody tr:hover > *,
+.market-table tbody tr:focus-within > * {
   background: var(--accent-soft);
+}
+
+.market-table td.market-close {
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
 }
 
 .market-table td.num {
@@ -379,11 +389,6 @@
     max-height: 70vh;
   }
 
-  .market-table th:nth-child(-n + 4),
-  .market-table td:nth-child(-n + 4) {
-    padding-inline: 6px;
-  }
-
   .breadth-link {
     min-height: 44px;
   }
@@ -409,8 +414,8 @@
   }
 
   .market-table .market-name {
-    min-width: 6em;
-    max-width: 8em;
+    min-width: 6.75rem;
+    max-width: 8rem;
     white-space: normal;
     overflow-wrap: anywhere;
   }
