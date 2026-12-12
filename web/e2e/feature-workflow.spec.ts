@@ -85,3 +85,16 @@ test("? opens the keyboard shortcut reference and Esc closes it", async ({ page 
   await dialog.getByRole("button", { name: "關閉" }).click();
   await expect(dialog).toBeHidden();
 });
+
+test("fixed windows and a sell tax can be exported independently of the main backtest", async ({ page }) => {
+  await page.goto("/#/backtest?symbol=2330");
+  const pbo = page.getByTestId("pbo");
+  const original = await pbo.innerText();
+  await page.getByLabel("均線策略", {exact:true}).selectOption("0");
+  await page.getByLabel("賣出稅（基點）").fill("15");
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", {name:"下載情境報告"}).click();
+  const file = await pending;
+  expect(file.suggestedFilename()).toBe("backtest-scenario.json");
+  await expect(pbo).toHaveText(original);
+});

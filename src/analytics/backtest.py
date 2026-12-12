@@ -36,6 +36,8 @@ class LookaheadError(AssertionError):
 
 
 def moving_average(prices: np.ndarray, window: int) -> np.ndarray:
+    if not isinstance(window, (int, np.integer)) or window < 1:
+        raise ValueError("window must be a positive integer")
     out = np.full(len(prices), np.nan)
     if window <= len(prices):
         csum = np.cumsum(np.insert(prices, 0, 0.0))
@@ -98,6 +100,12 @@ def walk_forward(
     Positions align with return rows (the holdings earning each row's return).
     Without positions, the caller's matrix is treated as already-accounted returns.
     """
+    if any(not isinstance(v, (int, np.integer)) or v <= 0 for v in (train, test)):
+        raise ValueError("train and test must be positive integers")
+    if matrix.ndim != 2 or not matrix.shape[1] or not np.isfinite(matrix).all():
+        raise ValueError("Expected a finite returns matrix with strategies")
+    if not np.isfinite(cost) or cost < 0:
+        raise ValueError("Invalid transaction cost")
     holdings = None if positions is None else np.asarray(positions, dtype=float)
     if holdings is not None and (
         holdings.shape != matrix.shape or not np.isfinite(holdings).all()
@@ -139,15 +147,19 @@ def _strategy_sharpes(matrix: np.ndarray) -> np.ndarray:
     return scores * math.sqrt(TRADING_DAYS)
 
 
-def cscv_pbo(matrix: np.ndarray, blocks: int = 10) -> tuple[float, list[float]]:
+def cscv_pbo(matrix: np.ndarray, blocks: int = 10) -> tuple[float | None, list[float]]:
     """Probability of Backtest Overfitting by combinatorially symmetric cross-validation.
 
     Returns the PBO and the logit of the in-sample winner's out-of-sample
     relative rank for every split (negative logit = below the median).
     """
+    if not isinstance(blocks, (int, np.integer)) or blocks < 2 or blocks > len(matrix):
+        raise ValueError("blocks must be between two and the number of observations")
     if blocks % 2:
         raise ValueError("blocks must be even")
     n_obs, n_strategies = matrix.shape
+    if not np.isfinite(matrix).all():
+        raise ValueError("Expected finite strategy returns")
     if n_strategies < 2:
         raise ValueError("need at least two strategies")
     usable = n_obs - n_obs % blocks
@@ -162,6 +174,9 @@ def cscv_pbo(matrix: np.ndarray, blocks: int = 10) -> tuple[float, list[float]]:
         # Relative rank in (0, 1): average rank of the winner among the OOS results.
         rank = (np.sum(oos_perf < oos_perf[best]) + 0.5 * (np.sum(oos_perf == oos_perf[best]) - 1) + 1) / (n_strategies + 1)
         logits.append(float(math.log(rank / (1 - rank))))
+    # A tied median on every split conveys no ranking information.
+    if not any(logits):
+        return None, logits
     pbo = float(np.mean(np.array(logits) <= 0))
     return pbo, logits
 

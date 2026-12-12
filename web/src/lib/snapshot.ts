@@ -15,7 +15,7 @@ export interface SnapshotResults {
   regime_state: string;
   regime_probability: number;
   regime_accuracy: number | null;
-  pbo: number;
+  pbo: number | null;
   dsr: number;
   walk_forward_sharpe: number;
   event_post_car_3d: number | null;
@@ -80,10 +80,10 @@ function structureError(value: Record<string, unknown>): string | null {
     ["data.range", isStr(range?.start) && isStr(range?.end)],
     ["params", !!params && ["horizon", "block", "paths", "seed"].every((k) => isNumOrNull(params[k]))],
     ["results.regime_state", isStr(results?.regime_state)],
-    ["results", !!results && ["regime_probability", "pbo", "dsr", "walk_forward_sharpe"].every((k) => isNum(results[k]))],
+    ["results", !!results && ["regime_probability", "dsr", "walk_forward_sharpe"].every((k) => isNum(results[k]))],
     [
       "results（可為空的欄位）",
-      !!results && ["regime_accuracy", "event_post_car_3d", "var95", "cvar95", "var99", "cvar99"].every((k) => isNumOrNull(results[k])),
+      !!results && ["pbo", "regime_accuracy", "event_post_car_3d", "var95", "cvar95", "var99", "cvar99"].every((k) => isNumOrNull(results[k])),
     ],
     ["fingerprint", isStr(value.fingerprint) && /^[0-9a-f]{64}$/.test(value.fingerprint as string)],
   ];

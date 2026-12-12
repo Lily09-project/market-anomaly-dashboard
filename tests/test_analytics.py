@@ -343,3 +343,22 @@ def test_forward_backward_matches_the_step_by_step_reference(seed):
     np.testing.assert_allclose(got[0], want[0], rtol=1e-12, atol=1e-14)
     np.testing.assert_allclose(got[1], want[1], rtol=1e-12)
     assert got[2] == pytest.approx(want[2], rel=1e-12)
+
+
+def test_identical_strategies_do_not_imply_overfitting():
+    for values in (np.zeros(60), np.arange(60) / 1000):
+        pbo, logits = bt.cscv_pbo(np.tile(values[:, None], (1, 4)))
+        assert pbo is None and logits == [0.] * 252
+
+
+@pytest.mark.parametrize("bad", [0, -1, 1.5])
+def test_window_validation(bad):
+    data = np.ones((12, 2))
+    with pytest.raises(ValueError):
+        bt.walk_forward(data, train=4, test=bad)
+    with pytest.raises(ValueError):
+        bt.walk_forward(data, train=bad, test=4)
+    with pytest.raises(ValueError):
+        bt.cscv_pbo(data, blocks=bad)
+    with pytest.raises(ValueError):
+        bt.moving_average(data[:, 0], bad)

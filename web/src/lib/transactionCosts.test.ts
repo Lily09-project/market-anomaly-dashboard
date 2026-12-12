@@ -17,3 +17,12 @@ describe("walk-forward cost scenarios", () => {
     expect(walkForwardCostScenarios(dates, prices, [{ ...folds[0]!, test_start: "missing" }], [0])).toBeNull();
   });
 });
+
+it("taxes only the sell side and carries the holding across folds", () => {
+  const folds = ["3", "4"].map(day => ({train_start:"1", test_start:day, test_end:day,
+    params:[1,2] as [number, number], train_sharpe:0, test_sharpe:0}));
+  const result = walkForwardCostScenarios(["1","2","3","4"], [90,100,95,105], folds, [0,0], [0,.01])!;
+  expect(result.folds[0]!.scenarios[1]!.total).toBeCloseTo(-.05);
+  expect(result.folds[1]!.scenarios[1]!.total).toBeCloseTo(-.01);
+  expect(result.scenarios[1]!.total).toBeCloseTo(.95 * .99 - 1);
+});
