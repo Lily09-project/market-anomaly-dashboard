@@ -4,9 +4,19 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from scripts.verify_market_snapshot import verify
+from scripts.verify_market_snapshot import verify, verify_taiwan_alignment
 from src.analytics.volatility_forecast import _inputs, market_forecast
 from src.fetch_finmind import _last_closed_date
+
+
+def test_release_rejects_stale_taiwan_alignment():
+    forecast = {"volatility": {"tw": {"as_of": "2026-12-11"}}}
+    quotes = {"status": "ok", "trade_date": "2026-12-11"}
+    verify_taiwan_alignment(forecast, quotes, {"range": {"end": "2026-12-11"}})
+    with pytest.raises(ValueError, match="common-calendar"):
+        verify_taiwan_alignment(forecast, quotes, {"range": {"end": "2026-12-02"}})
+    with pytest.raises(ValueError, match="exchange closing"):
+        verify_taiwan_alignment(forecast, {**quotes, "trade_date": "2026-12-14"}, {"range": {"end": "2026-12-11"}})
 
 
 def test_inputs_skip_missing_target_and_use_next_close_for_execution():

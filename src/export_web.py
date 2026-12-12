@@ -6,7 +6,7 @@ manifest hashes can be checked in the browser.
 """
 from __future__ import annotations
 
-from src.corporate_actions import PRICE_BASIS
+from src.corporate_actions import KNOWN_SUSPENSIONS, PRICE_BASIS
 
 import argparse
 import hashlib
@@ -461,6 +461,18 @@ def market_wide_payload(trade_date: str | None, simulated: bool, twse_path: Path
     return {"status": "ok", "trade_date": snapshot["trade_date"], "columns": columns, "rows": snapshot["all"], "sources": TWSE_SOURCES}
 
 
+def documented_suspensions(prices: pd.DataFrame) -> list[dict[str, str]]:
+    """Identify documented suspensions that are active at the latest price date."""
+    if prices.empty:
+        return []
+    latest = prices.index[-1]
+    return [
+        {"symbol": symbol, "start": start, "end": end, "source": source}
+        for symbol, start, end, source in KNOWN_SUSPENSIONS
+        if start <= latest <= end and symbol in prices and pd.isna(prices.iloc[-1][symbol])
+    ]
+
+
 def common_trading_days(prices: pd.DataFrame) -> pd.DataFrame:
     """Keep the dates every symbol traded on, and say what that cost.
 
@@ -511,12 +523,18 @@ def export(
     input_bytes = Path(cleaned_path or project_path(config["data"]["cleaned_path"])).read_bytes()
     cleaned = pd.read_csv(io.BytesIO(input_bytes), dtype={"symbol": "string"})
     cleaned = cleaned.sort_values(["symbol", "date"], kind="stable")
-    wide = common_trading_days(cleaned.pivot(index="date", columns="symbol", values="close").sort_index())
+    simulated = bool((cleaned.get("data_source", pd.Series(["sample"])) == "sample").all())
+    provider = str(config.get("api", {}).get("provider", "unknown"))
+    prices = cleaned.pivot(index="date", columns="symbol", values="close").sort_index()
+    excluded = documented_suspensions(prices) if not simulated and provider == "finmind" else []
+    if excluded:
+        codes = [entry["symbol"] for entry in excluded]
+        print(f"Documented suspensions excluded from the common calendar: {', '.join(codes)}.", flush=True)
+        prices = prices.drop(columns=codes)
+    wide = common_trading_days(prices)
     if len(wide) < MIN_HISTORY_DAYS:
         raise InsufficientHistoryError(f"Need at least {MIN_HISTORY_DAYS} common trading days; got {len(wide)}.")
     dates = list(wide.index)
-    simulated = bool((cleaned.get("data_source", pd.Series(["sample"])) == "sample").all())
-    provider = str(config.get("api", {}).get("provider", "unknown"))
     names = NAMES | config.get("api", {}).get("sampled_names", {})
     source_quality = _finmind_source_quality(config, provider, simulated)
     sample_dir = project_path(config["data"]["sample_market_path"]).parent
@@ -629,6 +647,7 @@ def export(
         "range": {"start": dates[0], "end": dates[-1]},
         "trading_days": len(dates),
         "symbols": list(wide.columns),
+        "excluded_suspensions": excluded,
         "source_quality": source_quality,
         "price_basis": {
             **PRICE_BASIS,
