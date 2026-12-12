@@ -90,7 +90,7 @@ test("fixed windows and a sell tax can be exported independently of the main bac
   await page.goto("/#/backtest?symbol=2330");
   const pbo = page.getByTestId("pbo");
   const original = await pbo.innerText();
-  await page.getByLabel("均線策略", {exact:true}).selectOption("0");
+  await page.getByRole("combobox", {name:"均線策略", exact:true}).selectOption("0");
   await page.getByLabel("賣出稅（基點）").fill("15");
   const pending = page.waitForEvent("download");
   await page.getByRole("button", {name:"下載情境報告"}).click();
