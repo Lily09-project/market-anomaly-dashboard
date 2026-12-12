@@ -20,8 +20,13 @@ type BacktestRoute = Extract<Route, { name: "backtest" }>;
 function CostScenario({ dates, prices, result }: { dates: string[]; prices: number[]; result: BacktestResult }) {
   const [fee, setFee] = useState("10");
   const [slippage, setSlippage] = useState("0");
-  const valid = [fee, slippage].every(value => value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100);
-  const comparison = valid ? walkForwardCostScenarios(dates, prices, result.walk_forward, [result.cost_per_trade, (Number(fee) + Number(slippage)) / 10_000]) : null;
+  const [sellTax, setSellTax] = useState("0");
+  const valid = [fee, slippage, sellTax].every(value => value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100);
+  const buyCost = (Number(fee) + Number(slippage)) / 10_000;
+  const sellCost = buyCost + Number(sellTax) / 10_000;
+  const comparison = valid ? walkForwardCostScenarios(dates, prices, result.walk_forward, [
+    result.cost_per_trade, { buy: buyCost, sell: sellCost },
+  ]) : null;
   return (
     <section className="card" aria-labelledby="cost-scenario-title">
       <h2 id="cost-scenario-title">交易成本情境</h2>
@@ -33,29 +38,33 @@ function CostScenario({ dates, prices, result }: { dates: string[]; prices: numb
         <label className="field">滑價（基點）
           <input className="input" type="number" inputMode="decimal" min={0} max={100} step={1} value={slippage} onChange={e => setSlippage(e.target.value)} />
         </label>
+        <label className="field">賣出稅（基點）
+          <input className="input" type="number" inputMode="decimal" min={0} max={100} step={1} value={sellTax} onChange={e => setSellTax(e.target.value)} />
+        </label>
       </div>
       {comparison ? (
         <ScrollRegion label="交易成本比較表">
           <table data-testid="cost-scenario">
-            <thead><tr><th scope="col">情境</th><th scope="col">累積報酬</th><th scope="col">Sharpe</th><th scope="col">最大回撤</th><th scope="col">交易次數</th></tr></thead>
+            <thead><tr><th scope="col">情境</th><th scope="col">累積報酬</th><th scope="col">Sharpe</th><th scope="col">最大回撤</th><th scope="col">交易次數</th><th scope="col">持倉天數占比</th></tr></thead>
             <tbody>{[...comparison.scenarios, comparison.benchmark].map((row, index) => (
               <tr key={index}>
-                <th scope="row">{index === 0 ? `原設定（${result.cost_per_trade * 10_000} 基點）` : index === 1 ? `自訂（${Number(fee) + Number(slippage)} 基點）` : "買進持有"}</th>
+                <th scope="row">{index === 0 ? `原設定（${result.cost_per_trade * 10_000} 基點）` : index === 1 ? "自訂成本" : "買進持有"}</th>
                 <td className="num">{formatPercent(row.total, 2)}</td><td className="num">{formatNumber(row.sharpe, 3)}</td>
-                <td className="num">{formatPercent(row.drawdown, 2)}</td><td className="num">{row.trades}</td>
+                <td className="num">{formatPercent(row.drawdown, 2)}</td><td className="num">{row.trades}</td><td className="num">{formatPercent(row.exposure, 1)}</td>
               </tr>
             ))}</tbody>
           </table>
         </ScrollRegion>
-      ) : <p role="status">{valid ? "這個標的沒有完整的樣本外資料。" : "手續費與滑價各填 0 至 100 基點（100 基點為 1%）。"}</p>}
+      ) : <p role="status">{valid ? "這個標的沒有完整的樣本外資料。" : "手續費、滑價與賣出稅各填 0 至 100 基點（100 基點為 1%）。"}</p>}
     </section>
   );
 }
 
-function pboVerdict(pbo: number): { tone: string; text: string } {
-  if (pbo >= 0.5) return { tone: "bad", text: "至少半數切分中，樣本內最佳參數在樣本外排名未過半。" };
-  if (pbo >= 0.25) return { tone: "warn", text: "部分切分的最佳參數在樣本外落後，需留意過度擬合。" };
-  return { tone: "good", text: "樣本內最佳參數在多數切分的樣本外表現仍居前段。" };
+function pboVerdict(pbo: number | null) {
+  if (pbo == null) return { label: "資料不足以判斷", text: "各切分的樣本內或樣本外 Sharpe 完全相同，無法評估排名。" };
+  if (pbo >= 0.5) return { tone: "bad", label: "高度過擬合", text: "至少半數有效切分中，樣本內最佳參數在樣本外排名未過半。" };
+  if (pbo >= 0.25) return { tone: "warn", label: "需要警惕", text: "部分有效切分的最佳參數在樣本外落後，需留意過度擬合。" };
+  return { tone: "good", label: "較可信", text: "樣本內最佳參數在多數有效切分的樣本外表現仍居前段。" };
 }
 
 function HeatTable({ result, values, title, selected, onSelect, testId }: { result: BacktestResult; values: number[]; title: string; selected: number; onSelect: (i: number) => void; testId: string }) {
@@ -136,7 +145,7 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
                   {formatPercent(result.pbo, 0)}
                 </span>
                 <span className="tag" data-tone={verdict.tone}>
-                  {result.pbo >= 0.5 ? "高度過擬合" : result.pbo >= 0.25 ? "需要警惕" : "較可信"}
+                  {verdict.label}
                 </span>
               </dd>
             </div>
@@ -167,7 +176,10 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
         </section>
         <p className="callout is-lead">
           {verdict.text}
-          {result.pbo >= 0.5 && result.dsr.dsr >= 0.95 && (
+          {!!result.pbo_tied_share && (
+            <> 無法區分策略的切分占 {formatPercent(result.pbo_tied_share, 1)}。</>
+          )}
+          {result.pbo != null && result.pbo >= 0.5 && result.dsr.dsr >= 0.95 && (
             <>
               {" "}
               最佳績效可能有訊號，但選參數的穩定性仍低。
@@ -306,7 +318,7 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
             />
           </div>
         </section>
-        <section className="card">
+        {result.pbo != null && <section className="card">
           <ChartFrame
             title="CSCV：樣本內冠軍在樣本外的相對排名（logit）"
             summary={`${result.logits.length} 種切分中，${formatPercent(result.pbo, 0)} 的 logit ≤ 0，也就是冠軍在樣本外落到中位數以下。`}
@@ -334,7 +346,7 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
             <Histogram bins={logitBins} format={(v) => formatNumber(v, 1)} highlight={0} />
           </ChartFrame>
           <p className="muted small">紅色為樣本內第一名在樣本外落到中位數或以下的切分。</p>
-        </section>
+        </section>}
       </div>
     </div>
   );
