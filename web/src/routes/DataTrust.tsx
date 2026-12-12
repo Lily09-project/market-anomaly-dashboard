@@ -74,6 +74,11 @@ function Trust({ provenance, regimes, events }: { provenance: Provenance; regime
                 <span className="muted small">
                   {provenance.range.start} 至 {provenance.range.end}，{provenance.trading_days.toLocaleString("zh-TW")} 個交易日
                 </span>
+                {provenance.excluded_suspensions?.map(item => (
+                  <span className="muted small" key={item.symbol}>
+                    {item.symbol} 因公告停牌暫不納入共同交易日分析（{item.start} 至 {item.end}）。
+                  </span>
+                ))}
               </dd>
             </div>
             <div>

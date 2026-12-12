@@ -331,6 +331,18 @@ def test_common_trading_days_reports_a_dropped_latest_date(capsys) -> None:
     assert "latest date 2026-01-06 dropped; no price for: 2222" in out
 
 
+def test_documented_suspensions_never_exclude_unknown_gaps_or_returned_symbols():
+    from src.export_web import documented_suspensions
+
+    panel = pd.DataFrame(
+        {"2330": [10.0, 11.0, 12.0], "2431": [20.0, None, 21.0], "2222": [30.0, None, None]},
+        index=["2026-12-02", "2026-12-11", "2026-12-14"],
+    )
+    assert [item["symbol"] for item in documented_suspensions(panel.iloc[:2])] == ["2431"]
+    assert documented_suspensions(panel) == []
+    assert documented_suspensions(panel.assign(**{"2431": [20.0, None, None]})) == []
+
+
 def test_common_trading_days_is_quiet_when_nothing_is_dropped(capsys) -> None:
     from src.export_web import common_trading_days
 
