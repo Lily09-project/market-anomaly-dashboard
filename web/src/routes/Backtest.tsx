@@ -20,8 +20,13 @@ type BacktestRoute = Extract<Route, { name: "backtest" }>;
 function CostScenario({ dates, prices, result }: { dates: string[]; prices: number[]; result: BacktestResult }) {
   const [fee, setFee] = useState("10");
   const [slippage, setSlippage] = useState("0");
-  const valid = [fee, slippage].every(value => value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100);
-  const comparison = valid ? walkForwardCostScenarios(dates, prices, result.walk_forward, [result.cost_per_trade, (Number(fee) + Number(slippage)) / 10_000]) : null;
+  const [sellTax, setSellTax] = useState("0");
+  const valid = [fee, slippage, sellTax].every(value => value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100);
+  const buyCost = (Number(fee) + Number(slippage)) / 10_000;
+  const sellCost = buyCost + Number(sellTax) / 10_000;
+  const comparison = valid ? walkForwardCostScenarios(dates, prices, result.walk_forward, [
+    result.cost_per_trade, { buy: buyCost, sell: sellCost },
+  ]) : null;
   return (
     <section className="card" aria-labelledby="cost-scenario-title">
       <h2 id="cost-scenario-title">交易成本情境</h2>
@@ -33,21 +38,24 @@ function CostScenario({ dates, prices, result }: { dates: string[]; prices: numb
         <label className="field">滑價（基點）
           <input className="input" type="number" inputMode="decimal" min={0} max={100} step={1} value={slippage} onChange={e => setSlippage(e.target.value)} />
         </label>
+        <label className="field">賣出稅（基點）
+          <input className="input" type="number" inputMode="decimal" min={0} max={100} step={1} value={sellTax} onChange={e => setSellTax(e.target.value)} />
+        </label>
       </div>
       {comparison ? (
         <ScrollRegion label="交易成本比較表">
           <table data-testid="cost-scenario">
-            <thead><tr><th scope="col">情境</th><th scope="col">累積報酬</th><th scope="col">Sharpe</th><th scope="col">最大回撤</th><th scope="col">交易次數</th></tr></thead>
+            <thead><tr><th scope="col">情境</th><th scope="col">累積報酬</th><th scope="col">Sharpe</th><th scope="col">最大回撤</th><th scope="col">交易次數</th><th scope="col">持倉天數占比</th></tr></thead>
             <tbody>{[...comparison.scenarios, comparison.benchmark].map((row, index) => (
               <tr key={index}>
-                <th scope="row">{index === 0 ? `原設定（${result.cost_per_trade * 10_000} 基點）` : index === 1 ? `自訂（${Number(fee) + Number(slippage)} 基點）` : "買進持有"}</th>
+                <th scope="row">{index === 0 ? `原設定（${result.cost_per_trade * 10_000} 基點）` : index === 1 ? "自訂成本" : "買進持有"}</th>
                 <td className="num">{formatPercent(row.total, 2)}</td><td className="num">{formatNumber(row.sharpe, 3)}</td>
-                <td className="num">{formatPercent(row.drawdown, 2)}</td><td className="num">{row.trades}</td>
+                <td className="num">{formatPercent(row.drawdown, 2)}</td><td className="num">{row.trades}</td><td className="num">{formatPercent(row.exposure, 1)}</td>
               </tr>
             ))}</tbody>
           </table>
         </ScrollRegion>
-      ) : <p role="status">{valid ? "這個標的沒有完整的樣本外資料。" : "手續費與滑價各填 0 至 100 基點（100 基點為 1%）。"}</p>}
+      ) : <p role="status">{valid ? "這個標的沒有完整的樣本外資料。" : "手續費、滑價與賣出稅各填 0 至 100 基點（100 基點為 1%）。"}</p>}
     </section>
   );
 }

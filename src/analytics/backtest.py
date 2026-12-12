@@ -45,8 +45,10 @@ def moving_average(prices: np.ndarray, window: int) -> np.ndarray:
 
 def crossover_positions(prices: np.ndarray, fast: int, slow: int) -> np.ndarray:
     """1 (long) when the fast MA is above the slow MA at the close, else 0 (cash)."""
-    fast_ma = moving_average(prices, fast)
-    slow_ma = moving_average(prices, slow)
+    return _positions_from_averages(moving_average(prices, fast), moving_average(prices, slow))
+
+
+def _positions_from_averages(fast_ma: np.ndarray, slow_ma: np.ndarray) -> np.ndarray:
     return np.where(np.isnan(slow_ma), 0.0, (fast_ma > slow_ma).astype(float))
 
 
@@ -73,7 +75,16 @@ def parameter_grid(fast: tuple[int, ...] = FAST, slow: tuple[int, ...] = SLOW) -
 
 def returns_matrix(prices: np.ndarray, grid: list[tuple[int, int]]) -> np.ndarray:
     """T × N matrix of daily strategy returns, one column per parameter pair."""
-    return np.column_stack([strategy_returns(prices, crossover_positions(prices, f, s)) for f, s in grid])
+    positions = positions_matrix(prices, grid)
+    asset = np.diff(prices) / prices[:-1]
+    trades = np.abs(np.diff(positions, axis=0, prepend=np.zeros((1, len(grid)))))
+    return positions * asset[:, None] - trades * COST_PER_TRADE
+
+
+def positions_matrix(prices: np.ndarray, grid: list[tuple[int, int]]) -> np.ndarray:
+    """Holdings earning each return, with each moving average computed once."""
+    averages = {window: moving_average(prices, window) for window in {w for pair in grid for w in pair}}
+    return np.column_stack([_positions_from_averages(averages[f], averages[s])[:-1] for f, s in grid])
 
 
 @dataclass
@@ -98,6 +109,13 @@ def walk_forward(
     Positions align with return rows (the holdings earning each row's return).
     Without positions, the caller's matrix is treated as already-accounted returns.
     """
+    for name, length in (("train", train), ("test", test)):
+        if isinstance(length, (bool, np.bool_)) or not isinstance(length, (int, np.integer)) or length < 1:
+            raise ValueError(f"{name} must be a positive integer")
+    if matrix.ndim != 2 or matrix.shape[1] == 0:
+        raise ValueError("matrix must contain at least one strategy")
+    if not math.isfinite(cost) or cost < 0:
+        raise ValueError("cost must be finite and non-negative")
     holdings = None if positions is None else np.asarray(positions, dtype=float)
     if holdings is not None and (
         holdings.shape != matrix.shape or not np.isfinite(holdings).all()
