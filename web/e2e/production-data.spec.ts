@@ -1,15 +1,5 @@
-import type { ForecastData } from "../src/lib/types";
+import type { ForecastData, Provenance } from "../src/lib/types";
 import { expect, expectAccessible, fetchJson, openRoute, test } from "./fixtures";
-
-interface Provenance {
-  provider: string;
-  data_source: string;
-  is_simulated: boolean;
-  trading_days: number;
-  price_basis: { kind: string; cash_dividends_reinvested: boolean };
-  symbols: string[];
-  source_quality: { source_row_count: number; usable_price_rows: number; excluded_no_trade_rows: number } | null;
-}
 
 const BASELINE = ["0050", "1301", "2308", "2317", "2330", "2382", "2412", "2454", "2881", "2882"];
 const SYMBOL_COUNT = 251;
@@ -17,7 +7,7 @@ const SYMBOL_COUNT = 251;
 interface Twse {
   status: string;
   trade_date: string | null;
-  symbols: Record<string, { close: number; cross_check: { match: boolean } | null }>;
+  symbols: Record<string, { close: number | null; cross_check: { match: boolean } | null }>;
 }
 
 interface Overview {
@@ -70,11 +60,22 @@ test.describe("正式公開行情資料", () => {
     expect(provenance.provider).toBe("finmind");
     expect(provenance.data_source).toBe("FinMind public historical daily prices");
     expect(provenance.is_simulated).toBe(false);
-    expect(provenance.price_basis.kind).toBe("known_split_adjusted");
-    expect(provenance.price_basis.cash_dividends_reinvested).toBe(false);
+    expect(provenance.price_basis?.kind).toBe("known_split_adjusted");
+    expect(provenance.price_basis?.cash_dividends_reinvested).toBe(false);
     expect(provenance.trading_days).toBeGreaterThanOrEqual(400);
-    expect(new Set(provenance.symbols).size).toBe(SYMBOL_COUNT);
-    expect(provenance.symbols).toHaveLength(SYMBOL_COUNT);
+    const excluded = provenance.excluded_suspensions ?? [];
+    const excludedCodes = excluded.map(item => item.symbol);
+    const configuredSymbols = [...provenance.symbols, ...excludedCodes];
+    expect(new Set(configuredSymbols).size).toBe(SYMBOL_COUNT);
+    expect(configuredSymbols).toHaveLength(SYMBOL_COUNT);
+    const analysedCount = provenance.symbols.length;
+    for (const item of excluded) {
+      expect(item.start <= provenance.range.end && provenance.range.end <= item.end).toBe(true);
+    }
+    if (excluded.length) {
+      const forecasts = await fetchJson<ForecastData>(page, "forecast.json");
+      expect(provenance.range.end).toBe(forecasts.volatility?.tw.as_of);
+    }
     expect(provenance.symbols).toEqual(expect.arrayContaining(BASELINE));
     expect(provenance.source_quality).not.toBeNull();
     expect(provenance.source_quality!.source_row_count).toBe(
@@ -101,9 +102,10 @@ test.describe("正式公開行情資料", () => {
     expect(["ok", "unavailable"]).toContain(twse.status);
     if (twse.status === "ok") {
       expect(Object.keys(twse.symbols)).toEqual(expect.arrayContaining(BASELINE));
-      expect(provenance.symbols).toEqual(expect.arrayContaining(Object.keys(twse.symbols)));
-      for (const row of Object.values(twse.symbols)) {
-        expect(row.close).toBeGreaterThan(0);
+      expect(configuredSymbols).toEqual(expect.arrayContaining(Object.keys(twse.symbols)));
+      for (const [symbol, row] of Object.entries(twse.symbols)) {
+        if (excludedCodes.includes(symbol)) expect(row.close).toBeNull();
+        else expect(row.close).toBeGreaterThan(0);
         if (row.cross_check) expect(row.cross_check.match).toBe(true);
       }
     }
@@ -115,12 +117,12 @@ test.describe("正式公開行情資料", () => {
     page.on("request", recordBacktest);
     await openRoute(page, "/");
     await expect(page.getByTestId("total-return")).toBeVisible();
-    await expect(page.getByTestId("headline-finding")).toContainText(`${SYMBOL_COUNT} 檔合計`);
+    await expect(page.getByTestId("headline-finding")).toContainText(`${analysedCount} 檔合計`);
     await expect(page.getByTestId(twse.status === "ok" ? "twse-cross-check" : "twse-unavailable")).toBeVisible();
     const selector = page.getByRole("combobox", { name: "標的", exact: true });
     const listbox = page.getByRole("listbox", { name: "標的" });
     await selector.click();
-    await expect(listbox.getByRole("option")).toHaveCount(SYMBOL_COUNT);
+    await expect(listbox.getByRole("option")).toHaveCount(analysedCount);
     const sampled = provenance.symbols.find((symbol) => !BASELINE.includes(symbol))!;
     await selector.fill(sampled);
     await listbox.getByRole("option", { name: new RegExp(`^${sampled} `) }).click();
