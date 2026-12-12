@@ -41,9 +41,26 @@ test.describe("正式公開行情資料", () => {
       }
       await openRoute(page, market === "us" ? "/forecast?market=us" : "/forecast");
       await expect(page.getByRole("heading", { name: "風險預測" })).toBeVisible();
-      await expect(page.locator(".forecast-picker select")).toBeVisible();
+      const picker = page.getByRole("combobox", { name: "搜尋預測標的" });
+      await expect(picker).toBeVisible();
+      await expect(page.locator(".forecast-context time")).toHaveText(result!.as_of!);
+      const symbol = result!.rows.at(-1)!;
+      await picker.fill(symbol.symbol);
+      await page.getByRole("option", { name: new RegExp(`^${symbol.symbol} `) }).click();
+      await expect(page).toHaveURL(new RegExp(`symbol=${symbol.symbol}`));
+      await expect(page.locator(".forecast-readings").first()).toContainText(symbol.name);
+      await page.reload();
+      await expect(picker).toHaveValue(`${symbol.symbol} ${symbol.name}`);
       await expect(page.getByRole("heading", { name: "樣本外回測" })).toBeVisible();
     }
+    await openRoute(page, "/forecast?symbol=NOT-A-TICKER");
+    await expect(page.getByText("NOT-A-TICKER 目前沒有波動預測")).toBeVisible();
+    const picker = page.getByRole("combobox", { name: "搜尋預測標的" });
+    await picker.fill("2330");
+    await picker.press("Enter");
+    await expect(page).toHaveURL(/symbol=2330/);
+    await expect(page.locator(".forecast-readings").first()).toContainText("2330");
+    await expectAccessible(page);
   });
 
   test("the public site renders verified FinMind data and its provenance", async ({ page }) => {
