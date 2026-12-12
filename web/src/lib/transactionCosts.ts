@@ -1,7 +1,9 @@
 import type { Fold } from "./types";
 
+type TradeCost = number | { buy: number; sell: number };
+
 export function walkForwardCostScenarios(
-  dates: readonly string[], prices: readonly number[], folds: readonly Fold[], costs: readonly number[],
+  dates: readonly string[], prices: readonly number[], folds: readonly Fold[], costs: readonly TradeCost[],
 ) {
   if (dates.length !== prices.length || !folds.length || prices.some(p => !Number.isFinite(p) || p <= 0)) return null;
   const byDate = new Map(dates.map((date, i) => [date, i]));
@@ -11,6 +13,7 @@ export function walkForwardCostScenarios(
   const benchmark: number[] = [];
   const gross: number[] = [];
   const changes: number[] = [];
+  const holdings: number[] = [];
   const foldEnds: number[] = [];
   let holding = 0;
   let previousEnd: number | undefined;
@@ -25,13 +28,14 @@ export function walkForwardCostScenarios(
       const dailyReturn = (prices[i]! - prices[i - 1]!) / prices[i - 1]!;
       benchmark.push(dailyReturn);
       gross.push(next * dailyReturn);
-      changes.push(Math.abs(next - holding));
+      changes.push(next - holding);
+      holdings.push(next);
       holding = next;
     }
     previousEnd = last;
     foldEnds.push(gross.length);
   }
-  const metrics = (returns: readonly number[], trades: number) => {
+  const metrics = (returns: readonly number[], trades: number, exposure: number) => {
     let equity = 1;
     let peak = 1;
     let drawdown = 0;
@@ -42,20 +46,24 @@ export function walkForwardCostScenarios(
     }
     const mean = returns.reduce((sum, r) => sum + r, 0) / returns.length;
     const sd = returns.length > 1 ? Math.sqrt(returns.reduce((sum, r) => sum + (r - mean) ** 2, 0) / (returns.length - 1)) : 0;
-    return { total: equity - 1, drawdown, sharpe: sd > 0 ? mean / sd * Math.sqrt(252) : 0, trades };
+    return { total: equity - 1, drawdown, sharpe: sd > 0 ? mean / sd * Math.sqrt(252) : 0, trades, exposure };
   };
-  const trades = changes.reduce((sum, change) => sum + change, 0);
-  const net = (cost: number) => gross.map((r, i) => r - changes[i]! * cost);
+  const costPerTrade = (change: number, cost: TradeCost) =>
+    Math.abs(change) * (typeof cost === "number" ? cost : change > 0 ? cost.buy : cost.sell);
+  const nets = costs.map((cost) => gross.map((r, i) => r - costPerTrade(changes[i]!, cost)));
+  const trades = changes.reduce((sum, change) => sum + Math.abs(change), 0);
+  const exposure = holdings.reduce((sum, value) => sum + value, 0) / holdings.length;
   return {
-    scenarios: costs.map(cost => metrics(net(cost), trades)),
-    benchmark: metrics(benchmark, 1),
+    scenarios: nets.map((net) => metrics(net, trades, exposure)),
+    benchmark: metrics(benchmark, 1, 1),
     folds: foldEnds.map((end, index) => {
       const start = foldEnds[index - 1] ?? 0;
       return {
-        benchmark: metrics(benchmark.slice(start, end), 0),
-        scenarios: costs.map(cost => metrics(
-          gross.slice(start, end).map((value, offset) => value - changes[start + offset]! * cost),
-          changes.slice(start, end).reduce((sum, change) => sum + change, 0),
+        benchmark: metrics(benchmark.slice(start, end), 0, 1),
+        scenarios: nets.map((net) => metrics(
+          net.slice(start, end),
+          changes.slice(start, end).reduce((sum, change) => sum + Math.abs(change), 0),
+          holdings.slice(start, end).reduce((sum, value) => sum + value, 0) / (end - start),
         )),
       };
     }),

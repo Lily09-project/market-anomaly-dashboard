@@ -45,8 +45,10 @@ def moving_average(prices: np.ndarray, window: int) -> np.ndarray:
 
 def crossover_positions(prices: np.ndarray, fast: int, slow: int) -> np.ndarray:
     """1 (long) when the fast MA is above the slow MA at the close, else 0 (cash)."""
-    fast_ma = moving_average(prices, fast)
-    slow_ma = moving_average(prices, slow)
+    return _positions_from_averages(moving_average(prices, fast), moving_average(prices, slow))
+
+
+def _positions_from_averages(fast_ma: np.ndarray, slow_ma: np.ndarray) -> np.ndarray:
     return np.where(np.isnan(slow_ma), 0.0, (fast_ma > slow_ma).astype(float))
 
 
@@ -73,7 +75,16 @@ def parameter_grid(fast: tuple[int, ...] = FAST, slow: tuple[int, ...] = SLOW) -
 
 def returns_matrix(prices: np.ndarray, grid: list[tuple[int, int]]) -> np.ndarray:
     """T × N matrix of daily strategy returns, one column per parameter pair."""
-    return np.column_stack([strategy_returns(prices, crossover_positions(prices, f, s)) for f, s in grid])
+    positions = positions_matrix(prices, grid)
+    asset = np.diff(prices) / prices[:-1]
+    trades = np.abs(np.diff(positions, axis=0, prepend=np.zeros((1, len(grid)))))
+    return positions * asset[:, None] - trades * COST_PER_TRADE
+
+
+def positions_matrix(prices: np.ndarray, grid: list[tuple[int, int]]) -> np.ndarray:
+    """Holdings earning each return, with each moving average computed once."""
+    averages = {window: moving_average(prices, window) for window in {w for pair in grid for w in pair}}
+    return np.column_stack([_positions_from_averages(averages[f], averages[s])[:-1] for f, s in grid])
 
 
 @dataclass
@@ -98,6 +109,13 @@ def walk_forward(
     Positions align with return rows (the holdings earning each row's return).
     Without positions, the caller's matrix is treated as already-accounted returns.
     """
+    for name, length in (("train", train), ("test", test)):
+        if isinstance(length, (bool, np.bool_)) or not isinstance(length, (int, np.integer)) or length < 1:
+            raise ValueError(f"{name} must be a positive integer")
+    if matrix.ndim != 2 or matrix.shape[1] == 0:
+        raise ValueError("matrix must contain at least one strategy")
+    if not math.isfinite(cost) or cost < 0:
+        raise ValueError("cost must be finite and non-negative")
     holdings = None if positions is None else np.asarray(positions, dtype=float)
     if holdings is not None and (
         holdings.shape != matrix.shape or not np.isfinite(holdings).all()
@@ -135,22 +153,28 @@ def _strategy_sharpes(matrix: np.ndarray) -> np.ndarray:
     if returns.shape[1] < 2:
         return np.zeros(returns.shape[0])
     sd = returns.std(axis=1, ddof=1)
-    scores = np.divide(returns.mean(axis=1), sd, out=np.zeros_like(sd), where=sd > 0)
+    varying = (sd > 0) & (np.ptp(returns, axis=1) > 0)
+    scores = np.divide(returns.mean(axis=1), sd, out=np.zeros_like(sd), where=varying)
     return scores * math.sqrt(TRADING_DAYS)
 
 
-def cscv_pbo(matrix: np.ndarray, blocks: int = 10) -> tuple[float, list[float]]:
+CSCV_BLOCKS = 10
+
+
+def cscv_pbo(matrix: np.ndarray, blocks: int = CSCV_BLOCKS) -> tuple[float | None, list[float]]:
     """Probability of Backtest Overfitting by combinatorially symmetric cross-validation.
 
-    Returns the PBO and the logit of the in-sample winner's out-of-sample
-    relative rank for every split (negative logit = below the median).
+    A split contributes only when both halves distinguish strategies by Sharpe.
+    Return None when no split can rank the in-sample winner out of sample.
     """
-    if blocks % 2:
+    if blocks < 2 or blocks % 2:
         raise ValueError("blocks must be even")
     n_obs, n_strategies = matrix.shape
     if n_strategies < 2:
         raise ValueError("need at least two strategies")
     usable = n_obs - n_obs % blocks
+    if usable < max(blocks, 4):
+        return None, []
     chunks = np.array_split(np.arange(usable), blocks)
     logits: list[float] = []
     for combo in itertools.combinations(range(blocks), blocks // 2):
@@ -158,11 +182,13 @@ def cscv_pbo(matrix: np.ndarray, blocks: int = 10) -> tuple[float, list[float]]:
         oos_rows = np.concatenate([chunks[i] for i in range(blocks) if i not in combo])
         is_perf = _strategy_sharpes(matrix[is_rows])
         oos_perf = _strategy_sharpes(matrix[oos_rows])
+        if np.ptp(is_perf) == 0 or np.ptp(oos_perf) == 0:
+            continue
         best = int(np.argmax(is_perf))
         # Relative rank in (0, 1): average rank of the winner among the OOS results.
         rank = (np.sum(oos_perf < oos_perf[best]) + 0.5 * (np.sum(oos_perf == oos_perf[best]) - 1) + 1) / (n_strategies + 1)
         logits.append(float(math.log(rank / (1 - rank))))
-    pbo = float(np.mean(np.array(logits) <= 0))
+    pbo = float(np.mean(np.array(logits) <= 0)) if logits else None
     return pbo, logits
 
 

@@ -242,7 +242,7 @@ def analyse_backtest(dates: list[str], prices: np.ndarray) -> dict[str, Any]:
     best_full = int(np.argmax(full))
     fast, slow = grid[best_full]
     backtest.assert_causal(lambda p: backtest.crossover_positions(p, fast, slow), prices)
-    positions = np.column_stack([backtest.crossover_positions(prices, f, s)[:-1] for f, s in grid])
+    positions = backtest.positions_matrix(prices, grid)
     folds, oos = backtest.walk_forward(matrix, positions=positions)
     pbo, logits = backtest.cscv_pbo(matrix)
     dsr = backtest.deflated_sharpe(matrix[:, best_full], full)
@@ -285,6 +285,7 @@ def analyse_backtest(dates: list[str], prices: np.ndarray) -> dict[str, Any]:
             "buy_hold": _equity(asset[first_oos : first_oos + len(oos)], indices),
         },
         "pbo": _num(pbo, 3),
+        "pbo_tied_share": _num(1 - len(logits) / math.comb(backtest.CSCV_BLOCKS, backtest.CSCV_BLOCKS // 2), 3),
         "logits": _nums(logits, 3),
         "dsr": {k: _num(v, 4) for k, v in dsr.items()},
         "max_drawdown_best": _num(stats.max_drawdown(matrix[:, best_full]), 4),
