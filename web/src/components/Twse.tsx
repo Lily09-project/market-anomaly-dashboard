@@ -1,5 +1,5 @@
 import { useDataset } from "../app/hooks";
-import { formatNumber, formatSigned } from "../lib/format";
+import { formatNumber, formatSigned, formatSignedCount } from "../lib/format";
 import { isEtf } from "../lib/marketTable";
 import type { Twse, TwseSymbol } from "../lib/types";
 import { ChartFrame, LineChart } from "./charts";
@@ -70,8 +70,8 @@ function TwseView({ twse, symbol, isControl }: { twse: Twse; symbol: string; isC
                   <Metric label="殖利率" value={row.dividend_yield_pct === null ? "—" : `${formatNumber(row.dividend_yield_pct, 2)}%`} />
                 </>
               )}
-              <Metric label="融資餘額" value={lots(row.margin_balance)} note={`較前日 ${formatSigned(row.margin_change, 0)} 張`} />
-              <Metric label="融券餘額" value={lots(row.short_balance)} note={`較前日 ${formatSigned(row.short_change, 0)} 張`} />
+              <Metric label="融資餘額" value={lots(row.margin_balance)} note={`較前日 ${formatSignedCount(row.margin_change)} 張`} />
+              <Metric label="融券餘額" value={lots(row.short_balance)} note={`較前日 ${formatSignedCount(row.short_change)} 張`} />
             </dl>
             <CrossCheck row={row} date={date} />
           </>

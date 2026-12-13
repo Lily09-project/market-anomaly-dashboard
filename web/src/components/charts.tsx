@@ -54,8 +54,8 @@ export interface Series {
   key: string;
   label: string;
   values: (number | null)[];
-  /** 1–4 picks the colour and dash pattern, so series never rely on colour alone. */
-  tone: 1 | 2 | 3 | 4;
+  /** 1–4 pick a colour and dash pattern, so series never rely on colour alone; 0 is a neutral ink line for a single series drawn over coloured regime bands. */
+  tone: 0 | 1 | 2 | 3 | 4;
   /** Optional uncertainty band drawn behind the line. */
   low?: (number | null)[];
   high?: (number | null)[];
@@ -139,9 +139,22 @@ export function LineChart({
   };
   const shown = hover !== null && hover <= last ? hover : null;
   const readout = valueFormat ?? format;
+  // A lone line gets a soft fill down to the axis and a dot on its latest value.
+  const solo = series.length === 1 && !series[0]!.low ? series[0]! : null;
+  const fillId = `area-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const lastIndex = solo ? solo.values.findLastIndex(defined) : -1;
+  const baseline = height - 26;
   return (
     <div ref={box} className="chart-box">
       <svg className="chart line-chart" viewBox={`0 0 ${width} ${height}`} height={height} aria-hidden="true">
+        {solo && (
+          <defs>
+            <linearGradient id={fillId} x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" className={`area-stop area-stop-${solo.tone}`} stopOpacity={0.22} />
+              <stop offset="100%" className={`area-stop area-stop-${solo.tone}`} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+        )}
         {stripes?.map(([start, end, state]) => (
           <rect
             key={`${start}-${state}`}
@@ -184,6 +197,19 @@ export function LineChart({
             />
           ) : null,
         )}
+        {solo && (
+          <path
+            className="series-area"
+            fill={`url(#${fillId})`}
+            d={
+              area<number | null>()
+                .defined(defined)
+                .x((_, i) => x(i))
+                .y0(baseline)
+                .y1((v) => y(v ?? 0))(solo.values) ?? ""
+            }
+          />
+        )}
         {series.map((s) => (
           <path
             key={s.key}
@@ -196,6 +222,12 @@ export function LineChart({
             }
           />
         ))}
+        {solo && lastIndex >= 0 && shown === null && (
+          <g className="end-dot">
+            <circle className={`end-halo hover-dot-${solo.tone}`} cx={x(lastIndex)} cy={y(solo.values[lastIndex]!)} r={7} />
+            <circle className={`hover-dot hover-dot-${solo.tone}`} cx={x(lastIndex)} cy={y(solo.values[lastIndex]!)} r={4} />
+          </g>
+        )}
         {marker !== undefined && <line className="marker-line" x1={x(marker)} x2={x(marker)} y1={6} y2={height - 26} />}
         {shown !== null && (
           <g className="hover-layer">
@@ -260,7 +292,7 @@ export function LineChart({
   );
 }
 
-export function Legend({ items }: { items: { key: string; label: string; tone?: 1 | 2 | 3 | 4; state?: number }[] }) {
+export function Legend({ items }: { items: { key: string; label: string; tone?: 0 | 1 | 2 | 3 | 4; state?: number }[] }) {
   return (
     <ul className="legend">
       {items.map((item) => (

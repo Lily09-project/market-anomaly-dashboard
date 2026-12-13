@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { downloadText, escapeCell, toCsv } from "./csv";
 import { createLoader, DATA_SCHEMA_VERSION, IntegrityError, SchemaMismatchError, sha256Hex } from "./data";
 import stressFixture from "./fixtures/stress-parity.json";
-import { formatNumber, formatPercent, formatSigned, formatSignedPercent } from "./format";
+import { formatNumber, formatPercent, formatSigned, formatSignedCount, formatSignedPercent } from "./format";
 import { agreement, drawdowns, heatmap, mostVolatileState, rankCorrelation, rollingVolatility, sampledDates, statesByDay } from "./market";
 import { mulberry32 } from "./rng";
 import { marketBreadth, selectMarketRows } from "./marketTable";
@@ -160,6 +160,8 @@ describe("research snapshots", () => {
     // Key order does not matter, only content.
     const reordered = JSON.stringify(Object.fromEntries(Object.entries(snapshot).reverse()));
     expect((await validateSnapshot(reordered)).ok).toBe(true);
+    const noPbo = await createSnapshot(body({ results: { ...snapshot.results, pbo: null } }));
+    expect(await validateSnapshot(JSON.stringify(noPbo))).toEqual({ ok: true, snapshot: noPbo });
     expect((await createSnapshot(body({ label: "x".repeat(500) }))).label).toHaveLength(120);
   });
 
@@ -200,6 +202,8 @@ describe("router", () => {
       { name: "stress", symbol: "0050", horizon: 60, block: 10, paths: 2000 },
       { name: "market", q: "台積", sort: "change_pct", desc: true, kind: "stock" },
       { name: "market", q: undefined, sort: undefined, desc: undefined, kind: undefined },
+      { name: "forecast", market: "us", symbol: "AAPL" },
+      { name: "forecast", market: undefined, symbol: "2330" },
       { name: "snapshot" },
       { name: "data" },
     ];
@@ -232,6 +236,10 @@ describe("format, csv and data loader", () => {
     expect(formatSigned(null)).toBe("—");
     expect(formatSignedPercent(0.015)).toBe("+1.5%");
     expect(formatSignedPercent(null)).toBe("—");
+    expect(formatSignedCount(-28213)).toBe("-28,213");
+    expect(formatSignedCount(1234)).toBe("+1,234");
+    expect(formatSignedCount(-0.4)).toBe("0");
+    expect(formatSignedCount(null)).toBe("—");
   });
 
   it("neutralises spreadsheet formulas", () => {

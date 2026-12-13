@@ -55,6 +55,8 @@ export interface MarketEvent {
 
 export interface Study {
   n: number;
+  event_days?: number;
+  event_bootstrap_day3?: [number | null, number | null];
   offsets: number[];
   car: (number | null)[];
   low: (number | null)[];
@@ -106,7 +108,8 @@ export interface BacktestResult {
   oos_sharpe_stitched: number;
   buy_hold_sharpe_oos: number;
   equity: { start: string; step: number; dates?: string[]; walk_forward: number[]; buy_hold: number[] };
-  pbo: number;
+  pbo: number | null;
+  pbo_tied_share?: number;
   logits: number[];
   dsr: { sharpe: number; benchmark_sharpe: number; dsr: number; trials: number };
   max_drawdown_best: number;
@@ -150,6 +153,7 @@ export interface Provenance {
   range: { start: string; end: string };
   trading_days: number;
   symbols: string[];
+  excluded_suspensions?: { symbol: string; start: string; end: string; source: string }[];
   source_quality: { source_row_count: number; usable_price_rows: number; excluded_no_trade_rows: number } | null;
   input_sha256: string;
   /** Known corporate actions applied to the price series (absent in older data). */
@@ -201,7 +205,43 @@ export interface Manifest {
   files: Record<string, string>;
 }
 
+interface RiskBacktestStrategy {
+  periods: number;
+  net_return: number;
+  max_drawdown: number;
+  annualized_volatility: number;
+}
+
+export interface VolatilityBacktest {
+  from: string;
+  to: string;
+  days: number;
+  observations: number;
+  model_qlike: number;
+  baseline_qlike: number;
+  delta: number;
+  ci95: [number, number];
+  quarters_won: number;
+  quarters: number;
+  model_vol_mae: number;
+  baseline_vol_mae: number;
+  strategy: Partial<Record<"model" | "ewma" | "full_exposure", RiskBacktestStrategy>>;
+}
+
+interface VolatilityForecast {
+  status: "har_ridge" | "ewma" | "unavailable";
+  as_of: string | null;
+  backtest: VolatilityBacktest | null;
+  rows: { symbol: string; name: string; volatility: number; baseline_volatility: number }[];
+}
+
+export interface ForecastData {
+  volatility?: Record<"tw" | "us", VolatilityForecast>;
+  is_simulated: boolean;
+}
+
 export interface DataFiles {
+  "forecast.json": ForecastData;
   "overview.json": Overview;
   "regimes.json": Regimes;
   "events.json": Events;

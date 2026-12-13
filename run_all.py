@@ -9,7 +9,7 @@ import argparse
 from pathlib import Path
 
 from src.export_web import DEFAULT_OUT, export
-from src.fetch_finmind import fetch_finmind
+from src.fetch_finmind import fetch_finmind, fetch_us_prices
 from src.fetch_market_data import fetch_market_data
 from src.fetch_twse import fetch_twse
 from src.fetch_yfinance import fetch_yfinance
@@ -25,6 +25,7 @@ def run(mode: str = "sample", out_dir: Path | None = None, *, require_api: bool 
     ensure_project_dirs(config)
     market_path = None
     twse_path = None
+    us_prices = None
     if mode == "api":
         api = config.get("api", {})
         provider = api.get("provider", "url")
@@ -32,6 +33,7 @@ def run(mode: str = "sample", out_dir: Path | None = None, *, require_api: bool 
             market_path = fetch_finmind(config)
             if market_path is not None:
                 twse_path = fetch_twse(config)
+                us_prices = fetch_us_prices(config)
         elif provider == "yfinance":
             market_path = fetch_yfinance(config, list(api.get("symbols", [])))
         else:
@@ -45,7 +47,7 @@ def run(mode: str = "sample", out_dir: Path | None = None, *, require_api: bool 
     effective = "api" if market_path is not None else "sample"
     cleaned = preprocess_data(config, mode=effective, market_path=market_path)
     target = out_dir or project_path(DEFAULT_OUT)
-    hashes = export(target, cleaned_path=cleaned, twse_path=twse_path)
+    hashes = export(target, cleaned_path=cleaned, twse_path=twse_path, us_prices=us_prices)
     print(f"Pipeline finished ({effective} data). Web data written to {target}")
     return hashes
 

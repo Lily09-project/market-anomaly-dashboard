@@ -23,3 +23,12 @@ export function formatSignedPercent(value: number | null | undefined, digits = 1
   if (value === null || value === undefined || Number.isNaN(value)) return "—";
   return `${formatSigned(value * 100, digits)}%`;
 }
+
+/** A signed whole count with thousands separators, e.g. "+1,234" / "-28,213" / "0". */
+export function formatSignedCount(value: number | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return "—";
+  const rounded = Math.round(value);
+  if (rounded === 0) return "0";
+  const grouped = Math.abs(rounded).toLocaleString("en-US");
+  return rounded > 0 ? `+${grouped}` : `-${grouped}`;
+}

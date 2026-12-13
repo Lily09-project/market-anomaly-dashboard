@@ -1,0 +1,98 @@
+{
+  "tw": {
+    "status": "har_ridge",
+    "as_of": "2026-12-11",
+    "symbols": 250,
+    "backtest": {
+      "from": "2026-01-02",
+      "to": "2026-12-04",
+      "days": 223,
+      "observations": 55940,
+      "model_qlike": -6.137198,
+      "baseline_qlike": -6.060516,
+      "delta": -0.076638,
+      "ci95": [
+        -0.148031,
+        -0.021128
+      ],
+      "quarters_won": 4,
+      "quarters": 4,
+      "model_vol_mae": 0.01095612,
+      "baseline_vol_mae": 0.0106126,
+      "strategy": {
+        "model": {
+          "periods": 45,
+          "unfilled_entries": 1,
+          "marked_exits": 1,
+          "net_return": 0.016471,
+          "max_drawdown": -0.111056,
+          "annualized_volatility": 0.127286
+        },
+        "ewma": {
+          "periods": 45,
+          "unfilled_entries": 1,
+          "marked_exits": 1,
+          "net_return": 0.011278,
+          "max_drawdown": -0.119595,
+          "annualized_volatility": 0.133541
+        },
+        "full_exposure": {
+          "periods": 45,
+          "unfilled_entries": 1,
+          "marked_exits": 1,
+          "net_return": 0.099977,
+          "max_drawdown": -0.220997,
+          "annualized_volatility": 0.317585
+        }
+      }
+    }
+  },
+  "us": {
+    "status": "ewma",
+    "as_of": "2026-12-10",
+    "symbols": 8,
+    "backtest": {
+      "from": "2026-01-02",
+      "to": "2026-12-03",
+      "days": 232,
+      "observations": 1856,
+      "model_qlike": -6.644871,
+      "baseline_qlike": -6.597089,
+      "delta": -0.047782,
+      "ci95": [
+        -0.116759,
+        0.007586
+      ],
+      "quarters_won": 4,
+      "quarters": 4,
+      "model_vol_mae": 0.00801842,
+      "baseline_vol_mae": 0.00792885,
+      "strategy": {
+        "model": {
+          "periods": 47,
+          "unfilled_entries": 0,
+          "marked_exits": 0,
+          "net_return": -0.071096,
+          "max_drawdown": -0.109053,
+          "annualized_volatility": 0.123329
+        },
+        "ewma": {
+          "periods": 47,
+          "unfilled_entries": 0,
+          "marked_exits": 0,
+          "net_return": -0.07135,
+          "max_drawdown": -0.116576,
+          "annualized_volatility": 0.128088
+        },
+        "full_exposure": {
+          "periods": 47,
+          "unfilled_entries": 0,
+          "marked_exits": 0,
+          "net_return": -0.110177,
+          "max_drawdown": -0.167487,
+          "annualized_volatility": 0.173329
+        }
+      }
+    }
+  }
+}

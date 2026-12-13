@@ -6,7 +6,7 @@ manifest hashes can be checked in the browser.
 """
 from __future__ import annotations
 
-from src.corporate_actions import PRICE_BASIS
+from src.corporate_actions import KNOWN_SUSPENSIONS, PRICE_BASIS
 
 import argparse
 import hashlib
@@ -21,7 +21,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from src.analytics import backtest, events, hmm, risk, stats
+from src.analytics import backtest, events, hmm, risk, stats, volatility_forecast
 from src.fetch_twse import MARKET_COLUMNS
 from src.generate_sample_data import CONTROL_SYMBOL, JUMPS_PER_STOCK, REBOUND_DAYS, REBOUND_PER_DAY, REGIMES
 from src.utils import load_config, project_path
@@ -180,15 +180,14 @@ def causal_event_scores(returns: np.ndarray, warmup: int = EVENT_WARMUP) -> tupl
     return z, states
 
 
-def analyse_events(dates: list[str], returns: np.ndarray, model: hmm.HMMResult, path_states: list[list[int]], truth_dates: set[str] | None) -> tuple[dict[str, Any], list[np.ndarray], list[np.ndarray]]:
-    # Retrospective display parameters and smoothed paths are not scoring inputs.
+def analyse_events(dates: list[str], returns: np.ndarray, truth_dates: set[str] | None) -> tuple[dict[str, Any], list[tuple[str, np.ndarray]], list[tuple[str, np.ndarray]]]:
     z, state_at = causal_event_scores(returns)
     found, negatives, positives = [], [], []
     for i in np.flatnonzero(np.abs(np.nan_to_num(z)) > EVENT_Z):
         date = dates[i + 1]
         abnormal = events.abnormal_returns(returns, int(i))
         if abnormal is not None:
-            (negatives if returns[i] < 0 else positives).append(abnormal)
+            (negatives if returns[i] < 0 else positives).append((date, abnormal))
         found.append(
             {
                 "date": date,
@@ -202,10 +201,16 @@ def analyse_events(dates: list[str], returns: np.ndarray, model: hmm.HMMResult, 
     return {"events": found}, negatives, positives
 
 
-def _study_payload(abnormal: list[np.ndarray]) -> dict[str, Any]:
-    s = events.study(abnormal)
+def _study_payload(observations: list[tuple[str, np.ndarray]]) -> dict[str, Any]:
+    dates = [date for date, _ in observations]
+    abnormal = [path for _, path in observations]
+    s = events.study(abnormal, dates=dates)
+    legacy = events.study(abnormal)
+    third = legacy.post_offsets.index(3)
     return {
         "n": s.n_events,
+        "event_days": s.n_event_days,
+        "event_bootstrap_day3": _nums([legacy.post_low[third], legacy.post_high[third]], 5),
         "offsets": s.offsets,
         "car": _nums(s.mean_car, 5),
         "low": _nums(s.low, 5),
@@ -237,7 +242,7 @@ def analyse_backtest(dates: list[str], prices: np.ndarray) -> dict[str, Any]:
     best_full = int(np.argmax(full))
     fast, slow = grid[best_full]
     backtest.assert_causal(lambda p: backtest.crossover_positions(p, fast, slow), prices)
-    positions = np.column_stack([backtest.crossover_positions(prices, f, s)[:-1] for f, s in grid])
+    positions = backtest.positions_matrix(prices, grid)
     folds, oos = backtest.walk_forward(matrix, positions=positions)
     pbo, logits = backtest.cscv_pbo(matrix)
     dsr = backtest.deflated_sharpe(matrix[:, best_full], full)
@@ -280,6 +285,7 @@ def analyse_backtest(dates: list[str], prices: np.ndarray) -> dict[str, Any]:
             "buy_hold": _equity(asset[first_oos : first_oos + len(oos)], indices),
         },
         "pbo": _num(pbo, 3),
+        "pbo_tied_share": _num(1 - len(logits) / math.comb(backtest.CSCV_BLOCKS, backtest.CSCV_BLOCKS // 2), 3),
         "logits": _nums(logits, 3),
         "dsr": {k: _num(v, 4) for k, v in dsr.items()},
         "max_drawdown_best": _num(stats.max_drawdown(matrix[:, best_full]), 4),
@@ -455,6 +461,18 @@ def market_wide_payload(trade_date: str | None, simulated: bool, twse_path: Path
     return {"status": "ok", "trade_date": snapshot["trade_date"], "columns": columns, "rows": snapshot["all"], "sources": TWSE_SOURCES}
 
 
+def documented_suspensions(prices: pd.DataFrame) -> list[dict[str, str]]:
+    """Identify documented suspensions that are active at the latest price date."""
+    if prices.empty:
+        return []
+    latest = prices.index[-1]
+    return [
+        {"symbol": symbol, "start": start, "end": end, "source": source}
+        for symbol, start, end, source in KNOWN_SUSPENSIONS
+        if start <= latest <= end and symbol in prices and pd.isna(prices.iloc[-1][symbol])
+    ]
+
+
 def common_trading_days(prices: pd.DataFrame) -> pd.DataFrame:
     """Keep the dates every symbol traded on, and say what that cost.
 
@@ -477,8 +495,8 @@ def common_trading_days(prices: pd.DataFrame) -> pd.DataFrame:
 def _analyse_symbol(job):
     symbol, dates, prices, truth, jump_dates = job
     returns = np.diff(np.log(prices))
-    regime, model, _ = analyse_regimes(returns, truth)
-    event_info, negatives, positives = analyse_events(dates, returns, model, regime["segments"], jump_dates)
+    regime, _, _ = analyse_regimes(returns, truth)
+    event_info, negatives, positives = analyse_events(dates, returns, jump_dates)
     return regime, event_info, negatives, positives, analyse_backtest(dates, prices)
 
 
@@ -494,17 +512,29 @@ def _analyse_symbols(jobs):
             yield result
 
 
-def export(out_dir: Path, cleaned_path: Path | None = None, twse_path: Path | None = None) -> dict[str, str]:
+def export(
+    out_dir: Path,
+    cleaned_path: Path | None = None,
+    twse_path: Path | None = None,
+    *,
+    us_prices: pd.DataFrame | None = None,
+) -> dict[str, str]:
     config = load_config()
     input_bytes = Path(cleaned_path or project_path(config["data"]["cleaned_path"])).read_bytes()
     cleaned = pd.read_csv(io.BytesIO(input_bytes), dtype={"symbol": "string"})
     cleaned = cleaned.sort_values(["symbol", "date"], kind="stable")
-    wide = common_trading_days(cleaned.pivot(index="date", columns="symbol", values="close").sort_index())
+    simulated = bool((cleaned.get("data_source", pd.Series(["sample"])) == "sample").all())
+    provider = str(config.get("api", {}).get("provider", "unknown"))
+    prices = cleaned.pivot(index="date", columns="symbol", values="close").sort_index()
+    excluded = documented_suspensions(prices) if not simulated and provider == "finmind" else []
+    if excluded:
+        codes = [entry["symbol"] for entry in excluded]
+        print(f"Documented suspensions excluded from the common calendar: {', '.join(codes)}.", flush=True)
+        prices = prices.drop(columns=codes)
+    wide = common_trading_days(prices)
     if len(wide) < MIN_HISTORY_DAYS:
         raise InsufficientHistoryError(f"Need at least {MIN_HISTORY_DAYS} common trading days; got {len(wide)}.")
     dates = list(wide.index)
-    simulated = bool((cleaned.get("data_source", pd.Series(["sample"])) == "sample").all())
-    provider = str(config.get("api", {}).get("provider", "unknown"))
     names = NAMES | config.get("api", {}).get("sampled_names", {})
     source_quality = _finmind_source_quality(config, provider, simulated)
     sample_dir = project_path(config["data"]["sample_market_path"]).parent
@@ -521,9 +551,9 @@ def export(out_dir: Path, cleaned_path: Path | None = None, twse_path: Path | No
     events_payload: dict[str, Any] = {"threshold": EVENT_Z, "window": list(events.WINDOW), "symbols": {}}
     backtest_payload: dict[str, Any] = {"symbols": {}}
     stress_payload: dict[str, Any] = {"defaults": STRESS_DEFAULTS, "parity": []}
-    pooled_negative: list[np.ndarray] = []
-    pooled_positive: list[np.ndarray] = []
-    control_events: list[np.ndarray] = []
+    pooled_negative: list[tuple[str, np.ndarray]] = []
+    pooled_positive: list[tuple[str, np.ndarray]] = []
+    control_events = 0
     matched = injected_total = detected_total = 0
 
     jobs = [
@@ -542,7 +572,7 @@ def export(out_dir: Path, cleaned_path: Path | None = None, twse_path: Path | No
         returns = np.diff(np.log(prices))
         is_control = symbol == CONTROL_SYMBOL
         if is_control:
-            control_events += negatives + positives
+            control_events += len(negatives) + len(positives)
         else:
             pooled_negative += negatives
             pooled_positive += positives
@@ -579,7 +609,7 @@ def export(out_dir: Path, cleaned_path: Path | None = None, twse_path: Path | No
             stress_payload["parity"] += stress_parity(symbol, returns)
 
     events_payload["study"] = {"negative": _study_payload(pooled_negative), "positive": _study_payload(pooled_positive)}
-    events_payload["control_events"] = len(control_events)
+    events_payload["control_events"] = control_events
     events_payload["validation"] = (
         {
             "injected": injected_total,
@@ -601,6 +631,7 @@ def export(out_dir: Path, cleaned_path: Path | None = None, twse_path: Path | No
         market_sources = [
             {"label": "FinMind API 文件（免 token 公開存取）", "url": "https://finmind.github.io/quickstart/"},
             {"label": "0050 官方 1 拆 4 分割公告（2025-06-18）", "url": "https://api.yuantafunds.com/ECImage/ECBackstage/file/2025-06-17/ca6610a73d444bc09bc2035df79bfd25.pdf"},
+            {"label": "聯昌 2431 減資換股公告（2026-12-14）", "url": "https://www.nstock.tw/news/article_m?id=577341"},
             {"label": "FinMind TaiwanStockPrice 資料集欄位與涵蓋範圍", "url": "https://finmind.github.io/tutor/TaiwanMarket/Technical/"},
             {"label": "證交所個股日成交資訊資料集（政府資料開放平臺）", "url": "https://data.gov.tw/dataset/11549"},
             {"label": "政府資料開放授權條款－第 1 版", "url": "https://data.gov.tw/license"},
@@ -616,8 +647,14 @@ def export(out_dir: Path, cleaned_path: Path | None = None, twse_path: Path | No
         "range": {"start": dates[0], "end": dates[-1]},
         "trading_days": len(dates),
         "symbols": list(wide.columns),
+        "excluded_suspensions": excluded,
         "source_quality": source_quality,
-        "price_basis": PRICE_BASIS if not simulated and provider == "finmind" else None,
+        "price_basis": {
+            **PRICE_BASIS,
+            "splits": [action for action in PRICE_BASIS["splits"] if (
+                (cleaned["symbol"] == action["symbol"]) & (cleaned["date"] >= action["effective_date"])
+            ).any()],
+        } if not simulated and provider == "finmind" else None,
         "input_sha256": hashlib.sha256(input_bytes).hexdigest(),
         "truth": {"regimes": truth_states is not None, "injected_events": truth_jumps is not None},
         "disclaimer": config["project"]["disclaimer"],
@@ -631,6 +668,8 @@ def export(out_dir: Path, cleaned_path: Path | None = None, twse_path: Path | No
     if twse["status"] == "ok":
         provenance["sources"] = _unique_sources(market_sources + twse["sources"] + provenance["sources"][len(market_sources):])
 
+    taiwan_prices = cleaned.loc[cleaned["symbol"].ne(CONTROL_SYMBOL)]
+    us_names = config.get("forecast", {}).get("us_symbols", {})
     files = {
         "overview.json": overview,
         "regimes.json": regimes_payload,
@@ -640,6 +679,14 @@ def export(out_dir: Path, cleaned_path: Path | None = None, twse_path: Path | No
         "provenance.json": provenance,
         "twse.json": twse,
         "twse_market.json": market_wide_payload(twse["trade_date"], simulated, twse_path),
+        "forecast.json": {
+            "is_simulated": simulated,
+            "us_requested": len(us_names),
+            "volatility": {
+                "tw": volatility_forecast.market_forecast(taiwan_prices, names),
+                "us": volatility_forecast.market_forecast(us_prices, us_names),
+            },
+        },
     }
     out_dir.mkdir(parents=True, exist_ok=True)
     hashes = {name: _write_json(out_dir / name, payload) for name, payload in files.items()}
