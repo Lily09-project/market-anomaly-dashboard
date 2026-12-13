@@ -174,7 +174,7 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
               </label>
             ))}
           </fieldset>
-          <div className="market-results">
+          <div role="group" aria-label="報價結果" className="market-results">
             <p role="status" data-testid="market-count">
               <strong>{rows.length.toLocaleString("zh-TW")}</strong> 檔
               {rows.length > shown.length && <span className="muted"> · 顯示前 {shown.length} 檔</span>}
@@ -207,7 +207,7 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
                 const sign = r[4] === null ? undefined : Math.sign(Number((r[4] * 100).toFixed(2)));
                 return (
                   <tr key={r[0]}>
-                    <th scope="row" className="mono">
+                    <th scope="row" className="mono" data-sorted={sort === "code"}>
                       {r[0]}
                     </th>
                     <td className="market-name">
@@ -221,15 +221,15 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
                       {isEtf(r[0]) && <span className="tag market-etf">ETF</span>}
                       {trends.has(r[0]) && <Sparkline values={trends.get(r[0])!} label={`近 ${TREND_DAYS} 個交易日`} />}
                     </td>
-                    <td className="num">{formatNumber(r[2], 2)}</td>
-                    <td className="num market-change" data-sign={sign}>
+                    <td className="num market-close">{formatNumber(r[2], 2)}</td>
+                    <td className="num market-change" data-sign={sign} data-sorted={sort === "change_pct"}>
                       {formatSignedPercent(r[4], 2)}
                     </td>
-                    <td className="num">{hundredMillion(r[5])}</td>
-                    <td className="num">{formatNumber(r[6], 2)}</td>
-                    <td className="num">{r[7] === null ? "—" : `${formatNumber(r[7], 2)}%`}</td>
-                    <td className="num">{formatNumber(r[8], 2)}</td>
-                    <td className="num">{formatSignedCount(r[10])}</td>
+                    <td className="num" data-sorted={sort === "value_twd"}>{hundredMillion(r[5])}</td>
+                    <td className="num" data-sorted={sort === "pe"}>{formatNumber(r[6], 2)}</td>
+                    <td className="num" data-sorted={sort === "dividend_yield_pct"}>{r[7] === null ? "—" : `${formatNumber(r[7], 2)}%`}</td>
+                    <td className="num" data-sorted={sort === "pb"}>{formatNumber(r[8], 2)}</td>
+                    <td className="num" data-sorted={sort === "margin_change"}>{formatSignedCount(r[10])}</td>
                   </tr>
                 );
               })}
