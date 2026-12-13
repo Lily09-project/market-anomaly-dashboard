@@ -106,5 +106,5 @@ def test_constant_close_export_is_unrankable():
     prices = np.full(631, 100.)
     dates = pd.bdate_range("2020-01-01", periods=len(prices)).strftime("%Y-%m-%d").tolist()
     result = export_web.analyse_backtest(dates, prices)
-    assert result["pbo"] is None and result["median_splits"] == 252
+    assert result["pbo"] is None and result["pbo_tied_share"] == 1.0
     assert set(result["equity"]["walk_forward"]) == {1.0}

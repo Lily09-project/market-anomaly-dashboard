@@ -160,6 +160,8 @@ describe("research snapshots", () => {
     // Key order does not matter, only content.
     const reordered = JSON.stringify(Object.fromEntries(Object.entries(snapshot).reverse()));
     expect((await validateSnapshot(reordered)).ok).toBe(true);
+    const noPbo = await createSnapshot(body({ results: { ...snapshot.results, pbo: null } }));
+    expect(await validateSnapshot(JSON.stringify(noPbo))).toEqual({ ok: true, snapshot: noPbo });
     expect((await createSnapshot(body({ label: "x".repeat(500) }))).label).toHaveLength(120);
   });
 

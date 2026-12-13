@@ -12,6 +12,7 @@ SPLIT_DATE = pd.Timestamp("2025-06-18")
 REDUCTION_DATE = pd.Timestamp("2026-12-14")
 REDUCTION_SOURCE = "https://www.nstock.tw/news/article_m?id=577341"
 REDUCTION_RATIO = 0.7276355244
+KNOWN_SUSPENSIONS = (("2431", "2026-12-03", "2026-12-11", REDUCTION_SOURCE),)
 PRICE_BASIS = {
     "kind": "known_split_adjusted",
     "cash_dividends_reinvested": False,

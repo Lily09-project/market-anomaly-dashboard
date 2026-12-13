@@ -1,12 +1,40 @@
+import { createHash } from "node:crypto";
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, expectAccessible, fetchJson, openNavigation, openRoute, test } from "./fixtures";
+import type { Backtest, Manifest, Overview as MarketOverview } from "../src/lib/types";
 
 interface Overview {
   dates: string[];
   symbols: { symbol: string; close: number[] }[];
 }
+
+test("unrankable backtests are shown as insufficient evidence on the home and backtest pages", async ({ page }) => {
+  const manifest = await fetchJson<Manifest>(page, "manifest.json");
+  const overview = await fetchJson<MarketOverview>(page, "overview.json");
+  const backtest = await fetchJson<Backtest>(page, "backtest.json");
+  const analysed = overview.symbols.find((item) => !item.is_control && backtest.symbols[item.symbol])!;
+  for (const result of Object.values(overview.backtest_summary ?? {})) result.pbo = null;
+  for (const result of Object.values(backtest.symbols)) {
+    result.pbo = null;
+    result.pbo_tied_share = 1;
+    result.logits = [];
+  }
+  for (const [name, data] of [["overview.json", overview], ["backtest.json", backtest]] as const) {
+    const body = JSON.stringify(data);
+    manifest.files[name] = createHash("sha256").update(body).digest("hex");
+    await page.route(`**/data/${name}`, (route) => route.fulfill({ contentType: "application/json", body }));
+  }
+  await page.route("**/data/manifest.json", (route) => route.fulfill({ json: manifest }));
+
+  await openRoute(page, `/?symbol=${analysed.symbol}`);
+  await expect(page.getByTestId("headline-finding").getByRole("heading")).toHaveText("資料不足以判斷");
+  await openRoute(page, `/backtest?symbol=${analysed.symbol}`);
+  await expect(page.getByRole("region", { name: "過度擬合檢定" })).toContainText("資料不足以判斷");
+  await expect(page.getByText("無法區分策略的切分占 100.0%", { exact: false })).toBeVisible();
+  await expect(page.getByText("高度過擬合", { exact: true })).toHaveCount(0);
+});
 
 test.describe("F1 標的總覽", () => {
   test("switching symbol and period updates the summary and the URL", async ({ page }) => {

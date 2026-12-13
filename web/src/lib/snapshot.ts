@@ -83,7 +83,7 @@ function structureError(value: Record<string, unknown>): string | null {
     ["results", !!results && ["regime_probability", "dsr", "walk_forward_sharpe"].every((k) => isNum(results[k]))],
     [
       "results（可為空的欄位）",
-      !!results && ["pbo", "regime_accuracy", "event_post_car_3d", "var95", "cvar95", "var99", "cvar99"].every((k) => isNumOrNull(results[k])),
+      !!results && ["regime_accuracy", "pbo", "event_post_car_3d", "var95", "cvar95", "var99", "cvar99"].every((k) => isNumOrNull(results[k])),
     ],
     ["fingerprint", isStr(value.fingerprint) && /^[0-9a-f]{64}$/.test(value.fingerprint as string)],
   ];

@@ -109,7 +109,7 @@ export interface BacktestResult {
   buy_hold_sharpe_oos: number;
   equity: { start: string; step: number; dates?: string[]; walk_forward: number[]; buy_hold: number[] };
   pbo: number | null;
-  median_splits?: number;
+  pbo_tied_share?: number;
   logits: number[];
   dsr: { sharpe: number; benchmark_sharpe: number; dsr: number; trials: number };
   max_drawdown_best: number;
@@ -153,6 +153,7 @@ export interface Provenance {
   range: { start: string; end: string };
   trading_days: number;
   symbols: string[];
+  excluded_suspensions?: { symbol: string; start: string; end: string; source: string }[];
   source_quality: { source_row_count: number; usable_price_rows: number; excluded_no_trade_rows: number } | null;
   input_sha256: string;
   /** Known corporate actions applied to the price series (absent in older data). */

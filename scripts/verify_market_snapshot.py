@@ -39,6 +39,14 @@ def verify(payload: dict, previous: dict, now: datetime) -> None:
         print(f"{market}: {latest}, {len(data['rows'])} forecasts, {data['status']}")
 
 
+def verify_taiwan_alignment(payload: dict, quotes: dict, provenance: dict) -> None:
+    cutoff = payload["volatility"]["tw"]["as_of"]
+    if quotes["status"] == "ok" and quotes["trade_date"] > cutoff:
+        raise ValueError("Taiwan forecasts lag the dated exchange closing snapshot.")
+    if provenance["range"]["end"] != cutoff:
+        raise ValueError("Taiwan common-calendar analysis and forecasts must share the latest close.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=Path("web/dist/data/forecast.json"))
@@ -55,8 +63,8 @@ def main():
     payload = json.loads(args.data.read_text(encoding="utf-8"))
     verify(payload, previous, datetime.now().astimezone())
     quotes = json.loads(args.data.with_name("twse_market.json").read_text(encoding="utf-8"))
-    if quotes["status"] == "ok" and quotes["trade_date"] > payload["volatility"]["tw"]["as_of"]:
-        raise ValueError("Taiwan forecasts lag the dated exchange closing snapshot.")
+    provenance = json.loads(args.data.with_name("provenance.json").read_text(encoding="utf-8"))
+    verify_taiwan_alignment(payload, quotes, provenance)
 
 
 if __name__ == "__main__":
