@@ -6,6 +6,7 @@ export function walkForwardCostScenarios(
   dates: readonly string[], prices: readonly number[], folds: readonly Fold[], costs: readonly TradeCost[],
 ) {
   if (dates.length !== prices.length || !folds.length || prices.some(p => !Number.isFinite(p) || p <= 0)) return null;
+  if (costs.flatMap(c => typeof c === "number" ? [c] : [c.buy, c.sell]).some(v => !Number.isFinite(v) || v < 0 || v > 1)) return null;
   const byDate = new Map(dates.map((date, i) => [date, i]));
   const sums = [0];
   for (const price of prices) sums.push(sums.at(-1)! + price);
