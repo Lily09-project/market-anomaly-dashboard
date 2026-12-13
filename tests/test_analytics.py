@@ -159,6 +159,18 @@ def test_event_study_finds_a_real_drift() -> None:
     assert s.post_low[2] > 0  # CAR(+1..+3) is significantly positive
 
 
+def test_event_study_draws_whole_days_and_keeps_event_weights() -> None:
+    paths = [np.full(16, value) for value in (1.0, 1.0, -1.0)]
+    grouped = events.study(paths, dates=["2026-01-05", "2026-01-05", "2026-01-06"])
+    assert (grouped.n_events, grouped.n_event_days) == (3, 2)
+    assert grouped.post_car[0] == pytest.approx(1 / 3)
+    assert (grouped.post_low[0], grouped.post_high[0]) == (-1.0, 1.0)
+    single = events.study(paths, dates=["2026-01-05"] * 3)
+    assert math.isnan(single.post_low[0]) and math.isnan(single.post_high[0])
+    with pytest.raises(ValueError, match="one date"):
+        events.study(paths, dates=[])
+
+
 # ---------------------------------------------------------------- backtest
 
 def test_moving_average_and_crossover_positions() -> None:
@@ -213,6 +225,55 @@ def _trending(seed: int) -> np.ndarray:
     return 100 * np.exp(np.cumsum(drift + rng.normal(0, 0.012, 1300)))
 
 
+def test_pbo_is_unavailable_when_no_split_distinguishes_strategies() -> None:
+    returns = np.linspace(-0.01, 0.02, 630)
+    assert bt.cscv_pbo(np.column_stack([returns, returns])) == (None, [])
+    assert bt.cscv_pbo(np.zeros((630, 48))) == (None, [])
+    assert bt.cscv_pbo(np.tile([0.1, 0.2], (630, 1))) == (None, [])
+    assert bt.cscv_pbo(np.zeros((3, 2))) == (None, [])
+
+
+def test_walk_forward_rejects_invalid_window_inputs():
+    matrix = np.zeros((10, 2))
+    for name, value in [("train", 0), ("test", -1), ("test", 0), ("train", 1.5), ("test", True)]:
+        with pytest.raises(ValueError, match=name):
+            bt.walk_forward(matrix, **{name: value})
+
+
+def test_future_price_changes_do_not_change_earlier_returns_or_folds():
+    prices = _random_walk(17)
+    cut = 360
+    stressed = prices.copy()
+    stressed[cut:] *= np.linspace(0.7, 1.5, len(prices) - cut)
+    grid = bt.parameter_grid()
+    original = bt.returns_matrix(prices, grid)
+    changed = bt.returns_matrix(stressed, grid)
+    np.testing.assert_equal(original[:cut - 1], changed[:cut - 1])
+    folds, returns = bt.walk_forward(original[:cut - 1], train=240, test=60)
+    other, adjusted = bt.walk_forward(changed[:cut - 1], train=240, test=60)
+    assert folds == other
+    np.testing.assert_equal(returns, adjusted)
+
+
+def test_shared_averages_preserve_returns_for_each_strategy():
+    prices = _random_walk(12)
+    grid = bt.parameter_grid()
+    expected = np.column_stack([
+        bt.strategy_returns(prices, bt.crossover_positions(prices, fast, slow)) for fast, slow in grid
+    ])
+    np.testing.assert_array_equal(bt.returns_matrix(prices, grid), expected)
+
+
+def test_pbo_excludes_splits_with_a_fully_tied_half() -> None:
+    matrix = np.zeros((12, 2))
+    matrix[:3, 1] = [0.01, 0.02, 0.03]
+    assert bt.cscv_pbo(matrix, blocks=4) == (None, [])
+    matrix[3:6, 1] = [-0.01, -0.02, -0.03]
+    pbo, logits = bt.cscv_pbo(matrix, blocks=4)
+    assert len(logits) == 4
+    assert pbo == 1
+
+
 def test_pbo_is_high_on_random_walks_and_low_with_a_real_signal() -> None:
     grid = bt.parameter_grid()
     noise = [bt.cscv_pbo(bt.returns_matrix(_random_walk(s), grid))[0] for s in range(6)]
@@ -230,6 +291,13 @@ def test_cscv_validation_and_logit_shape() -> None:
         bt.cscv_pbo(matrix, blocks=5)
     with pytest.raises(ValueError):
         bt.cscv_pbo(matrix[:, :1])
+
+
+def test_vectorised_sharpe_matches_scalar_with_ties() -> None:
+    series = np.random.default_rng(4).normal(0, 0.01, 503)
+    matrix = np.column_stack([series, np.zeros_like(series), series, -series])
+    scores = bt._strategy_sharpes(matrix)
+    np.testing.assert_array_equal(scores, [bt.sharpe(column) for column in matrix.T])
 
 
 def test_deflated_sharpe_penalises_many_trials() -> None:

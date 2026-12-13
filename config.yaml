@@ -20,7 +20,7 @@ api:
   provider: finmind
   # Keep the original ten for reference and compatibility with existing links.
   symbols: ["0050", "2330", "2317", "2454", "2308", "2382", "2881", "2882", "2412", "1301"]
-  # TWSE companies listed by 2021-01-01; shuffled with seed 42 and screened against FinMind through 2026-11-27.
+  # Original seed-42 sample plus 51 established TWSE stocks ranked by 2026-11-27 traded value and screened for data quality.
   sampled_names:
     "1109": "信大"
     "1217": "愛之味"
@@ -212,7 +212,69 @@ api:
     "9911": "櫻花"
     "9921": "巨大"
     "9944": "新麗"
+    "1216": "統一"
+    "1303": "南亞"
+    "1519": "華城"
+    "1560": "中砂"
+    "2059": "川湖"
+    "2301": "光寶科"
+    "2303": "聯電"
+    "2313": "華通"
+    "2316": "楠梓電"
+    "2337": "旺宏"
+    "2345": "智邦"
+    "2355": "敬鵬"
+    "2356": "英業達"
+    "2357": "華碩"
+    "2360": "致茂"
+    "2368": "金像電"
+    "2376": "技嘉"
+    "2409": "友達"
+    "2413": "環科"
+    "2449": "京元電子"
+    "2455": "全新"
+    "2466": "冠西電"
+    "2492": "華新科"
+    "2880": "華南金"
+    "2883": "凱基金"
+    "2884": "玉山金"
+    "2886": "兆豐金"
+    "2887": "台新新光金"
+    "2890": "永豐金"
+    "2891": "中信金"
+    "3008": "大立光"
+    "3036": "文曄"
+    "3037": "欣興"
+    "3044": "健鼎"
+    "3045": "台灣大"
+    "3167": "大量"
+    "3231": "緯創"
+    "3443": "創意"
+    "3450": "聯鈞"
+    "3481": "群創"
+    "3533": "嘉澤"
+    "3653": "健策"
+    "3661": "世芯-KY"
+    "3665": "貿聯-KY"
+    "3702": "大聯大"
+    "3711": "日月光投控"
+    "4958": "臻鼎-KY"
+    "5871": "中租-KY"
+    "6672": "騰輝電子-KY"
+    "8046": "南電"
+    "8150": "南茂"
   start_date: "2021-01-01"
   minimum_history_days: 631
   timeout_seconds: 20
   market_url: ""
+
+forecast:
+  us_symbols:
+    AAPL: Apple
+    AMZN: Amazon
+    GOOGL: Alphabet
+    JPM: JPMorgan Chase
+    META: Meta Platforms
+    MSFT: Microsoft
+    NVDA: NVIDIA
+    XOM: Exxon Mobil

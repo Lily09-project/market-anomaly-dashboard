@@ -1,0 +1,38 @@
+{
+  "tw_fallback_url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX",
+  "tw_historical_source": "FinMind TaiwanStockPrice, existing split adjustment",
+  "us_source": "FinMind USStockPrice adjusted close",
+  "source_cutoffs": {
+    "TW": "2026-12-11",
+    "US": "2026-12-10"
+  },
+  "input_sha256": {
+    "TW": "15075b87f62771d862217191ed7805c191361711890942ad9216806e9e8a6f17",
+    "US": "0dc2cf7f5ff92df0646cf4090b892c0e0d73dad74a52151920d57eb87ffc52a1"
+  },
+  "output_sha256": {
+    "TW": "56a3bd670cb01ab492b32d460c4174a81e5703ab10bc1adceb6a009ad1e4a3f9",
+    "US": "0dc2cf7f5ff92df0646cf4090b892c0e0d73dad74a52151920d57eb87ffc52a1"
+  },
+  "output_rows": {
+    "TW": 361885,
+    "US": 11936
+  },
+  "coverage_by_twse_date": {
+    "2026-11-27": 251,
+    "2026-11-30": 251,
+    "2026-12-01": 251,
+    "2026-12-02": 251,
+    "2026-12-03": 250,
+    "2026-12-04": 250,
+    "2026-12-07": 250,
+    "2026-12-08": 250,
+    "2026-12-09": 250,
+    "2026-12-10": 250,
+    "2026-12-11": 250
+  },
+  "overlap_verified_symbols": 251,
+  "tw_suspended_on_cutoff": [
+    "2431"
+  ]
+}

@@ -1,4 +1,4 @@
-/* Site chrome: a slim terminal bar on desktop, a two-row tab grid on phones.
+/* Site chrome: a slim terminal bar on desktop and a compact tab row on phones.
    Flat top nav: solid canvas and one hairline, no blur or glass. */
 .site-header {
   position: sticky;
@@ -85,7 +85,7 @@
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 0 var(--space-3);
+  padding: 0 6px;
   border-radius: var(--radius-s);
   color: var(--muted);
   font-size: var(--label);
@@ -210,7 +210,11 @@
   }
 }
 
-/* Phones: the header scrolls away; all eight destinations stay visible as a tab grid. */
+.site-nav .nav-more {
+  display: none;
+}
+
+/* Phones: keep common destinations on one row and disclose the rest on demand. */
 @media (max-width: 640px) {
   .site-header {
     position: static;
@@ -230,10 +234,51 @@
     overflow: visible;
   }
 
-  .site-nav ul {
+  .site-nav > ul {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.4em), 1fr));
-    gap: 4px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .site-nav .nav-desktop-only {
+    display: none;
+  }
+
+  .site-nav .nav-more {
+    display: block;
+  }
+
+  .nav-more summary {
+    display: grid;
+    place-content: center;
+    min-height: 44px;
+    padding: 4px;
+    border: var(--hairline);
+    border-radius: var(--radius-s);
+    background: var(--bg-sunken);
+    color: var(--ink);
+    cursor: pointer;
+    font-size: var(--label);
+    text-align: center;
+  }
+
+  .nav-more summary::after { content: "▾" / ""; }
+  .nav-more details[open] summary::after { content: "▴" / ""; }
+  .nav-more summary[data-current] { border-color: var(--accent); color: var(--accent); }
+
+  .site-nav .nav-more ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    position: absolute;
+    inset: 100% 0 auto;
+    padding: var(--space-2) var(--space-4);
+    gap: var(--space-2);
+    background: var(--bg);
+    border-bottom: var(--hairline);
+  }
+
+  .site-header {
+    position: relative;
   }
 
   .site-nav a {
@@ -293,15 +338,15 @@
   }
 }
 
-/* Small laptops (1024–1199px): nine tabs, the brand and the data badge share one
+/* Narrow desktops: the tabs, brand and data badge share one
    row. Tighter tabs and gaps keep it to one line with no sideways scrollbar. */
-@media (min-width: 1024px) and (max-width: 1199.98px) {
+@media (min-width: 1024px) and (max-width: 1359.98px) {
   .site-header-inner {
     gap: var(--space-3);
   }
 
   .site-nav a {
-    padding: 0 6px;
+    padding: 0 3px;
   }
 
   .brand-text strong {

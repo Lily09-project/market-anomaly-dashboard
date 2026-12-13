@@ -14,6 +14,7 @@ const importers = {
   backtest: () => import("./routes/Backtest"),
   stress: () => import("./routes/Stress"),
   market: () => import("./routes/Market"),
+  forecast: () => import("./routes/Forecast"),
   compare: () => import("./routes/Compare"),
   snapshot: () => import("./routes/Snapshot"),
   data: () => import("./routes/DataTrust"),
@@ -23,6 +24,7 @@ const EventsPage = lazy(importers.events);
 const BacktestPage = lazy(importers.backtest);
 const StressPage = lazy(importers.stress);
 const MarketPage = lazy(importers.market);
+const ForecastPage = lazy(importers.forecast);
 const ComparePage = lazy(importers.compare);
 const SnapshotPage = lazy(importers.snapshot);
 const DataTrust = lazy(importers.data);
@@ -45,6 +47,7 @@ const ROUTE_DATA: Partial<Record<Route["name"], (keyof DataFiles)[]>> = {
   backtest: ["overview.json", "backtest.json"],
   stress: ["overview.json", "stress.json"],
   market: ["twse_market.json", "overview.json"],
+  forecast: ["forecast.json"],
   compare: ["overview.json"],
   snapshot: ["overview.json", "regimes.json", "backtest.json", "events.json", "stress.json", "provenance.json"],
   data: ["provenance.json", "regimes.json", "events.json"],
@@ -79,6 +82,8 @@ function Routes({ route }: { route: Route }) {
       return <StressPage route={route} />;
     case "market":
       return <MarketPage route={route} />;
+    case "forecast":
+      return <ForecastPage route={route} />;
     case "compare":
       return <ComparePage route={route} />;
     case "snapshot":

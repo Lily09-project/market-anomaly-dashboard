@@ -32,6 +32,7 @@ const JOURNEY: { name: "regimes" | "events" | "backtest" | "stress"; label: stri
 
 interface Finding {
   n: number;
+  pboCount: number;
   overfit: number;
   losing: number;
   stressed: number;
@@ -42,9 +43,14 @@ function computeFinding(overview: Overview, regimes: Regimes, backtest: Record<s
   const symbols = overview.symbols.filter((s) => !s.is_control && backtest[s.symbol] && regimes.symbols[s.symbol]).map((s) => s.symbol);
   const n = symbols.length;
   if (n === 0) return null;
+  const pboValues = symbols.flatMap((s) => {
+    const pbo = backtest[s]!.pbo;
+    return pbo == null ? [] : [pbo];
+  });
   return {
     n,
-    overfit: symbols.filter((s) => backtest[s]!.pbo >= 0.5).length,
+    pboCount: pboValues.length,
+    overfit: pboValues.filter((pbo) => pbo >= 0.5).length,
     losing: symbols.filter((s) => backtest[s]!.oos_sharpe_stitched < backtest[s]!.buy_hold_sharpe_oos).length,
     stressed: symbols.filter((s) => {
       const r = regimes.symbols[s]!;
@@ -65,7 +71,7 @@ function compactBacktest(backtest: Backtest): Record<string, BacktestSummary> {
   ]));
 }
 
-const FIGURES: { key: keyof Omit<Finding, "n">; label: string }[] = [
+const FIGURES: { key: keyof Omit<Finding, "n" | "pboCount">; label: string }[] = [
   { key: "overfit", label: "回測過度擬合機率（PBO）≥ 50%" },
   { key: "losing", label: "均線策略樣本外 Sharpe 不如買進持有" },
   { key: "stressed", label: "目前處於高波動狀態" },
@@ -87,7 +93,10 @@ function Cover({ finding, provenance, analysed, ready }: { finding: Finding | nu
     <header className="cover">
       <div className="cover-rule">
         <span>研究報告 · 臺股市場狀態與回測檢驗</span>
-        <span className="cover-rule-date">{provenance ? `資料截至 ${provenance.range.end}` : "資料載入中"}</span>
+        <span className="cover-rule-date">
+          {provenance ? <>截至 <time dateTime={provenance.range.end}>{provenance.range.end}</time></> : "資料載入中"}
+          {analysed !== null && ` · 分析 ${analysed.toLocaleString("zh-TW")} 檔`}
+        </span>
       </div>
 
       <div className="cover-body">
@@ -95,11 +104,10 @@ function Cover({ finding, provenance, analysed, ready }: { finding: Finding | nu
           <p className="eyebrow">市場狀態實驗室 · 研究用途，非投資建議</p>
           <h1 className="cover-title">
             漂亮的回測，
-            <br />
             <span className="cover-title-em">經得起檢驗嗎？</span>
           </h1>
           <p className="lede">
-            用隱藏馬可夫模型找出平穩、震盪與高波動三種狀態；檢驗異常日之後是否真的有可預測的報酬；再用過度擬合檢定揭穿「漂亮回測」。每個方法都先在已知答案的合成資料上接受檢驗。
+            用臺股日行情辨識市場狀態、追蹤異常日，並檢驗策略在樣本外的表現。
           </p>
         </div>
 
@@ -108,28 +116,40 @@ function Cover({ finding, provenance, analysed, ready }: { finding: Finding | nu
             核心發現 · <span className="cover-count">{finding ? finding.n : pending}</span> 檔合計
           </p>
           <h2 id="headline-title" className="cover-verdict">
-            {finding ? (finding.overfit * 2 > finding.n ? "多數「漂亮回測」經不起檢驗" : "過度擬合未過半數") : "核心發現計算中"}
+            {!finding ? "核心發現計算中"
+              : finding.pboCount === 0 ? "資料不足以判斷"
+                : finding.overfit * 2 > finding.pboCount ? "過半標的有過擬合風險" : "過度擬合未過半數"}
           </h2>
           <dl className="cover-figures">
             {FIGURES.map((f) => (
-              <div key={f.key}>
+              <div key={f.key} className={f.key === "overfit" ? "cover-primary-figure" : undefined}>
                 <dt>{f.label}</dt>
                 <dd>
                   {/* Remounted when the data arrives: proportional figures differ in width from the
                       placeholder, and a fresh node is an insertion, not a layout shift. */}
                   <span className="cover-number" key={finding ? "value" : "pending"}>
 
-                    <strong>{finding ? finding[f.key] : pending}</strong> / {finding ? finding.n : pending} 檔
+                    {f.key === "overfit" && finding?.pboCount === 0 ? "—" : (
+                      <>
+                        <strong>{finding ? finding[f.key] : pending}</strong>
+                        <span className="cover-denominator"> / {(f.key === "overfit" ? finding?.pboCount : finding?.n) ?? pending} 檔</span>
+                      </>
+                    )}
                   </span>
-                  {finding && <Meter filled={finding[f.key]} n={finding.n} />}
+                  {finding && f.key === "overfit" && finding.pboCount > 0 && <Meter filled={finding.overfit} n={finding.pboCount} />}
 
                 </dd>
               </div>
             ))}
           </dl>
-          <a className="cover-link" href={routeToHash({ name: "backtest" })}>
-            看回測如何被檢驗 →
-          </a>
+          <div className="cover-actions">
+            <a className="cover-link" href={routeToHash({ name: "backtest" })}>
+              看回測如何被檢驗 →
+            </a>
+            <a className="cover-link" href={routeToHash({ name: "market" })}>
+              看全市場報價 →
+            </a>
+          </div>
         </aside>
       </div>
 
@@ -153,10 +173,6 @@ function Cover({ finding, provenance, analysed, ready }: { finding: Finding | nu
         <div>
           <dt>交易日</dt>
           <dd>{provenance ? `${provenance.trading_days.toLocaleString("zh-TW")} 日，非即時` : pending}</dd>
-        </div>
-        <div>
-          <dt>分析標的</dt>
-          <dd>{analysed !== null ? `${analysed} 檔` : pending}</dd>
         </div>
         <div className="cover-colophon-link">
           <dt className="visually-hidden">驗證</dt>
@@ -218,7 +234,7 @@ function Dashboard({ overview, regimes, backtest, events, provenance, route }: {
   if (regime.current.days === undefined) for (let i = daysInState.length - 1; i >= 0 && daysInState[i] === regime.current.state; i -= 1) streak += 1;
   const negative = events.study.negative;
   const reboundIndex = negative.post_offsets.indexOf(3);
-  const split = provenance.price_basis?.splits.find((s) => s.symbol === symbol);
+  const split = provenance.price_basis?.splits.find((s) => s.symbol === symbol && s.effective_date <= (overview.dates.at(-1) ?? ""));
 
   return (
     <div className="analysis">
@@ -275,7 +291,7 @@ function Dashboard({ overview, regimes, backtest, events, provenance, route }: {
               )}
             </li>
             <li>
-              <a href={routeToHash({ name: "backtest", symbol })}>誠實回測</a>：均線策略的回測過度擬合機率 <strong>{formatPercent(bt.pbo, 0)}</strong>，walk-forward 樣本外 Sharpe{" "}
+              <a href={routeToHash({ name: "backtest", symbol })}>誠實回測</a>：均線策略的回測過度擬合機率 <strong>{bt.pbo == null ? "資料不足以判斷" : formatPercent(bt.pbo, 0)}</strong>，walk-forward 樣本外 Sharpe{" "}
               <strong>{formatNumber(bt.oos_sharpe_stitched, 2)}</strong>（全期最高 Sharpe {formatNumber(bt.best_full_sharpe, 2)}）。
             </li>
             <li>
@@ -322,9 +338,9 @@ function Dashboard({ overview, regimes, backtest, events, provenance, route }: {
               </table>
             }
           >
-            <LineChart series={[{ key: "close", label: "收盤價", values: close, tone: 1 }]} labels={dates} stripes={stripes} format={(v) => formatNumber(v, 0)} valueFormat={(v) => formatNumber(v, 2)} height={320} />
+            <LineChart series={[{ key: "close", label: "收盤價", values: close, tone: 0 }]} labels={dates} stripes={stripes} format={(v) => formatNumber(v, 0)} valueFormat={(v) => formatNumber(v, 2)} height={320} />
           </ChartFrame>
-          <Legend items={[{ key: "close", label: "收盤價", tone: 1 }, ...regime.labels.map((label, state) => ({ key: label, label, state }))]} />
+          <Legend items={[{ key: "close", label: "收盤價", tone: 0 }, ...regime.labels.map((label, state) => ({ key: label, label, state }))]} />
           <p className="chart-note">
             怎麼看：線是收盤價（元），背景顏色是模型每天判定的狀態，顏色換了就代表狀態切換。
             {split && <> 價格已依官方公告還原 {split.effective_date} 的 1 拆 {split.new_units_per_old} 分割。</>}
@@ -356,7 +372,7 @@ function Dashboard({ overview, regimes, backtest, events, provenance, route }: {
               </table>
             }
           >
-            <LineChart series={[{ key: "vol", label: "波動率", values: vol, tone: 2 }]} labels={dates} stripes={stripes} format={(v) => formatPercent(v, 0)} valueFormat={(v) => formatPercent(v, 1)} height={180} />
+            <LineChart series={[{ key: "vol", label: "波動率", values: vol, tone: 0 }]} labels={dates} stripes={stripes} format={(v) => formatPercent(v, 0)} valueFormat={(v) => formatPercent(v, 1)} height={180} />
           </ChartFrame>
         </section>
       </div>

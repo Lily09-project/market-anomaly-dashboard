@@ -8,7 +8,7 @@ import type { DataFiles, Events, Manifest, Provenance, Regimes } from "../lib/ty
 import { safeExternalUrl } from "../lib/links";
 import "./DataTrust.css";
 
-const FILES: (keyof DataFiles)[] = ["overview.json", "regimes.json", "events.json", "backtest.json", "stress.json", "provenance.json", "twse.json", "twse_market.json"];
+const FILES: (keyof DataFiles)[] = ["overview.json", "regimes.json", "events.json", "backtest.json", "stress.json", "provenance.json", "twse.json", "twse_market.json", "forecast.json"];
 
 type Check = { file: string; status: "pending" | "ok" | "failed"; hash?: string };
 
@@ -74,6 +74,11 @@ function Trust({ provenance, regimes, events }: { provenance: Provenance; regime
                 <span className="muted small">
                   {provenance.range.start} 至 {provenance.range.end}，{provenance.trading_days.toLocaleString("zh-TW")} 個交易日
                 </span>
+                {provenance.excluded_suspensions?.map(item => (
+                  <span className="muted small" key={item.symbol}>
+                    {item.symbol} 因公告停牌暫不納入共同交易日分析（{item.start} 至 {item.end}）。
+                  </span>
+                ))}
               </dd>
             </div>
             <div>
@@ -174,7 +179,7 @@ function Trust({ provenance, regimes, events }: { provenance: Provenance; regime
               <h3>價格還原基準</h3>
               <p>
                 {provenance.price_basis?.splits.length
-                  ? `${provenance.price_basis.splits.map((s) => `${s.symbol} 已依官方公告還原 ${s.effective_date} 的 1 拆 ${s.new_units_per_old}`).join("；")}：分割前 OHLC 除以分割比、成交股數乘以分割比，原始下載檔保持不變。`
+                  ? `${provenance.price_basis.splits.map((s) => `${s.symbol} 已依官方公告還原 ${s.effective_date} 的換股比率 ${s.new_units_per_old}`).join("；")}：分割前 OHLC 除以分割比、成交股數乘以分割比，原始下載檔保持不變。`
                   : "本次資料沒有套用已知的分割還原，原始下載檔保持不變。"}
                 分析使用還原後價格；未再投入現金股息，不是含息總報酬，其他公司行動仍可能影響結果。
               </p>
@@ -185,7 +190,7 @@ function Trust({ provenance, regimes, events }: { provenance: Provenance; regime
             以 numpy 自行實作高斯 HMM：縮放的前向後向演算法（避免數值下溢）、Baum-Welch 估計（每次疊代對數概似不遞減）、多組種子初始化取最佳、Viterbi 解碼，並依波動排序狀態。跳空日先以 60 日穩健 z 分數排除，視為缺值。以 BIC 比較 1–3 個狀態。
           </p>
           <h3>異常事件研究</h3>
-          <p>異常偵測先保留 252 個交易日暖機，之後每 63 日只用此前最多 504 日重估 HMM，對未參與擬合的下一區段計算一步預測 z 分數；暖機期不評分。回顧性的全期間 HMM 圖不參與異常偵測；異常報酬採平均調整模型，信賴區間以重抽事件的 bootstrap 計算。</p>
+          <p>異常偵測先保留 252 個交易日暖機，之後每 63 日只用此前最多 504 日重估 HMM，對未參與擬合的下一區段計算一步預測 z 分數；暖機期不評分。回顧性的全期間 HMM 圖不參與異常偵測。異常報酬採平均調整模型，新版事件研究按交易日分群估計信賴區間。</p>
           <h3>誠實回測</h3>
           <p>
             均線交叉（只做多或空手、每次換倉 0.1% 成本），部位以當日收盤決定、賺取次日報酬，並以截短資料重跑檢查前視偏誤。Walk-forward（2 年訓練、半年測試、不重疊）、CSCV 計算 PBO（Bailey 等人，2017）、Deflated Sharpe Ratio（Bailey 與 López de Prado，2014）。
