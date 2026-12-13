@@ -5,7 +5,14 @@ import { Icon, type IconName } from "./Icon";
 import { KeyboardHelp } from "./KeyboardHelp";
 import "./Shell.css";
 
-const MOBILE_PRIMARY = new Set<Route["name"]>(["home", "market", "events"]);
+const MOBILE_PRIMARY = new Set<Route["name"]>(["home", "events", "market", "compare"]);
+
+/** Sidebar groups on desktop; phones flatten them into the bottom tab bar. */
+const NAV_GROUPS: { id: string; label: string; names: Route["name"][] }[] = [
+  { id: "analysis", label: "分析", names: ["home", "regimes", "events", "backtest", "stress"] },
+  { id: "market", label: "市場", names: ["market", "forecast", "compare"] },
+  { id: "tools", label: "工具", names: ["snapshot", "data"] },
+];
 
 /** Navigation keeps the selected symbol, so switching pages never loses context. */
 function navItems(symbol: string | undefined, forecastRoute: Extract<Route, { name: "forecast" }>): { route: Extract<Route, { name: IconName }>; label: string; match: Route["name"][] }[] {
@@ -82,10 +89,17 @@ export function Shell({ children }: { children: ReactNode }) {
             </span>
           </a>
           <nav aria-label="主要頁面" className="site-nav">
-            <ul>
-              {items.map((item) => (
-                <li key={item.label} className={MOBILE_PRIMARY.has(item.route.name) ? undefined : "nav-desktop-only"}>{navLink(item)}</li>
-              ))}
+            {NAV_GROUPS.map((group) => (
+              <div className="nav-group" key={group.label}>
+                <p className="nav-group-label" id={`nav-group-${group.id}`}>{group.label}</p>
+                <ul aria-labelledby={`nav-group-${group.id}`}>
+                  {items.filter((item) => group.names.includes(item.route.name)).map((item) => (
+                    <li key={item.label} className={MOBILE_PRIMARY.has(item.route.name) ? undefined : "nav-desktop-only"}>{navLink(item)}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            <ul className="nav-more-list">
               <li className="nav-more">
                 <details key={route.name} ref={more}>
                   <summary data-current={secondary.some((item) => item.match.includes(route.name)) || undefined}>更多</summary>

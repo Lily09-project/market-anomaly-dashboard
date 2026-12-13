@@ -940,12 +940,13 @@ figcaption {
   }
 
   .skip-link,
-  .site-nav {
+  .site-header {
     display: none !important;
   }
 
-  .site-header {
-    position: static;
+  #main,
+  .site-footer {
+    margin-left: 0 !important;
   }
 
   .page {
