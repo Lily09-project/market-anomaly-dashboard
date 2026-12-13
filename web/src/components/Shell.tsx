@@ -5,7 +5,7 @@ import { Icon, type IconName } from "./Icon";
 import { KeyboardHelp } from "./KeyboardHelp";
 import "./Shell.css";
 
-const MOBILE_PRIMARY = new Set<Route["name"]>(["home", "events", "compare"]);
+const MOBILE_PRIMARY = new Set<Route["name"]>(["home", "market", "events"]);
 
 /** Navigation keeps the selected symbol, so switching pages never loses context. */
 function navItems(symbol: string | undefined, forecastRoute: Extract<Route, { name: "forecast" }>): { route: Extract<Route, { name: IconName }>; label: string; match: Route["name"][] }[] {
@@ -90,7 +90,13 @@ export function Shell({ children }: { children: ReactNode }) {
                 <details key={route.name} ref={more}>
                   <summary data-current={secondary.some((item) => item.match.includes(route.name)) || undefined}>更多</summary>
                   <ul onClick={(event) => {
-                    if ((event.target as HTMLElement).closest("a") && more.current) more.current.open = false;
+                    const link = (event.target as Element).closest("a");
+                    if (!link || !more.current) return;
+                    more.current.open = false;
+                    if (link.href === window.location.href && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+                      event.preventDefault();
+                      more.current.querySelector("summary")?.focus();
+                    }
                   }}>{secondary.map((item) => <li key={item.label}>{navLink(item)}</li>)}</ul>
                 </details>
               </li>
