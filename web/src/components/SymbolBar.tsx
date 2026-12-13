@@ -46,10 +46,24 @@ export function SymbolBar({ route }: { route: AnalysisRoute }) {
     const box = rail.current;
     const chip = box?.querySelector<HTMLElement>("input:checked")?.parentElement;
     if (!box || !chip) return;
-    // Measure against the rail itself: offsetLeft is relative to the nearest positioned
-    // ancestor, which is the whole (sticky) toolbar on desktop and overshoots the rail.
-    const offset = chip.getBoundingClientRect().left - box.getBoundingClientRect().left + box.scrollLeft;
-    box.scrollLeft = Math.max(offset - (box.clientWidth - chip.offsetWidth) / 2, 0);
+    const centre = () => {
+      // Measure against the rail itself: offsetLeft is relative to the nearest positioned
+      // ancestor, which is the whole (sticky) toolbar on desktop and overshoots the rail.
+      const offset = chip.getBoundingClientRect().left - box.getBoundingClientRect().left + box.scrollLeft;
+      box.scrollLeft = Math.max(offset - (box.clientWidth - chip.offsetWidth) / 2, 0);
+    };
+    centre();
+    // The rail narrows when the quote or fonts settle (and beside the sidebar at 1024px),
+    // so centre again whenever its width changes.
+    if (typeof ResizeObserver === "undefined") return;
+    let width = box.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (box.clientWidth === width) return;
+      width = box.clientWidth;
+      centre();
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
   }, [symbol, data]);
 
   return (

@@ -277,3 +277,25 @@
     width: 100%;
   }
 }
+
+/* Beside the sidebar at 1024-1279px, the overview's quote, rail and period
+   cannot share one row: the rail would be narrower than a chip. Give the rail
+   its own row there; pages without a period keep the single row. */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .symbol-bar:has(.symbol-period) {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "quote period"
+      "picker picker";
+  }
+
+  .symbol-bar:has(.symbol-period) .symbol-quote {
+    border-right: 0;
+  }
+
+  .symbol-bar:has(.symbol-period) .symbol-period {
+    justify-self: end;
+    padding-left: 0;
+    border-left: 0;
+  }
+}
