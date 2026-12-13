@@ -15,7 +15,7 @@ const ROUTES = [
   "/data",
   "/market",
 ];
-const FIXED_BACKGROUND = "rgb(11, 14, 17)";
+const FIXED_BACKGROUND = "rgb(14, 17, 22)";
 const LEGACY_THEME_KEY = "market-regime-lab-theme";
 
 test.describe("Q4/Q5 navigation, keyboard and accessibility", () => {

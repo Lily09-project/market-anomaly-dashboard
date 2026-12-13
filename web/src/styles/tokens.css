@@ -5,7 +5,7 @@
   --font-serif: "Noto Serif TC", "Songti TC", "PMingLiU", Georgia, serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
-  --bg: #0b0e11;
+  --bg: #0e1116;
   --bg-raised: #1e2329;
   --bg-sunken: #14181e;
   --ink: #eaecef;
@@ -40,8 +40,8 @@
   --state-2-soft: #42281a;
 
   --radius-s: 4px;
-  --radius-m: 6px;
-  --radius-l: 8px;
+  --radius-m: 8px;
+  --radius-l: 12px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -70,6 +70,7 @@
   --header-h: 64px;
   --toolbar-h: 56px;
   --rail: 340px;
+  --sidebar-w: 232px;
 
   /* ---- Rules adapted from the Binance DESIGN.md (awesome-design-md, MIT): technique only. ---- */
   /* Figures get their own face: sans tabular numerals from the system, never the code monospace.
