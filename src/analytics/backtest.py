@@ -36,6 +36,8 @@ class LookaheadError(AssertionError):
 
 
 def moving_average(prices: np.ndarray, window: int) -> np.ndarray:
+    if not isinstance(window, (int, np.integer)) or window < 1:
+        raise ValueError("window must be a positive integer")
     out = np.full(len(prices), np.nan)
     if window <= len(prices):
         csum = np.cumsum(np.insert(prices, 0, 0.0))
@@ -170,6 +172,8 @@ def cscv_pbo(matrix: np.ndarray, blocks: int = CSCV_BLOCKS) -> tuple[float | Non
     if blocks < 2 or blocks % 2:
         raise ValueError("blocks must be even")
     n_obs, n_strategies = matrix.shape
+    if not np.isfinite(matrix).all():
+        raise ValueError("Expected finite strategy returns")
     if n_strategies < 2:
         raise ValueError("need at least two strategies")
     usable = n_obs - n_obs % blocks
