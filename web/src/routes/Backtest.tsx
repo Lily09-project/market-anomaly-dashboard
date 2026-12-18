@@ -32,8 +32,8 @@ function CostScenario({ dates, prices, result }: { dates: string[]; prices: numb
     result.cost_per_trade, { buy: buyCost, sell: sellCost },
   ]) : null;
   return (
-    <section className="card" aria-labelledby="cost-scenario-title">
-      <h2 id="cost-scenario-title">交易成本情境</h2>
+    <details className="card method" data-testid="cost-details">
+      <summary id="cost-scenario-title">進階：交易成本情境（手續費、滑價、賣出稅、固定參數）</summary>
       <p className="muted small">策略進出扣手續費與滑價，只有賣出扣稅。買進持有不扣成本。此處調整僅影響下表，不改變原始回測。</p>
       <label className="field">均線策略
         <select className="input" value={fixed} onChange={e => setFixed(e.target.value)}>
@@ -74,21 +74,23 @@ function CostScenario({ dates, prices, result }: { dates: string[]; prices: numb
         </ScrollRegion>
         </>
       ) : <p role="status">{valid ? "這個標的沒有完整的樣本外資料。" : "手續費、滑價與賣出稅各填 0 至 100 基點（100 基點為 1%）。"}</p>}
-    </section>
+    </details>
   );
 }
 
 function pboVerdict(pbo: number | null) {
-  if (pbo == null) return { label: "資料不足以判斷", text: "各切分的樣本內或樣本外 Sharpe 完全相同，無法評估排名。" };
-  if (pbo >= 0.5) return { tone: "bad", label: "高度過擬合", text: "至少半數有效切分中，樣本內最佳參數在樣本外排名未過半。" };
-  if (pbo >= 0.25) return { tone: "warn", label: "需要警惕", text: "部分有效切分的最佳參數在樣本外落後，需留意過度擬合。" };
-  return { tone: "good", label: "較可信", text: "樣本內最佳參數在多數有效切分的樣本外表現仍居前段。" };
+  if (pbo == null) return { label: "資料不足以判斷", headline: "無法評估參數排名是否穩定", text: "各切分的樣本內或樣本外 Sharpe 完全相同，無法評估排名。" };
+  if (pbo >= 0.5) return { tone: "bad", label: "高度過擬合", headline: "樣本內最好的參數，到樣本外大多掉到後段", text: "至少半數有效切分中，樣本內最佳參數在樣本外排名未過半。" };
+  if (pbo >= 0.25) return { tone: "warn", label: "需要警惕", headline: "樣本內最好的參數，到樣本外有時會落後", text: "部分有效切分的最佳參數在樣本外落後，需留意過度擬合。" };
+  return { tone: "good", label: "較可信", headline: "樣本內最好的參數，到樣本外多半仍在前段", text: "樣本內最佳參數在多數有效切分的樣本外表現仍居前段。" };
 }
 
-function HeatTable({ result, values, title, selected, onSelect, testId }: { result: BacktestResult; values: number[]; title: string; selected: number; onSelect: (i: number) => void; testId: string }) {
+/** Sharpe grid coloured by the gap to a baseline: blue above it, orange below, grey near it. */
+function HeatTable({ result, values, baseline, title, selected, onSelect, testId, hidden }: { result: BacktestResult; values: number[]; baseline: number; title: string; selected: number; onSelect: (i: number) => void; testId: string; hidden?: boolean }) {
   const rows = heatmap(result, values);
-  const extent = Math.max(...values.map(Math.abs), 0.01);
+  const extent = Math.max(...values.map((v) => Math.abs(v - baseline)), 0.01);
   return (
+    <div hidden={hidden}>
     <ScrollRegion label={title}>
       <table className="heat" data-testid={testId}>
         <caption>{title}</caption>
@@ -108,7 +110,7 @@ function HeatTable({ result, values, title, selected, onSelect, testId }: { resu
               <th scope="row">{result.fast[r]}</th>
               {row.map((cell, c) =>
                 cell ? (
-                  <td key={c} style={{ "--v": cell.value / extent } as CSSProperties} data-sign={cell.value >= 0 ? "pos" : "neg"}>
+                  <td key={c} style={{ "--v": Math.abs(cell.value - baseline) / extent } as CSSProperties} data-sign={cell.value > baseline ? "pos" : "neg"}>
                     <button
                       type="button"
                       aria-pressed={selected === cell.index}
@@ -130,6 +132,7 @@ function HeatTable({ result, values, title, selected, onSelect, testId }: { resu
         </tbody>
       </table>
     </ScrollRegion>
+    </div>
   );
 }
 
@@ -150,222 +153,269 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
   const logitBins = histogramAround(result.logits, 12, 0);
   const trainMean = result.walk_forward.reduce((s, f) => s + f.train_sharpe, 0) / Math.max(result.walk_forward.length, 1);
   const select = (cell: number) => navigate({ ...route, symbol, cell }, { replace: true });
+  const [view, setView] = useState<"oos" | "is">("oos");
+  const beats = result.oos_sharpe.filter((v) => v > result.buy_hold_sharpe_oos).length;
+  const [bestFast, bestSlow] = result.grid[result.best_is]!;
 
   return (
-    <div className="analysis">
-      <div className="analysis-rail">
-        <section className="card is-lead" aria-label="過度擬合檢定">
-          <dl className="readout">
-            <div>
-              <dt>回測過度擬合機率（PBO）</dt>
-              <dd>
-                <span className="stat-value" data-testid="pbo">
-                  {result.pbo == null ? "—" : formatPercent(result.pbo, 0)}
-                </span>
-                <span className="tag" data-tone={verdict.tone}>
-                  {verdict.label}
-                </span>
-              </dd>
-            </div>
-            <div>
-              <dt>樣本外 Sharpe（逐段重新選參數）</dt>
-              <dd>
-                <span className="stat-value" data-testid="oos-sharpe">
-                  {formatNumber(result.oos_sharpe_stitched, 3)}
-                </span>
-                <span className="muted small">同期間買進持有 Sharpe {formatNumber(result.buy_hold_sharpe_oos, 3)} · 差值 {formatSigned(sharpeDifference, 3)}</span>
-                <span className="tag" data-tone={sharpeDifference > 0 ? "good" : sharpeDifference < 0 ? "bad" : undefined} data-testid="vs-buy-hold">
-                  {holdComparison}
-                </span>
-              </dd>
-            </div>
-            <div>
-              <dt>Deflated Sharpe Ratio</dt>
-              <dd>
-                <span className="stat-value" data-testid="dsr">
-                  {formatPercent(result.dsr.dsr, 0)}
-                </span>
-                <span className="muted small">
-                  試驗 {result.dsr.trials} 組 · 最佳 Sharpe {formatNumber(result.dsr.sharpe, 2)} · 運氣門檻 {formatNumber(result.dsr.benchmark_sharpe, 2)}
-                </span>
-              </dd>
-            </div>
-          </dl>
-        </section>
-        <p className="callout is-lead">
-          {verdict.text}
-          {!!result.pbo_tied_share && (
-            <> 無法區分策略的切分占 {formatPercent(result.pbo_tied_share, 1)}。</>
-          )}
-          {result.pbo != null && result.pbo >= 0.5 && result.dsr.dsr >= 0.95 && (
-            <>
-              {" "}
-              最佳績效可能有訊號，但選參數的穩定性仍低。
-            </>
-          )}
-        </p>
-        <div className="card is-last">
-          <h2>防止偷看未來</h2>
+    <div className="answer-first">
+      <section className="card verdict" aria-label="過度擬合檢定" data-tone={verdict.tone}>
+        <div className="verdict-text">
+          <p className="eyebrow">結論</p>
+          <h2>
+            {verdict.headline}：<em>{verdict.label}</em>
+          </h2>
           <p>
-            <span className="tag" data-tone="good" data-testid="causal-check">
-              前視偏誤檢查：通過
-            </span>
-          </p>
-          <details className="muted small">
-            <summary>如何檢查前視偏誤</summary>
-            <p>部位只用當日收盤前的資料決定，自下一日計算報酬。截短價格序列重跑 8 次，核對歷史部位是否改變。</p>
-          </details>
-          <h3>最佳參數的風險</h3>
-          <p>
-            全期最佳 {result.grid[result.best_full]!.join("／")} 日均線的最大回撤 <strong>{formatPercent(result.max_drawdown_best, 1)}</strong>，每次換倉成本 {formatPercent(result.cost_per_trade, 1)}。
+            {verdict.text}
+            {!!result.pbo_tied_share && <> 無法區分策略的切分占 {formatPercent(result.pbo_tied_share, 1)}。</>}
+            {result.pbo != null && result.pbo >= 0.5 && result.dsr.dsr >= 0.95 && <> 最佳績效可能有訊號，但選參數的穩定性仍低。</>}
           </p>
         </div>
-      </div>
-      <div className="analysis-main">
-        <CostScenario dates={overview.dates} prices={prices} result={result} />
-        <section className="card is-hero">
-          <h2>樣本內與樣本外比較</h2>
-          <p className="muted small">
-            前 60% 為樣本內，樣本外自 {result.split_date} 開始。★ 在樣本外排第 {result.best_is_oos_rank}／{result.grid.length} 名，排名相關{" "}
-            <strong data-testid="rank-correlation">{formatNumber(rho, 2)}</strong>。
+        <div className="verdict-gauge">
+          <p>
+            <span className="verdict-value" data-testid="pbo">
+              {result.pbo == null ? "—" : formatPercent(result.pbo, 0)}
+            </span>
+            回測過度擬合機率（PBO）
           </p>
-          <div className="heat-pair">
-            <HeatTable result={result} values={result.is_sharpe} title="樣本內 Sharpe" selected={selected} onSelect={select} testId="heat-is" />
-            <HeatTable result={result} values={result.oos_sharpe} title="樣本外 Sharpe" selected={selected} onSelect={select} testId="heat-oos" />
-          </div>
-          <p className="selected-cell" aria-live="polite" data-testid="selected-cell">
-            已選 {fast}／{slow} 日均線：樣本內 Sharpe {formatNumber(result.is_sharpe[selected], 2)}、樣本外 {formatNumber(result.oos_sharpe[selected], 2)}、全期 {formatNumber(result.full_sharpe[selected], 2)}。
-          </p>
-        </section>
-        <section className="main-pair">
-          <div className="card">
-            <ChartFrame
-              title="Walk-forward：每段只用過去選參數"
-              summary={result.walk_forward.map((f) => `${f.test_start} 起用 ${f.params.join("/")}，樣本外 Sharpe ${formatNumber(f.test_sharpe, 2)}`).join("；")}
-              table={
-                <table data-testid="folds-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">測試期間</th>
-                      <th scope="col">選出的參數</th>
-                      <th scope="col">訓練 Sharpe</th>
-                      <th scope="col">測試 Sharpe</th>
-                      <th scope="col">同期買進持有 Sharpe</th>
-                      <th scope="col">差值</th>
-                      <th scope="col">策略報酬</th>
-                      <th scope="col">基準報酬</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {result.walk_forward.map((f, index) => {
-                      const periods = foldComparison?.[index];
-                      const benchmarkSharpe = periods ? Number(periods.benchmark.sharpe.toFixed(3)) : null;
-                      return (
-                        <tr key={f.test_start}>
-                          <th scope="row">{f.test_start}～{f.test_end}</th>
-                          <td>{f.params.join("／")}</td>
-                          <td className="num">{formatNumber(f.train_sharpe, 2)}</td>
-                          <td className="num">{formatNumber(f.test_sharpe, 3)}</td>
-                          <td className="num">{formatNumber(benchmarkSharpe, 3)}</td>
-                          <td className="num">{benchmarkSharpe === null ? "—" : formatSigned(f.test_sharpe - benchmarkSharpe, 3)}</td>
-                          <td className="num">{formatPercent(periods?.scenarios[0]?.total, 2)}</td>
-                          <td className="num">{formatPercent(periods?.benchmark.total, 2)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              }
-            >
-              <DivergingBars rows={result.walk_forward.map((f) => ({ key: f.test_start, label: `${f.test_start.slice(0, 7)} 測試`, value: f.test_sharpe }))} format={(v) => formatNumber(v, 2)} />
-            </ChartFrame>
-            {foldsAhead !== undefined && (
-              <p className="muted small" data-testid="fold-baseline-summary">
-                {result.walk_forward.length} 段測試中，有 {foldsAhead} 段的 Sharpe 高於同期買進持有。逐段表格以原成本比較，Sharpe 保留三位小數。
-              </p>
-            )}
-            <p className="muted small">
-              每一段用前 2 年訓練、接下來半年測試，測試窗彼此不重疊；訓練 Sharpe 平均 {formatNumber(trainMean, 2)}，串接後的測試 Sharpe {formatNumber(result.oos_sharpe_stitched, 2)}
-              {result.oos_sharpe_stitched < trainMean ? "，樣本外明顯打了折扣。" : "，這次樣本外沒有比訓練期差。"}
-            </p>
-          </div>
-          <div className="card">
-            <ChartFrame
-              title="Walk-forward 淨值 vs. 買進持有（樣本外）"
-              summary={`從 ${result.equity.start} 起，walk-forward 淨值終值 ${formatNumber(result.equity.walk_forward.at(-1), 2)}，買進持有 ${formatNumber(result.equity.buy_hold.at(-1), 2)}。`}
-              table={
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">日期</th>
-                      <th scope="col">Walk-forward</th>
-                      <th scope="col">買進持有</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {equityDates
-                      .map((d, i) => ({ d, i }))
-                      .filter(({ i }) => i % 4 === 0)
-                      .map(({ d, i }) => (
-                        <tr key={`${d}-${i}`}>
-                          <th scope="row">{d}</th>
-                          <td className="num">{formatNumber(result.equity.walk_forward[i], 3)}</td>
-                          <td className="num">{formatNumber(result.equity.buy_hold[i], 3)}</td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              }
-            >
-              <LineChart
-                series={[
-                  { key: "wf", label: "Walk-forward", values: result.equity.walk_forward, tone: 1 },
-                  { key: "bh", label: "買進持有", values: result.equity.buy_hold, tone: 2 },
-                ]}
-                labels={equityDates}
-                reference={{ value: 1, label: "起點" }}
-                format={(v) => formatNumber(v, 2)}
-                height={220}
-              />
-            </ChartFrame>
-            <Legend
-              items={[
-                { key: "wf", label: "Walk-forward（含每次換倉 0.1% 成本）", tone: 1 },
-                { key: "bh", label: "買進持有", tone: 2 },
-              ]}
-            />
-          </div>
-        </section>
-        {result.pbo != null && <section className="card">
+          {result.pbo != null && (
+            <>
+              <div className="gauge" aria-hidden="true">
+                <span style={{ left: `${result.pbo * 100}%` }} />
+              </div>
+              <div className="gauge-scale" aria-hidden="true">
+                <span>0%</span>
+                <span>50% 門檻</span>
+                <span>100%</span>
+              </div>
+            </>
+          )}
+        </div>
+      </section>
+      <dl className="kpi-strip" aria-label="重點數字">
+        <div className="kpi">
+          <dt>樣本外 Sharpe（逐段重新選參數）</dt>
+          <dd>
+            <span className="kpi-value" data-testid="oos-sharpe">
+              {formatNumber(result.oos_sharpe_stitched, 3)}
+            </span>
+            <span className="tag" data-tone={sharpeDifference > 0 ? "good" : sharpeDifference < 0 ? "bad" : undefined} data-testid="vs-buy-hold">
+              {holdComparison}
+            </span>
+            <span className="kpi-note">
+              同期買進持有 {formatNumber(result.buy_hold_sharpe_oos, 3)} · 差值 {formatSigned(sharpeDifference, 3)}
+            </span>
+          </dd>
+        </div>
+        <div className="kpi">
+          <dt>Deflated Sharpe Ratio</dt>
+          <dd>
+            <span className="kpi-value" data-testid="dsr">
+              {formatPercent(result.dsr.dsr, 0)}
+            </span>
+            <span className="kpi-note">
+              試驗 {result.dsr.trials} 組 · 最佳 Sharpe {formatNumber(result.dsr.sharpe, 2)} · 運氣門檻 {formatNumber(result.dsr.benchmark_sharpe, 2)}
+            </span>
+          </dd>
+        </div>
+        <div className="kpi">
+          <dt>
+            樣本內冠軍 {bestFast}／{bestSlow} 日均線
+          </dt>
+          <dd>
+            <span className="kpi-value">
+              第 {result.best_is_oos_rank}
+              <small>／{result.grid.length} 名</small>
+            </span>
+            <span className="kpi-note">
+              在樣本外的排名 · 排名相關 <strong data-testid="rank-correlation">{formatNumber(rho, 2)}</strong>
+            </span>
+          </dd>
+        </div>
+      </dl>
+      <section className="card is-hero" aria-labelledby="heat-title">
+        <div className="card-head">
+          <h2 id="heat-title">{view === "oos" ? "哪些參數在樣本外贏過買進持有？" : "樣本內：挑參數時看到的成績"}</h2>
+          <fieldset className="segmented segmented-compact">
+            <legend className="visually-hidden">熱圖顯示</legend>
+            {(["oos", "is"] as const).map((v) => (
+              <label key={v}>
+                <input type="radio" name="heat-view" checked={view === v} onChange={() => setView(v)} />
+                <span>{v === "oos" ? "樣本外" : "樣本內"}</span>
+              </label>
+            ))}
+          </fieldset>
+        </div>
+        <p className="muted small">
+          前 60% 為樣本內，樣本外自 {result.split_date} 開始。
+          {view === "oos"
+            ? `${result.grid.length} 組參數中，有 ${beats} 組的樣本外 Sharpe 高於買進持有（${formatNumber(result.buy_hold_sharpe_oos, 3)}）。`
+            : "顏色以 Sharpe 0 為中心；樣本內冠軍（★）就是從這張表挑出來的。"}
+        </p>
+        <HeatTable result={result} values={result.oos_sharpe} baseline={result.buy_hold_sharpe_oos} title="樣本外 Sharpe" selected={selected} onSelect={select} testId="heat-oos" hidden={view !== "oos"} />
+        <HeatTable result={result} values={result.is_sharpe} baseline={0} title="樣本內 Sharpe" selected={selected} onSelect={select} testId="heat-is" hidden={view !== "is"} />
+        <ul className="legend heat-legend">
+          <li>
+            <span className="heat-swatch" data-sign="pos" aria-hidden="true" />
+            {view === "oos" ? "高於買進持有" : "Sharpe 大於 0"}
+          </li>
+          <li>
+            <span className="heat-swatch" data-sign="neg" aria-hidden="true" />
+            {view === "oos" ? "低於買進持有" : "Sharpe 小於 0"}
+          </li>
+          <li>顏色越深差距越大 · ★ 樣本內冠軍 · 「·」為短線不小於長線的無效組合</li>
+        </ul>
+        <p className="selected-cell" aria-live="polite" data-testid="selected-cell">
+          已選 {fast}／{slow} 日均線：樣本內 Sharpe {formatNumber(result.is_sharpe[selected], 2)}、樣本外 {formatNumber(result.oos_sharpe[selected], 2)}、全期 {formatNumber(result.full_sharpe[selected], 2)}。
+        </p>
+      </section>
+      <section className="main-pair">
+        <div className="card">
           <ChartFrame
-            title="CSCV：樣本內冠軍在樣本外的相對排名（logit）"
-            summary={`${result.logits.length} 種切分中，${formatPercent(result.pbo, 0)} 的 logit ≤ 0，也就是冠軍在樣本外落到中位數以下。`}
+            title="Walk-forward：每段只用過去選參數"
+            summary={result.walk_forward.map((f) => `${f.test_start} 起用 ${f.params.join("/")}，樣本外 Sharpe ${formatNumber(f.test_sharpe, 2)}`).join("；")}
             table={
-              <table>
+              <table data-testid="folds-table">
                 <thead>
                   <tr>
-                    <th scope="col">logit 區間</th>
-                    <th scope="col">切分數</th>
+                    <th scope="col">測試期間</th>
+                    <th scope="col">選出的參數</th>
+                    <th scope="col">訓練 Sharpe</th>
+                    <th scope="col">測試 Sharpe</th>
+                    <th scope="col">同期買進持有 Sharpe</th>
+                    <th scope="col">差值</th>
+                    <th scope="col">策略報酬</th>
+                    <th scope="col">基準報酬</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {logitBins.map((b) => (
-                    <tr key={b.lo}>
-                      <th scope="row">
-                        {formatNumber(b.lo, 2)}～{formatNumber(b.hi, 2)}
-                      </th>
-                      <td className="num">{b.count}</td>
-                    </tr>
-                  ))}
+                  {result.walk_forward.map((f, index) => {
+                    const periods = foldComparison?.[index];
+                    const benchmarkSharpe = periods ? Number(periods.benchmark.sharpe.toFixed(3)) : null;
+                    return (
+                      <tr key={f.test_start}>
+                        <th scope="row">{f.test_start}～{f.test_end}</th>
+                        <td>{f.params.join("／")}</td>
+                        <td className="num">{formatNumber(f.train_sharpe, 2)}</td>
+                        <td className="num">{formatNumber(f.test_sharpe, 3)}</td>
+                        <td className="num">{formatNumber(benchmarkSharpe, 3)}</td>
+                        <td className="num">{benchmarkSharpe === null ? "—" : formatSigned(f.test_sharpe - benchmarkSharpe, 3)}</td>
+                        <td className="num">{formatPercent(periods?.scenarios[0]?.total, 2)}</td>
+                        <td className="num">{formatPercent(periods?.benchmark.total, 2)}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             }
           >
-            <Histogram bins={logitBins} format={(v) => formatNumber(v, 1)} highlight={0} />
+            <DivergingBars rows={result.walk_forward.map((f) => ({ key: f.test_start, label: `${f.test_start.slice(0, 7)} 測試`, value: f.test_sharpe }))} format={(v) => formatNumber(v, 2)} />
           </ChartFrame>
-          <p className="muted small">紅色為樣本內第一名在樣本外落到中位數或以下的切分。</p>
-        </section>}
+          {foldsAhead !== undefined && (
+            <p className="muted small" data-testid="fold-baseline-summary">
+              {result.walk_forward.length} 段測試中，有 {foldsAhead} 段的 Sharpe 高於同期買進持有。逐段表格以原成本比較，Sharpe 保留三位小數。
+            </p>
+          )}
+          <p className="muted small">
+            每一段用前 2 年訓練、接下來半年測試，測試窗彼此不重疊；訓練 Sharpe 平均 {formatNumber(trainMean, 2)}，串接後的測試 Sharpe {formatNumber(result.oos_sharpe_stitched, 2)}
+            {result.oos_sharpe_stitched < trainMean ? "，樣本外明顯打了折扣。" : "，這次樣本外沒有比訓練期差。"}
+          </p>
+        </div>
+        <div className="card">
+          <ChartFrame
+            title="Walk-forward 淨值 vs. 買進持有（樣本外）"
+            summary={`從 ${result.equity.start} 起，walk-forward 淨值終值 ${formatNumber(result.equity.walk_forward.at(-1), 2)}，買進持有 ${formatNumber(result.equity.buy_hold.at(-1), 2)}。`}
+            table={
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">日期</th>
+                    <th scope="col">Walk-forward</th>
+                    <th scope="col">買進持有</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {equityDates
+                    .map((d, i) => ({ d, i }))
+                    .filter(({ i }) => i % 4 === 0)
+                    .map(({ d, i }) => (
+                      <tr key={`${d}-${i}`}>
+                        <th scope="row">{d}</th>
+                        <td className="num">{formatNumber(result.equity.walk_forward[i], 3)}</td>
+                        <td className="num">{formatNumber(result.equity.buy_hold[i], 3)}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            }
+          >
+            <LineChart
+              series={[
+                { key: "wf", label: "Walk-forward", values: result.equity.walk_forward, tone: 1 },
+                { key: "bh", label: "買進持有", values: result.equity.buy_hold, tone: 2 },
+              ]}
+              labels={equityDates}
+              reference={{ value: 1, label: "起點" }}
+              format={(v) => formatNumber(v, 2)}
+              height={220}
+            />
+          </ChartFrame>
+          <Legend
+            items={[
+              { key: "wf", label: "Walk-forward（含每次換倉 0.1% 成本）", tone: 1 },
+              { key: "bh", label: "買進持有", tone: 2 },
+            ]}
+          />
+        </div>
+      </section>
+      <section className="main-pair">
+      {result.pbo != null && <section className="card">
+        <ChartFrame
+          title="CSCV：樣本內冠軍在樣本外的相對排名（logit）"
+          summary={`${result.logits.length} 種切分中，${formatPercent(result.pbo, 0)} 的 logit ≤ 0，也就是冠軍在樣本外落到中位數以下。`}
+          table={
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">logit 區間</th>
+                  <th scope="col">切分數</th>
+                </tr>
+              </thead>
+              <tbody>
+                {logitBins.map((b) => (
+                  <tr key={b.lo}>
+                    <th scope="row">
+                      {formatNumber(b.lo, 2)}～{formatNumber(b.hi, 2)}
+                    </th>
+                    <td className="num">{b.count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          }
+        >
+          <Histogram bins={logitBins} format={(v) => formatNumber(v, 1)} highlight={0} />
+        </ChartFrame>
+        <p className="muted small">紅色為樣本內第一名在樣本外落到中位數或以下的切分。</p>
+      </section>}
+      <div className="card">
+        <h2>防止偷看未來</h2>
+        <p>
+          <span className="tag" data-tone="good" data-testid="causal-check">
+            前視偏誤檢查：通過
+          </span>
+        </p>
+        <details className="muted small">
+          <summary>如何檢查前視偏誤</summary>
+          <p>部位只用當日收盤前的資料決定，自下一日計算報酬。截短價格序列重跑 8 次，核對歷史部位是否改變。</p>
+        </details>
+        <h3>最佳參數的風險</h3>
+        <p>
+          全期最佳 {result.grid[result.best_full]!.join("／")} 日均線的最大回撤 <strong>{formatPercent(result.max_drawdown_best, 1)}</strong>，每次換倉成本 {formatPercent(result.cost_per_trade, 1)}。
+        </p>
       </div>
+      </section>
+      <CostScenario dates={overview.dates} prices={prices} result={result} />
     </div>
   );
 }

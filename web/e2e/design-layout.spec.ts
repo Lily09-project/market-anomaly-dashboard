@@ -39,7 +39,7 @@ test("the selected symbol stays reachable in the toolbar", async ({ page }) => {
     const symbols = await (await page.request.get("./data/overview.json")).json() as { symbols: { symbol: string }[] };
     for (const { symbol } of [symbols.symbols[0]!, symbols.symbols.at(-1)!]) for (const path of ["/", "/regimes"]) {
       await openRoute(page, `${path}?symbol=${symbol}`);
-      await page.locator(".analysis").waitFor();
+      await page.locator(".analysis, .answer-first").first().waitFor();
       const combobox = page.getByRole("combobox", { name: "標的", exact: true });
       if (await combobox.count()) {
         await expect(combobox).toHaveValue(new RegExp(`^${symbol} `));
@@ -90,6 +90,6 @@ test("picking an event date on a phone brings the detail into view", async ({ pa
 
 test("a figure that rounds to zero carries no minus sign", async ({ page }) => {
   await openRoute(page, "/backtest");
-  await expect(page.getByTestId("heat-is")).toBeVisible();
+  await expect(page.getByTestId("heat-oos")).toBeVisible();
   await expect(page.locator("main")).not.toContainText(/-0\.0+(?!\d)/);
 });

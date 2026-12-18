@@ -1,13 +1,13 @@
 import type { CSSProperties } from "react";
 import { useDataset, useDocumentTitle } from "../app/hooks";
-import { ChartFrame, Legend, LineChart } from "../components/charts";
+import { ChartFrame, Legend, LineChart, StateTimeline } from "../components/charts";
 import { pickSymbol, StateChip } from "../components/Common";
 import { Gate } from "../components/States";
 import { Icon } from "../components/Icon";
 import { SymbolBar } from "../components/SymbolBar";
 import { TwsePanel } from "../components/Twse";
 import { formatNumber, formatPercent, formatSignedPercent } from "../lib/format";
-import { drawdowns, mostVolatileState, rollingVolatility, statesByDay } from "../lib/market";
+import { currentRun, drawdowns, mostVolatileState, rollingVolatility, statesByDay } from "../lib/market";
 import { PERIOD_DAYS, routeToHash, type Route } from "../lib/router";
 import { logReturns } from "../lib/stress";
 import type { Backtest, BacktestSummary, Events, Overview, Provenance, Regimes, Segment } from "../lib/types";
@@ -229,9 +229,7 @@ function Dashboard({ overview, regimes, backtest, events, provenance, route }: {
   const dd = drawdowns(close);
   const stripes = clipSegments(regime.segments, from);
   const daysInState = statesByDay(regime.segments, returns.length);
-  // Older exports lack `days`; fall back to the trailing run on the Viterbi path.
-  let streak = regime.current.days ?? 0;
-  if (regime.current.days === undefined) for (let i = daysInState.length - 1; i >= 0 && daysInState[i] === regime.current.state; i -= 1) streak += 1;
+  const streak = currentRun(regime.current, regime.segments, returns.length);
   const negative = events.study.negative;
   const reboundIndex = negative.post_offsets.indexOf(3);
   const split = provenance.price_basis?.splits.find((s) => s.symbol === symbol && s.effective_date <= (overview.dates.at(-1) ?? ""));
@@ -310,7 +308,7 @@ function Dashboard({ overview, regimes, backtest, events, provenance, route }: {
         <section className="card is-hero">
           <ChartFrame
             title={`${symbol} ${series.name} 收盤價與市場狀態`}
-            summary={`${dates[0]} 至 ${dates.at(-1)}，收盤價從 ${formatNumber(close[0], 2)} 到 ${formatNumber(close.at(-1), 2)}。背景色帶是 HMM 判定的狀態：${regime.labels.map((l, i) => `${l} 占 ${formatPercent(regime.share[i], 0)}`).join("、")}。`}
+            summary={`${dates[0]} 至 ${dates.at(-1)}，收盤價從 ${formatNumber(close[0], 2)} 到 ${formatNumber(close.at(-1), 2)}。價格下方的色帶是 HMM 判定的狀態：${regime.labels.map((l, i) => `${l} 占 ${formatPercent(regime.share[i], 0)}`).join("、")}。`}
             table={
               <table data-testid="price-table">
                 <thead>
@@ -338,11 +336,12 @@ function Dashboard({ overview, regimes, backtest, events, provenance, route }: {
               </table>
             }
           >
-            <LineChart series={[{ key: "close", label: "收盤價", values: close, tone: 0 }]} labels={dates} stripes={stripes} format={(v) => formatNumber(v, 0)} valueFormat={(v) => formatNumber(v, 2)} height={320} />
+            <LineChart series={[{ key: "close", label: "收盤價", values: close, tone: 0 }]} labels={dates} format={(v) => formatNumber(v, 0)} valueFormat={(v) => formatNumber(v, 2)} height={300} />
+            <StateTimeline rowHeight={16} left={52} length={dates.length - 1} labels={regime.labels} rows={[{ key: "hmm", label: "狀態", segments: stripes }]} />
           </ChartFrame>
           <Legend items={[{ key: "close", label: "收盤價", tone: 0 }, ...regime.labels.map((label, state) => ({ key: label, label, state }))]} />
           <p className="chart-note">
-            怎麼看：線是收盤價（元），背景顏色是模型每天判定的狀態，顏色換了就代表狀態切換。
+            怎麼看：線是收盤價（元），下方色帶是模型每天判定的狀態，顏色換了就代表狀態切換。
             {split && <> 價格已依官方公告還原 {split.effective_date} 的 1 拆 {split.new_units_per_old} 分割。</>}
           </p>
         </section>
