@@ -80,6 +80,23 @@ def test_unexplained_jumps_are_rejected_but_ex_dividend_moves_pass():
     with pytest.raises(ValueError, match="2603 2022-09-19"):
         reject_unexplained_jumps(capital_reduction)
 
+def test_a_listed_large_ex_dividend_passes_only_with_matching_prices():
+    import pandas as pd
+    from src.corporate_actions import reject_unexplained_jumps
+
+    ex_dividend = pd.DataFrame({"date": ["2026-12-16", "2026-12-17"], "symbol": ["3040", "3040"], "close": [22.9, 17.5]})
+    assert reject_unexplained_jumps(ex_dividend) is ex_dividend
+    wrong_day = ex_dividend.assign(date=["2026-12-15", "2026-12-16"])
+    with pytest.raises(ValueError, match="3040 2026-12-16"):
+        reject_unexplained_jumps(wrong_day)
+    beyond_limit = ex_dividend.assign(close=[22.9, 16.0])
+    with pytest.raises(ValueError, match="3040 2026-12-17"):
+        reject_unexplained_jumps(beyond_limit)
+    other_symbol = ex_dividend.assign(symbol="2330")
+    with pytest.raises(ValueError, match="2330 2026-12-17"):
+        reject_unexplained_jumps(other_symbol)
+
+
 def test_verified_reduction_adjusts_only_history_before_2431_relisting():
     raw = prices().iloc[:2].assign(
         symbol="2431", date=["2026-12-02", "2026-12-14"], close=[8.0, 11.0]
