@@ -13,6 +13,16 @@ REDUCTION_DATE = pd.Timestamp("2026-12-14")
 REDUCTION_SOURCE = "https://www.nstock.tw/news/article_m?id=577341"
 REDUCTION_RATIO = 0.7276355244
 KNOWN_SUSPENSIONS = (("2431", "2026-12-03", "2026-12-11", REDUCTION_SOURCE),)
+# Cash dividends so large that, with an ordinary limit move on the same day, the
+# raw close-to-close drop passes MAX_UNEXPLAINED_MOVE. Prices stay unadjusted
+# (dividends are not reinvested); only the jump check is told why the day moved.
+# (symbol, ex-date, close before, reference price after, source)
+KNOWN_EX_DIVIDENDS = (
+    ("3040", "2026-12-17", 22.9, 19.4,
+     "https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockDividendResult&data_id=3040&start_date=2026-12-17&end_date=2026-12-17"),
+)
+# Taiwan's ordinary daily limit is 10%; prices tick, so allow a little rounding.
+DAILY_LIMIT = 0.105
 PRICE_BASIS = {
     "kind": "known_split_adjusted",
     "cash_dividends_reinvested": False,
@@ -68,8 +78,19 @@ def reject_unexplained_jumps(frame: pd.DataFrame, limit: float = MAX_UNEXPLAINED
     """Fail instead of publishing a split or capital reduction as a market crash."""
     ordered = frame.assign(_date=pd.to_datetime(frame["date"])).sort_values(["symbol", "_date"], kind="stable")
     moves = ordered.groupby("symbol")["close"].pct_change().abs()
-    jumps = ordered.loc[moves > limit, ["symbol", "date"]]
+    previous = ordered.groupby("symbol")["close"].shift()
+    flagged = ordered.loc[moves > limit].assign(prev_close=previous[moves > limit], day=ordered["_date"][moves > limit])
+    jumps = flagged.loc[[not _explained_ex_dividend(row) for row in flagged.itertuples(index=False)], ["symbol", "date"]]
     if not jumps.empty:
         listed = ", ".join(f"{row.symbol} {pd.Timestamp(row.date).date()}" for row in jumps.head(5).itertuples(index=False))
         raise ValueError(f"Unexplained single-day price move above {limit:.0%} (likely an unhandled corporate action): {listed}")
     return frame
+
+
+def _explained_ex_dividend(row) -> bool:
+    """A listed ex-dividend day whose prior close matches and whose move from the new reference is a normal limit move."""
+    day = str(pd.Timestamp(row.day).date())
+    for symbol, date, before, after, _source in KNOWN_EX_DIVIDENDS:
+        if str(row.symbol) == symbol and day == date:
+            return abs(float(row.prev_close) - before) < 1e-6 and abs(float(row.close) / after - 1) <= DAILY_LIMIT
+    return False
