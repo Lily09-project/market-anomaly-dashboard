@@ -443,6 +443,7 @@ export function StateTimeline({
   labels,
   axis,
   rowHeight = 30,
+  left = 92,
 }: {
   rows: { key: string; label: string; segments: Segment[] }[];
   length: number;
@@ -450,9 +451,10 @@ export function StateTimeline({
   /** Optional date per index, drawn as a time axis under the rows. */
   axis?: string[];
   rowHeight?: number;
+  /** Plot start in px; 52 lines the rows up under a LineChart's plot. */
+  left?: number;
 }) {
   const [box, width] = useChartWidth();
-  const left = 92;
   const right = width - 12;
   const x = scaleLinear().domain([0, Math.max(length, 1)]).range([left, right]);
   const rowsHeight = rows.length * (rowHeight + 10);

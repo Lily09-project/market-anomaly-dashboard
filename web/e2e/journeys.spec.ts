@@ -113,11 +113,13 @@ test.describe("F4 誠實回測", () => {
     await expect(page.getByTestId("dsr")).toContainText("%");
     await expect(page.getByTestId("causal-check")).toContainText("通過");
     await expect(page.getByTestId("folds-table").locator("tbody tr")).not.toHaveCount(0);
-    const cell = page.getByTestId("heat-is").getByRole("button", { name: /短均線 5、長均線 20：/ });
+    const cell = page.getByTestId("heat-oos").getByRole("button", { name: /短均線 5、長均線 20：/ });
     await cell.click();
     await expect(page).toHaveURL(/cell=0/);
     await expect(cell).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByTestId("heat-oos").getByRole("button", { name: /短均線 5、長均線 20：/ })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("radio", { name: "樣本內" }).check();
+    await expect(page.getByTestId("heat-oos")).toBeHidden();
+    await expect(page.getByTestId("heat-is").getByRole("button", { name: /短均線 5、長均線 20：/ })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByTestId("selected-cell")).toContainText("5／20");
     await page.getByRole("radio", { name: /RANDOM/ }).check();
     await expect(page.getByTestId("pbo")).toBeVisible();

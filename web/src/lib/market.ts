@@ -105,6 +105,15 @@ export function sampledDates(dates: readonly string[], start: string, step: numb
 }
 
 /** Index of the highest-volatility state, so callers never assume the label order. */
+/** Trading days the latest state has lasted: the export's own count, else the trailing run on the Viterbi path. */
+export function currentRun(current: { state: number; days?: number }, segments: readonly Segment[], length: number): number {
+  if (current.days !== undefined) return current.days;
+  const days = statesByDay(segments, length);
+  let run = 0;
+  for (let i = days.length - 1; i >= 0 && days[i] === current.state; i -= 1) run += 1;
+  return run;
+}
+
 export function mostVolatileState(vol: number[]): number {
   return vol.reduce((best, v, i) => (v > (vol[best] ?? -Infinity) ? i : best), 0);
 }

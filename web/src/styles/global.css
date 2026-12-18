@@ -689,12 +689,15 @@ details.data-table summary {
   color: var(--ink);
 }
 
-.page .heat td[data-sign="pos"] {
-  background: color-mix(in srgb, #0ecb81 calc(var(--v) * 20%), var(--bg-raised));
+/* Heat cells diverge around a baseline: blue above it, orange below; --v is the gap's share of the largest gap. */
+.page .heat td[data-sign="pos"],
+.heat-swatch[data-sign="pos"] {
+  background: color-mix(in srgb, var(--state-0) calc(18% + var(--v, 0.8) * 30%), var(--bg-raised));
 }
 
-.page .heat td[data-sign="neg"] {
-  background: color-mix(in srgb, #f6465d calc(var(--v) * -20%), var(--bg-raised));
+.page .heat td[data-sign="neg"],
+.heat-swatch[data-sign="neg"] {
+  background: color-mix(in srgb, var(--state-2) calc(var(--v, 0.8) * 32%), var(--bg-raised));
 }
 
 /* ---- Loading, empty and error states ---- */
