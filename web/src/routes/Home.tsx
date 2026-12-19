@@ -79,6 +79,7 @@ const FIGURES: { key: keyof Omit<Finding, "n" | "pboCount">; label: string }[] =
 
 /** The fill shows the same proportion as the visible count. */
 function Meter({ filled, n }: { filled: number; n: number }) {
+  if (n <= 0) return null;
   return <span className="meter" aria-hidden="true" style={{ "--share": `${100 * filled / n}%` } as CSSProperties} />;
 }
 
@@ -136,7 +137,9 @@ function Cover({ finding, provenance, analysed, ready }: { finding: Finding | nu
                       </>
                     )}
                   </span>
-                  {finding && f.key === "overfit" && finding.pboCount > 0 && <Meter filled={finding.overfit} n={finding.pboCount} />}
+                  {finding && (
+                    <Meter filled={finding[f.key]} n={f.key === "overfit" ? finding.pboCount : finding.n} />
+                  )}
 
                 </dd>
               </div>
