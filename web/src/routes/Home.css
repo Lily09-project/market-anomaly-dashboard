@@ -134,8 +134,9 @@
   color: var(--ink);
 }
 
-.cover-primary-figure dd {
+.cover-figures dd {
   grid-template-rows: auto 5px;
+  min-width: min(7rem, 30vw);
 }
 
 .cover-primary-figure .cover-number {
@@ -156,11 +157,15 @@
   color: var(--accent);
 }
 
-/* One cell per analysed symbol; lit cells are the count. */
+/* Use a common scale for the three proportions. */
 .meter {
-  width: min(100%, 7rem);
+  width: 100%;
   height: 100%;
   border-radius: var(--radius-xs);
+  background: linear-gradient(90deg, var(--muted) var(--share), var(--line) var(--share));
+}
+
+.cover-primary-figure .meter {
   background: linear-gradient(90deg, var(--accent) var(--share), var(--line) var(--share));
 }
 
@@ -431,8 +436,14 @@
 }
 
 .cover-link:first-child {
-  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
-  background: color-mix(in srgb, var(--accent) 9%, var(--bg-raised));
+  background: var(--accent);
+  color: var(--bg);
+  text-decoration: none;
+}
+
+.cover-link:first-child:hover {
+  background: color-mix(in srgb, var(--accent) 85%, var(--ink));
+  color: var(--bg);
 }
 
 .cover-link:is(:hover, :focus-visible) {
@@ -534,7 +545,15 @@
   }
 
   .cover-actions {
-    column-gap: var(--space-1);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: var(--space-2);
+  }
+
+  .cover-link {
+    justify-content: center;
+    text-align: center;
+    border-color: var(--line);
   }
 
   .contents a {
