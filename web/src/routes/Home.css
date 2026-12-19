@@ -107,54 +107,8 @@
   text-wrap: pretty;
 }
 
-.cover-figures dd {
-  display: grid;
-  justify-items: end;
-  gap: 6px;
-  margin: 0;
-}
-
-
-
-.cover-number {
-  display: inline-block;
-  min-width: 7.5em;
-  text-align: right;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.cover-number strong {
-  font-family: var(--font-num);
-  font-size: var(--step-1);
-  font-weight: var(--weight-bold);
-  line-height: 1;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-}
-
-.cover-figures dd {
-  grid-template-rows: auto 5px;
-  min-width: min(7rem, 30vw);
-}
-
-.cover-primary-figure .cover-number {
-  min-width: 0;
-}
-
 .cover-primary-figure dt {
   font-weight: var(--weight-semibold);
-}
-
-.cover-denominator {
-  font-size: var(--label);
-  font-variant-numeric: tabular-nums;
-}
-
-.cover-primary-figure .cover-number strong {
-  font-size: clamp(2.4rem, 1.8rem + 2.4vw, 4rem);
-  color: var(--accent);
 }
 
 /* Use a common scale for the three proportions. */
@@ -540,10 +494,6 @@
     padding-inline: var(--space-2);
   }
 
-  .cover-number {
-    min-width: 0;
-  }
-
   .cover-actions {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
@@ -585,4 +535,51 @@
 /* Short card blurbs: avoid a lone character on the last line at tablet widths. */
 .contents-text span {
   text-wrap: pretty;
+}
+
+.cover-finding {
+  background:
+    linear-gradient(90deg, transparent 95%, rgb(255 255 255 / 2%) 95%) 0 0 / 24px 24px,
+    linear-gradient(180deg, transparent 95%, rgb(255 255 255 / 2%) 95%) 0 0 / 24px 24px,
+    var(--bg-raised);
+}
+
+.cover-figures .cover-stat {
+  display: grid;
+  justify-items: end;
+  margin: 0;
+  min-width: min(7rem, 30vw);
+  grid-template-rows: auto auto 6px;
+  align-content: center;
+  gap: 4px;
+}
+
+.cover-stat .cover-number {
+  font-size: var(--label);
+  color: var(--muted);
+  min-width: 0;
+}
+
+.cover-share {
+  font-family: var(--font-num);
+  font-weight: var(--weight-bold);
+  font-size: var(--step-1);
+  line-height: 1.1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.cover-primary-figure .cover-share {
+  color: var(--accent);
+  font-size: clamp(2rem, 4vw, 3.2rem);
+}
+
+@media (max-width: 360px) {
+  .cover-figures > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cover-figures .cover-stat {
+    justify-items: start;
+  }
 }

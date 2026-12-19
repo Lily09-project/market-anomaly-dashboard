@@ -122,28 +122,23 @@ function Cover({ finding, provenance, analysed, ready }: { finding: Finding | nu
                 : finding.overfit * 2 > finding.pboCount ? "過半標的有過擬合風險" : "過度擬合未過半數"}
           </h2>
           <dl className="cover-figures">
-            {FIGURES.map((f) => (
-              <div key={f.key} className={f.key === "overfit" ? "cover-primary-figure" : undefined}>
-                <dt>{f.label}</dt>
-                <dd>
-                  {/* Remounted when the data arrives: proportional figures differ in width from the
-                      placeholder, and a fresh node is an insertion, not a layout shift. */}
-                  <span className="cover-number" key={finding ? "value" : "pending"}>
-
-                    {f.key === "overfit" && finding?.pboCount === 0 ? "—" : (
+            {FIGURES.map((f) => {
+              const total = f.key === "overfit" ? finding?.pboCount : finding?.n;
+              return (
+                <div key={f.key} className={f.key === "overfit" ? "cover-primary-figure" : undefined}>
+                  <dt>{f.label}</dt>
+                  <dd className="cover-stat">
+                    <span className="cover-share">{finding && total ? formatPercent(finding[f.key] / total, 1) : pending}</span>
+                    {finding && total !== undefined && total > 0 && (
                       <>
-                        <strong>{finding ? finding[f.key] : pending}</strong>
-                        <span className="cover-denominator"> / {(f.key === "overfit" ? finding?.pboCount : finding?.n) ?? pending} 檔</span>
+                        <span className="cover-number">{finding[f.key]} / {total} 檔</span>
+                        <Meter filled={finding[f.key]} n={total} />
                       </>
                     )}
-                  </span>
-                  {finding && (
-                    <Meter filled={finding[f.key]} n={f.key === "overfit" ? finding.pboCount : finding.n} />
-                  )}
-
-                </dd>
-              </div>
-            ))}
+                  </dd>
+                </div>
+              );
+            })}
           </dl>
           <div className="cover-actions">
             <a className="cover-link" href={routeToHash({ name: "backtest" })}>
