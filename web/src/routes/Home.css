@@ -583,3 +583,22 @@
     justify-items: start;
   }
 }
+
+/* ---- Editorial finish: a quiet cover, one gold phrase ---- */
+.cover-rule {
+  border-bottom-width: 1px;
+}
+
+.cover-body {
+  border-color: transparent;
+  border-radius: var(--radius-l);
+  background:
+    radial-gradient(ellipse at 8% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 55%),
+    var(--bg-raised);
+}
+
+.cover-title {
+  font-family: var(--font-serif);
+  letter-spacing: 0.01em;
+  line-height: 1.22;
+}

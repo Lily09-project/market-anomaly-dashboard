@@ -999,3 +999,56 @@ details.small > summary {
   padding-block: 0.625rem;
   cursor: pointer;
 }
+
+/* ---- Editorial finish: serif headlines, thin figures, flatter cards ---- */
+h1,
+h2 {
+  font-family: var(--font-serif);
+}
+
+h1 {
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+}
+
+h2 {
+  font-weight: var(--weight-bold);
+}
+
+.page-head h1 {
+  font-size: clamp(1.9rem, 1.5rem + 1.5vw, 2.65rem);
+}
+
+/* Headline figures are light and wide-set; they carry weight by size, not boldness. */
+.stat-value,
+.big-number,
+.kpi-value,
+.verdict-value {
+  font-weight: 300;
+  letter-spacing: 0;
+}
+
+.card {
+  border-color: color-mix(in srgb, var(--line) 80%, transparent);
+  background: var(--bg-raised);
+}
+
+.eyebrow {
+  letter-spacing: 0.1em;
+}
+
+.eyebrow::before {
+  width: 14px;
+  height: 1px;
+}
+
+/* Warm sand below the baseline, steel blue above it: never red against green. */
+.page .heat td[data-sign="neg"],
+.heat-swatch[data-sign="neg"] {
+  background: color-mix(in srgb, #d9a46e calc(4% + var(--v, 0.8) * 30%), var(--bg-raised));
+}
+
+.page .matrix td {
+  background: color-mix(in srgb, var(--accent) calc(var(--p, 0) * 10%), var(--bg-raised));
+}

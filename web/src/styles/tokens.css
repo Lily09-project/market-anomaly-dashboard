@@ -2,42 +2,42 @@
 :root {
   color-scheme: dark;
   --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-serif: "Noto Serif TC", "Songti TC", "PMingLiU", Georgia, serif;
+  --font-serif: "Noto Serif TC", "Source Han Serif TC", "Songti TC", "STSong", "PMingLiU", "MingLiU", Georgia, serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
-  --bg: #0e1116;
-  --bg-raised: #1e2329;
-  --bg-sunken: #14181e;
-  --ink: #eaecef;
-  --ink-soft: #d0d5dd;
-  --muted: #a8b1bd;
-  --line: #353d49;
-  --line-strong: #647184;
-  --accent: #fcd535;
-  --accent-ink: #181a20;
-  --accent-soft: #39351d;
-  --teal: #42dbad;
-  --teal-soft: #173e35;
-  --gold: #fcd535;
-  --good: #42dbad;
-  --bad: #ff8094;
-  --chart-1: #fcd535;
-  --chart-2: #ff8094;
-  --chart-3: #42dbad;
-  --chart-4: #b6a4ff;
-  --chart-grid: #353d49;
+  --bg: #0d1014;
+  --bg-raised: #13171c;
+  --bg-sunken: #0a0d10;
+  --ink: #ece9e2;
+  --ink-soft: #c4c8ce;
+  --muted: #98a1ab;
+  --line: #262d36;
+  --line-strong: #5c6672;
+  --accent: #e3bf5f;
+  --accent-ink: #14120a;
+  --accent-soft: #2a2516;
+  --teal: #4fcca2;
+  --teal-soft: #173a31;
+  --gold: #e3bf5f;
+  --good: #4fcca2;
+  --bad: #f07f90;
+  --chart-1: #e3bf5f;
+  --chart-2: #8fa6bd;
+  --chart-3: #4fcca2;
+  --chart-4: #ab96ea;
+  --chart-grid: #232a32;
   --focus: #8ab4ff;
   --shadow: none;
 
   /* Market states: calm, choppy, turbulent. Bands use the soft variants.
      Blue / violet / orange, so a state never reads as a price move (red up,
      green down) and choppy never blends into the yellow accent. */
-  --state-0: #5eb3ff;
-  --state-0-soft: #15283d;
-  --state-1: #c3a6ff;
-  --state-1-soft: #2b2543;
-  --state-2: #ff9a52;
-  --state-2-soft: #42281a;
+  --state-0: #6cb1e3;
+  --state-0-soft: #16283a;
+  --state-1: #ab96ea;
+  --state-1-soft: #251f3b;
+  --state-2: #eb9a5a;
+  --state-2-soft: #3a2616;
 
   --radius-s: 4px;
   --radius-m: 8px;

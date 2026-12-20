@@ -365,3 +365,46 @@
     padding-bottom: calc(64px + env(safe-area-inset-bottom));
   }
 }
+
+/* ---- Editorial finish: an outlined serif mark, quieter active state ---- */
+.brand-mark {
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-m);
+  background: transparent;
+  color: var(--accent);
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+}
+
+.brand-text strong {
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  letter-spacing: 0;
+}
+
+@media (min-width: 1024px) {
+  .site-header {
+    background: var(--bg-sunken);
+  }
+
+  .site-nav a[aria-current="page"] {
+    background: var(--bg-raised);
+    box-shadow: none;
+  }
+
+  .site-nav a[aria-current="page"]::after {
+    content: "";
+    width: 5px;
+    height: 5px;
+    margin-left: auto;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+}
+
+.nav-group-label {
+  letter-spacing: 0.14em;
+}
