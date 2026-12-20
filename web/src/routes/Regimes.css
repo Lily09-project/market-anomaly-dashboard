@@ -1,40 +1,51 @@
-.state-list {
+/* Three state cards in a row: volatility leads, the other figures sit under a hairline. */
+.state-grid {
   display: grid;
-  gap: var(--space-2);
-}
-
-.state-list > * {
-  min-width: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-3);
 }
 
 .state-card {
   display: grid;
-  gap: var(--space-2);
-  justify-items: start;
-  border-left: 3px solid var(--state);
+  gap: var(--space-3);
+  min-width: 0;
+  border-top: 3px solid var(--state);
 }
 
-.analysis-rail .state-card {
-  padding: var(--space-3) var(--space-4);
+.state-card[data-current] {
+  border-color: var(--state);
+}
+
+.state-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.state-card-vol {
+  display: grid;
+  gap: 2px;
 }
 
 .mini-dl {
   display: grid;
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
-  gap: 2px var(--space-3);
-  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
   margin: 0;
-  font-size: var(--label);
+  padding-top: var(--space-3);
+  border-top: var(--hairline);
+}
+
+.mini-dl > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
 }
 
 .mini-dl dt {
   color: var(--muted);
-}
-
-.mini-dl dt,
-.mini-dl dd {
-  min-width: 0;
-  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
 }
 
 .mini-dl dd {
@@ -42,14 +53,14 @@
   font-family: var(--font-num);
   font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
-.matrix td[data-diagonal="true"] {
+/* The diagonal (how sticky each state is) takes that state's own colour. */
+.page .matrix td[data-diagonal="true"] {
   font-weight: var(--weight-bold);
 }
 
-@media (max-width: 1023.98px) and (min-width: 641px) {
-  .state-list {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15em), 1fr));
-  }
-}
+.page .matrix td[data-state="0"] { background: var(--state-0-soft); }
+.page .matrix td[data-state="1"] { background: var(--state-1-soft); }
+.page .matrix td[data-state="2"] { background: var(--state-2-soft); }

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDataset, useDocumentTitle } from "../app/hooks";
 import { ChartFrame, Legend, LineChart, type Series } from "../components/charts";
 import { pickSymbol, StateChip } from "../components/Common";
@@ -69,6 +69,8 @@ function EventsView({ overview, events, regimes, route }: { overview: Overview; 
   const positive = events.study.positive;
   const negSig = significant(negative, 3);
   const posSig = significant(positive, 3);
+  const [shown, setShown] = useState<"negative" | "positive">("negative");
+  const counts = (study: Study) => `${study.n} 個事件${study.event_days === undefined ? "" : `，涵蓋 ${study.event_days} 個交易日`}`;
   const detail = useRef<HTMLDivElement>(null);
   const picked = useRef(route.date);
 
@@ -91,46 +93,60 @@ function EventsView({ overview, events, regimes, route }: { overview: Overview; 
         <h2>全部標的合計</h2>
         <p>事件研究彙總所有個股，不隨上方標的切換。</p>
       </div>
-      <div className="analysis">
-        <div className="analysis-rail">
-          <section className="card is-lead verdicts" aria-label="事件研究結論">
-            <h3 className="panel-title">結論（第 3 天，95% 區間）</h3>
-            <p className="callout" data-testid="negative-verdict">
-              <span className="verdict-label">負向衝擊之後</span>
-              {negative.n === 0
-                ? "沒有足夠事件可估計事件後報酬與 95% 區間。"
-                : negSig === "insufficient"
-                ? "事件日數不足，無法估計第 3 天的 95% 區間。"
-                : negSig === "up"
-                ? "結論：負向衝擊之後有顯著的反彈——第 3 天的 95% 區間完全在 0 以上。"
-                : negSig === "down"
-                  ? "結論：負向衝擊之後顯著續跌。"
-                  : "結論：95% 區間涵蓋 0，本次樣本未見顯著的事件後異常報酬。"}
-              {v && negative.n > 0 && ` 合成資料的真實答案是：每次負向跳空後連續 ${v.truth_rebound.days} 天各多出 ${formatPercent(v.truth_rebound.per_day, 1)}（合計約 ${formatPercent(v.truth_rebound.days * v.truth_rebound.per_day, 1)}）。`}
-            </p>
-            <p className="callout" data-testid="positive-verdict">
-              <span className="verdict-label">正向衝擊之後</span>
-              {positive.n === 0
-                ? "沒有足夠事件可估計事件後報酬與 95% 區間。"
-                : posSig === "insufficient"
-                ? "事件日數不足，無法估計第 3 天的 95% 區間。"
-                : posSig === "none"
-                  ? "結論：95% 區間涵蓋 0，本次樣本未見顯著的事件後異常報酬。"
-                  : `結論：第 3 天的區間${posSig === "up" ? "高於" : "低於"} 0。`}
-              {v && positive.n > 0 && posSig === "none" && " 合成資料的設定為正向跳空後沒有延續或反轉。"}
-            </p>
-            {(negative.event_bootstrap_day3 || positive.event_bootstrap_day3) && negative.n + positive.n > 0 && <details>
-              <summary>比較新舊方法的第 3 天 95% 區間</summary>
-              {([["負向", negative], ["正向", positive]] as const).filter(([, study]) => study.n > 0).map(([label, study]) => {
-                const i = study.post_offsets.indexOf(3);
-                const old = study.event_bootstrap_day3;
-                // An interval that could not be estimated says so instead of printing "— 至 —".
-                const range = (lo: number | null | undefined, hi: number | null | undefined) =>
-                  lo == null || hi == null ? "無法估計" : `${formatSignedPercent(lo)} 至 ${formatSignedPercent(hi)}`;
-                return <p key={label}>{label} · 按日期重抽 {range(study.post_low[i], study.post_high[i])}；逐事件重抽 {range(old?.[0], old?.[1])}。</p>;
-              })}
-            </details>}
-          </section>
+      <div className="answer-first">
+        <section className="verdict-pair" aria-label="事件研究結論">
+        <p className="callout verdict-card" data-testid="negative-verdict" data-significant={negSig === "up" || negSig === "down" || undefined}>
+          <span className="verdict-label">負向衝擊之後 · 第 3 天{negative.n > 0 && ` · ${counts(negative)}`}</span>
+          {negative.n === 0
+            ? "沒有足夠事件可估計事件後報酬與 95% 區間。"
+            : negSig === "insufficient"
+            ? "事件日數不足，無法估計第 3 天的 95% 區間。"
+            : negSig === "up"
+            ? "結論：負向衝擊之後有顯著的反彈——第 3 天的 95% 區間完全在 0 以上。"
+            : negSig === "down"
+              ? "結論：負向衝擊之後顯著續跌。"
+              : "結論：95% 區間涵蓋 0，本次樣本未見顯著的事件後異常報酬。"}
+          {v && negative.n > 0 && ` 合成資料的真實答案是：每次負向跳空後連續 ${v.truth_rebound.days} 天各多出 ${formatPercent(v.truth_rebound.per_day, 1)}（合計約 ${formatPercent(v.truth_rebound.days * v.truth_rebound.per_day, 1)}）。`}
+        </p>
+        <p className="callout verdict-card" data-testid="positive-verdict" data-significant={posSig === "up" || posSig === "down" || undefined}>
+          <span className="verdict-label">正向衝擊之後 · 第 3 天{positive.n > 0 && ` · ${counts(positive)}`}</span>
+          {positive.n === 0
+            ? "沒有足夠事件可估計事件後報酬與 95% 區間。"
+            : posSig === "insufficient"
+            ? "事件日數不足，無法估計第 3 天的 95% 區間。"
+            : posSig === "none"
+              ? "結論：95% 區間涵蓋 0，本次樣本未見顯著的事件後異常報酬。"
+              : `結論：第 3 天的區間${posSig === "up" ? "高於" : "低於"} 0。`}
+          {v && positive.n > 0 && posSig === "none" && " 合成資料的設定為正向跳空後沒有延續或反轉。"}
+        </p>
+        </section>
+        <section className="card is-hero" aria-labelledby="study-title">
+          <div className="card-head">
+            <h3 id="study-title">事件後平均累積異常報酬與 95% 區間</h3>
+            <fieldset className="segmented segmented-compact">
+              <legend className="visually-hidden">衝擊方向</legend>
+              {(["negative", "positive"] as const).map((k) => (
+                <label key={k}>
+                  <input type="radio" name="study-side" checked={shown === k} onChange={() => setShown(k)} />
+                  <span>{k === "negative" ? "負向衝擊" : "正向衝擊"}</span>
+                </label>
+              ))}
+            </fieldset>
+          </div>
+          {shown === "negative" ? <StudyChart study={negative} title="負向衝擊之後" /> : <StudyChart study={positive} title="正向衝擊之後" />}
+          {(negative.event_bootstrap_day3 || positive.event_bootstrap_day3) && negative.n + positive.n > 0 && <details className="small">
+            <summary>比較新舊方法的第 3 天 95% 區間</summary>
+            {([["負向", negative], ["正向", positive]] as const).filter(([, study]) => study.n > 0).map(([label, study]) => {
+              const i = study.post_offsets.indexOf(3);
+              const old = study.event_bootstrap_day3;
+              // An interval that could not be estimated says so instead of printing "— 至 —".
+              const range = (lo: number | null | undefined, hi: number | null | undefined) =>
+                lo == null || hi == null ? "無法估計" : `${formatSignedPercent(lo)} 至 ${formatSignedPercent(hi)}`;
+              return <p key={label}>{label} · 按日期重抽 {range(study.post_low[i], study.post_high[i])}；逐事件重抽 {range(old?.[0], old?.[1])}。</p>;
+            })}
+          </details>}
+        </section>
+        <section className="main-pair">
           {v && (
             <section className="card" aria-label="偵測器驗證">
               <h3 className="panel-title">偵測器驗證</h3>
@@ -165,7 +181,7 @@ function EventsView({ overview, events, regimes, route }: { overview: Overview; 
               </dl>
             </section>
           )}
-          <section className="card method is-last">
+          <section className="card">
             <h3>方法</h3>
             <p>
               異常定義：暖機 252 個交易日後，每 63 日只用此前最多 504 日重估 HMM，逐日計算 z 分數，|z| &gt; {events.threshold} 視為異常。
@@ -177,15 +193,7 @@ function EventsView({ overview, events, regimes, route }: { overview: Overview; 
                 : "這份舊快照的信賴區間以逐事件重抽估計。"}
             </p>
           </section>
-        </div>
-        <div className="analysis-main">
-          <div className="card is-hero">
-            <StudyChart study={negative} title="負向衝擊之後" />
-          </div>
-          <div className="card">
-            <StudyChart study={positive} title="正向衝擊之後" />
-          </div>
-        </div>
+        </section>
       </div>
 
       <div className="section-head">

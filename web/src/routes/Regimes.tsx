@@ -7,7 +7,7 @@ import { ScrollRegion } from "../components/ScrollRegion";
 import { Gate } from "../components/States";
 import { SymbolBar } from "../components/SymbolBar";
 import { formatNumber, formatPercent, formatSignedPercent } from "../lib/format";
-import { mostVolatileState } from "../lib/market";
+import { currentRun, mostVolatileState } from "../lib/market";
 import type { Route } from "../lib/router";
 import type { Overview, Regimes } from "../lib/types";
 import "./Regimes.css";
@@ -26,43 +26,50 @@ function RegimeView({ overview, regimes, route }: { overview: Overview; regimes:
   const calmVol = regime.vol_annual[calm] ?? 0;
   const volRatio = calmVol > 0 ? (regime.vol_annual[hot] ?? 0) / calmVol : null;
   const pathEnd = regime.segments.at(-1)?.[2];
+  const close = overview.symbols.find((s) => s.symbol === symbol)!.close;
+  const run = currentRun(regime.current, regime.segments, length);
 
   return (
-    <div className="analysis">
-      <div className="analysis-rail">
+    <div className="answer-first">
         {noRegimes && (
           <p className="notice is-lead" data-testid="no-regime-notice">
             BIC 在 1、2、3 個狀態中選擇了 <strong>1 個</strong>：這條序列沒有證據顯示存在不同狀態。下面仍顯示 3 狀態模型供比較，不代表資料支持三種不同狀態。
           </p>
         )}
-        {!noRegimes && volRatio !== null && hot !== calm && (
-          <p className="callout is-lead" data-testid="regime-takeaway">
-            重點：{labels[hot]}狀態的年化波動 <strong>{formatPercent(regime.vol_annual[hot])}</strong>，是{labels[calm]}狀態（{formatPercent(calmVol)}）的{" "}
-            <strong>{formatNumber(volRatio, 1)} 倍</strong>；依最新一個交易日的後驗機率，目前最可能是 <StateChip state={regime.current.state} labels={labels} />（{formatPercent(regime.current.probability, 0)}）。
-          </p>
-        )}
-        <section className="state-list" aria-label="各狀態特徵">
-          {labels.map((label, state) => (
-            <div className="card state-card" data-state={state} key={label} data-testid="state-card">
-              <StateChip state={state} labels={labels} />
-              <dl className="mini-dl">
-                <dt>年化平均報酬</dt>
-                <dd>{formatSignedPercent(regime.means_annual[state])}</dd>
-                <dt>年化波動</dt>
-                <dd>{formatPercent(regime.vol_annual[state])}</dd>
-                <dt>預期持續</dt>
-                <dd>{formatNumber(regime.expected_days[state], 0)} 個交易日</dd>
-                <dt>時間占比</dt>
-                <dd>{formatPercent(regime.share[state], 0)}</dd>
-              </dl>
-            </div>
-          ))}
-        </section>
-      </div>
-      <div className="analysis-main">
+        <dl className="kpi-strip" aria-label="重點數字">
+          <div className="kpi is-lead">
+            <dt>目前最可能的狀態</dt>
+            <dd>
+              <StateChip state={regime.current.state} labels={labels} />
+              <span className="kpi-note">後驗機率 {formatPercent(regime.current.probability, 0)}</span>
+            </dd>
+          </div>
+          <div className="kpi">
+            <dt>已持續</dt>
+            <dd>
+              <span className="kpi-value" data-testid="current-run">{run}<small> 個交易日</small></span>
+              <span className="kpi-note">此狀態預期持續 {formatNumber(regime.expected_days[regime.current.state], 0)} 日</span>
+            </dd>
+          </div>
+          <div className="kpi">
+            <dt>{labels[hot]}的年化波動</dt>
+            <dd>
+              <span className="kpi-value">{formatPercent(regime.vol_annual[hot])}</span>
+              <span className="kpi-note">{volRatio !== null && hot !== calm ? `是${labels[calm]}（${formatPercent(calmVol)}）的 ${formatNumber(volRatio, 1)} 倍` : "各狀態波動相近"}</span>
+            </dd>
+          </div>
+          <div className="kpi">
+            <dt>BIC 建議的狀態數</dt>
+            <dd>
+              <span className="kpi-value">{regime.bic_choice}</span>
+              <span className="kpi-note">色帶固定用 3 狀態，方便跨標的比較</span>
+            </dd>
+          </div>
+        </dl>
+
         <section className="card is-hero">
           <ChartFrame
-            title={regime.truth_segments ? "回顧性模型判定 vs. 合成資料的真實狀態" : "回顧性模型判定的狀態序列"}
+            title={regime.truth_segments ? `${symbol} 收盤價、模型判定與真實狀態` : `${symbol} 收盤價與模型判定的狀態`}
             summary={
               regime.accuracy !== null
                 ? `標籤對齊後，模型與真實狀態一致的交易日比例為 ${formatPercent(regime.accuracy, 1)}。`
@@ -91,14 +98,15 @@ function RegimeView({ overview, regimes, route }: { overview: Overview; regimes:
               </table>
             }
           >
+            <LineChart series={[{ key: "close", label: "收盤價", values: close, tone: 0 }]} labels={overview.dates} format={(v) => formatNumber(v, 0)} valueFormat={(v) => formatNumber(v, 2)} height={220} />
             <StateTimeline
-              rowHeight={44}
+              rowHeight={16}
+              left={52}
               length={length}
               labels={labels}
-              axis={overview.dates.slice(1)}
               rows={[
-                { key: "hmm", label: "HMM", segments: regime.segments },
-                ...(regime.truth_segments ? [{ key: "truth", label: "真實狀態", segments: regime.truth_segments }] : []),
+                { key: "hmm", label: "模型", segments: regime.segments },
+                ...(regime.truth_segments ? [{ key: "truth", label: "真實", segments: regime.truth_segments }] : []),
               ]}
             />
           </ChartFrame>
@@ -113,6 +121,34 @@ function RegimeView({ overview, regimes, route }: { overview: Overview; regimes:
               還原準確率 <strong data-testid="accuracy">{formatPercent(regime.accuracy, 1)}</strong>（驗收門檻 80%）。估計前先排除了 {regime.excluded_jump_days} 個跳空日：跳空另外在「異常事件」研究，否則模型會把它們當成第四種狀態。
             </p>
           )}
+        </section>
+        <section className="state-grid" aria-label="各狀態特徵">
+          {labels.map((label, state) => (
+            <div className="card state-card" data-state={state} data-current={state === regime.current.state || undefined} key={label} data-testid="state-card">
+              <div className="state-card-head">
+                <StateChip state={state} labels={labels} />
+                {state === regime.current.state && <span className="tag" data-tone="info">目前</span>}
+              </div>
+              <div className="state-card-vol">
+                <span className="kpi-note">年化波動</span>
+                <span className="kpi-value">{formatPercent(regime.vol_annual[state])}</span>
+              </div>
+              <dl className="mini-dl">
+                <div>
+                  <dt>年化平均報酬</dt>
+                  <dd>{formatSignedPercent(regime.means_annual[state])}</dd>
+                </div>
+                <div>
+                  <dt>預期持續</dt>
+                  <dd>{formatNumber(regime.expected_days[state], 0)} 日</dd>
+                </div>
+                <div>
+                  <dt>時間占比</dt>
+                  <dd>{formatPercent(regime.share[state], 0)}</dd>
+                </div>
+              </dl>
+            </div>
+          ))}
         </section>
         <section className="main-pair">
           <div className="card">
@@ -135,7 +171,7 @@ function RegimeView({ overview, regimes, route }: { overview: Overview; regimes:
                     <tr key={labels[i]}>
                       <th scope="row">{labels[i]}</th>
                       {row.map((p, j) => (
-                        <td key={j} className="num" style={{ "--p": p } as CSSProperties} data-diagonal={i === j}>
+                        <td key={j} className="num" style={{ "--p": p } as CSSProperties} data-diagonal={i === j} data-state={i === j ? i : undefined}>
                           {formatPercent(p, 1)}
                         </td>
                       ))}
@@ -177,31 +213,7 @@ function RegimeView({ overview, regimes, route }: { overview: Overview; regimes:
             )}
           </div>
           <div className="card">
-            <ChartFrame
-              title="EM 疊代的對數概似"
-              summary={`從 ${formatNumber(ll[0], 1)} 單調上升到 ${formatNumber(ll.at(-1), 1)}，共 ${ll.length - 1} 次疊代。`}
-              table={
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">疊代</th>
-                      <th scope="col">對數概似</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {ll.map((v, i) => (
-                      <tr key={i}>
-                        <th scope="row">{i}</th>
-                        <td className="num">{formatNumber(v, 2)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              }
-            >
-              <LineChart series={[{ key: "ll", label: "對數概似", values: ll, tone: 1 }]} labels={ll.map((_, i) => `第 ${i} 次`)} format={(v) => formatNumber(v, 0)} height={200} />
-            </ChartFrame>
-            <h3>要用幾個狀態？</h3>
+            <h2>要用幾個狀態？</h2>
             <ScrollRegion label="BIC 模型選擇">
               <table data-testid="bic-table">
                 <thead>
@@ -229,7 +241,33 @@ function RegimeView({ overview, regimes, route }: { overview: Overview; regimes:
             </p>
           </div>
         </section>
-      </div>
+        <details className="card method">
+          <summary>方法：Baum-Welch 估計、Viterbi 解碼與 EM 收斂</summary>
+          <ChartFrame
+            title="EM 疊代的對數概似"
+            summary={`從 ${formatNumber(ll[0], 1)} 單調上升到 ${formatNumber(ll.at(-1), 1)}，共 ${ll.length - 1} 次疊代。`}
+            table={
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">疊代</th>
+                    <th scope="col">對數概似</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ll.map((v, i) => (
+                    <tr key={i}>
+                      <th scope="row">{i}</th>
+                      <td className="num">{formatNumber(v, 2)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            }
+          >
+            <LineChart series={[{ key: "ll", label: "對數概似", values: ll, tone: 1 }]} labels={ll.map((_, i) => `第 ${i} 次`)} format={(v) => formatNumber(v, 0)} height={200} />
+          </ChartFrame>
+        </details>
     </div>
   );
 }

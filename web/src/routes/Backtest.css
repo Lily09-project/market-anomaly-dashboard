@@ -1,18 +1,128 @@
-.heat-pair {
+/* ---- Verdict banner: the answer, then the PBO gauge that backs it ---- */
+.verdict {
   display: grid;
-  gap: var(--space-5);
-  margin-top: var(--space-4);
+  gap: var(--space-4) var(--space-6);
+  align-items: center;
+  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent), var(--bg-raised);
+  box-shadow: inset 0 2px 0 var(--accent);
 }
 
-/* Side by side once the main column (not the window) can hold two 9-column grids. */
-@container (min-width: 900px) {
-  .heat-pair {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@container (min-width: 820px) {
+  .verdict {
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
   }
+}
+
+.verdict-text {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.verdict-text .eyebrow,
+.verdict-text p {
+  margin: 0;
+}
+
+.verdict-text h2 {
+  margin: 0;
+  font-size: clamp(1.15rem, 1rem + 0.5vw, 1.45rem);
+  line-height: 1.4;
+}
+
+.verdict-text em {
+  font-style: normal;
+  color: var(--accent);
+}
+
+.verdict[data-tone="good"] .verdict-text em {
+  color: var(--good);
+}
+
+.verdict-gauge {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.verdict-gauge p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--label);
+}
+
+.verdict-value {
+  font-family: var(--font-num);
+  font-size: clamp(2.4rem, 2rem + 1.4vw, 3.25rem);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.verdict[data-tone="good"] .verdict-value {
+  color: var(--good);
+}
+
+.gauge {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--state-0), var(--accent) 50%, var(--state-2));
+}
+
+.gauge span {
+  position: absolute;
+  top: -5px;
+  width: 4px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--bg-raised);
+  transform: translateX(-50%);
+}
+
+.gauge-scale {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-family: var(--font-num);
+  font-size: 0.75rem;
+}
+
+/* Title on the left, view switch on the right. */
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.card-head h2 {
+  margin: 0;
+}
+
+.heat-legend {
+  margin-top: var(--space-3);
+}
+
+.heat-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
 }
 
 .heat {
   width: 100%;
+  margin-top: var(--space-3);
   border-collapse: separate;
   border-spacing: 2px;
 }
