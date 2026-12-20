@@ -107,60 +107,19 @@
   text-wrap: pretty;
 }
 
-.cover-figures dd {
-  display: grid;
-  justify-items: end;
-  gap: 6px;
-  margin: 0;
-}
-
-
-
-.cover-number {
-  display: inline-block;
-  min-width: 7.5em;
-  text-align: right;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.cover-number strong {
-  font-family: var(--font-num);
-  font-size: var(--step-1);
-  font-weight: var(--weight-bold);
-  line-height: 1;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-}
-
-.cover-primary-figure dd {
-  grid-template-rows: auto 5px;
-}
-
-.cover-primary-figure .cover-number {
-  min-width: 0;
-}
-
 .cover-primary-figure dt {
   font-weight: var(--weight-semibold);
 }
 
-.cover-denominator {
-  font-size: var(--label);
-  font-variant-numeric: tabular-nums;
-}
-
-.cover-primary-figure .cover-number strong {
-  font-size: clamp(2.4rem, 1.8rem + 2.4vw, 4rem);
-  color: var(--accent);
-}
-
-/* One cell per analysed symbol; lit cells are the count. */
+/* Use a common scale for the three proportions. */
 .meter {
-  width: min(100%, 7rem);
+  width: 100%;
   height: 100%;
   border-radius: var(--radius-xs);
+  background: linear-gradient(90deg, var(--muted) var(--share), var(--line) var(--share));
+}
+
+.cover-primary-figure .meter {
   background: linear-gradient(90deg, var(--accent) var(--share), var(--line) var(--share));
 }
 
@@ -431,8 +390,14 @@
 }
 
 .cover-link:first-child {
-  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
-  background: color-mix(in srgb, var(--accent) 9%, var(--bg-raised));
+  background: var(--accent);
+  color: var(--bg);
+  text-decoration: none;
+}
+
+.cover-link:first-child:hover {
+  background: color-mix(in srgb, var(--accent) 85%, var(--ink));
+  color: var(--bg);
 }
 
 .cover-link:is(:hover, :focus-visible) {
@@ -529,12 +494,16 @@
     padding-inline: var(--space-2);
   }
 
-  .cover-number {
-    min-width: 0;
+  .cover-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: var(--space-2);
   }
 
-  .cover-actions {
-    column-gap: var(--space-1);
+  .cover-link {
+    justify-content: center;
+    text-align: center;
+    border-color: var(--line);
   }
 
   .contents a {
@@ -566,4 +535,51 @@
 /* Short card blurbs: avoid a lone character on the last line at tablet widths. */
 .contents-text span {
   text-wrap: pretty;
+}
+
+.cover-finding {
+  background:
+    linear-gradient(90deg, transparent 95%, rgb(255 255 255 / 2%) 95%) 0 0 / 24px 24px,
+    linear-gradient(180deg, transparent 95%, rgb(255 255 255 / 2%) 95%) 0 0 / 24px 24px,
+    var(--bg-raised);
+}
+
+.cover-figures .cover-stat {
+  display: grid;
+  justify-items: end;
+  margin: 0;
+  min-width: min(7rem, 30vw);
+  grid-template-rows: auto auto 6px;
+  align-content: center;
+  gap: 4px;
+}
+
+.cover-stat .cover-number {
+  font-size: var(--label);
+  color: var(--muted);
+  min-width: 0;
+}
+
+.cover-share {
+  font-family: var(--font-num);
+  font-weight: var(--weight-bold);
+  font-size: var(--step-1);
+  line-height: 1.1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.cover-primary-figure .cover-share {
+  color: var(--accent);
+  font-size: clamp(2rem, 4vw, 3.2rem);
+}
+
+@media (max-width: 360px) {
+  .cover-figures > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cover-figures .cover-stat {
+    justify-items: start;
+  }
 }
