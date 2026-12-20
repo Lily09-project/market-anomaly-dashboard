@@ -82,7 +82,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <header className="site-header">
         <div className="site-header-inner">
           <a className="brand" href={routeToHash({ name: "home" })}>
-            <span className="brand-mark" aria-hidden="true">MRL</span>
+            <span className="brand-mark" aria-hidden="true">M</span>
             <span className="brand-text">
               <strong>Market Regime Lab</strong>
               <span>市場狀態實驗室</span>
