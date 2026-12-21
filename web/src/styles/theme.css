@@ -90,12 +90,43 @@ main :is(.chart, input[type="range"]) {
   main .input:not(:disabled):hover {
     border-color: var(--accent);
   }
-  main tbody tr:hover > td:not([data-sign]):not([data-selected]) {
-    background-image: linear-gradient(color-mix(in srgb, var(--accent) 5%, transparent) 0 100%);
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
   main :is(.input, .btn, .segmented label span) {
     transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+}
+
+/* Keep the active row legible without overriding heatmap or selection fills. */
+main .table-scroll {
+  scrollbar-color: var(--muted) var(--bg-sunken);
+  scroll-padding-inline: var(--space-2);
+}
+main .table-scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+main .table-scroll tbody tr:focus-within,
+main .table-scroll tbody tr:hover {
+  outline: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: -1px;
+}
+main :is(summary, button, input, select, a[href]) {
+  scroll-margin-block: var(--space-3);
+}
+@media (max-width: 640px) {
+  main :is(input, select, textarea).input {
+    font-size: max(1rem, 16px);
+  }
+}
+@media (max-width: 1023.98px) {
+  html {
+    scroll-padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (forced-colors: active) {
+  main .table-scroll:focus-visible,
+  main .table-scroll tbody tr:focus-within {
+    outline-color: Highlight;
   }
 }
