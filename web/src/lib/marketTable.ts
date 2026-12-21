@@ -46,3 +46,17 @@ export function marketBreadth(rows: MarketRow[]): { up: number; down: number; fl
   }
   return { up, down, flat: rows.length - up - down, value };
 }
+
+/** Signed returns, ordered from losses to gains. Exact thresholds go outward. */
+export function moveCounts(rows: MarketRow[]): number[] {
+  const bins = [0, 0, 0, 0, 0, 0, 0];
+  for (const row of rows) {
+    const change = row[4];
+    if (change === null) continue;
+    const magnitude = Math.abs(change);
+    const band = magnitude >= 0.05 ? 3 : magnitude >= 0.02 ? 2 : 1;
+    const index = 3 + Math.sign(change) * band;
+    bins[index] = (bins[index] ?? 0) + 1;
+  }
+  return bins;
+}

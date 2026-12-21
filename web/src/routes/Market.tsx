@@ -5,13 +5,35 @@ import { ScrollRegion } from "../components/ScrollRegion";
 import { Sparkline } from "../components/Sparkline";
 import { Gate } from "../components/States";
 import { formatNumber, formatSignedCount, formatSignedPercent } from "../lib/format";
-import { isEtf, marketBreadth, selectMarketRows } from "../lib/marketTable";
+import { isEtf, marketBreadth, moveCounts, selectMarketRows } from "../lib/marketTable";
 import { routeToHash, type MarketKind, type MarketSort, type Route } from "../lib/router";
 import type { Overview, TwseMarket } from "../lib/types";
 import "./Market.css";
 
 type MarketRoute = Extract<Route, { name: "market" }>;
 const PAGE = 100;
+
+function MoveDistribution({ rows }: Pick<TwseMarket, "rows">) {
+  const counts = useMemo(() => moveCounts(rows), [rows]);
+  const max = Math.max(...counts);
+  if (!max) return null;
+  const labels = ["≤−5%", "−5~−2", "−2~0", "平盤", "0~2", "2~5", "≥5%"];
+  return (
+    <figure className="moves">
+      <figcaption>漲跌幅分布 <span>檔數 · 排除缺值</span></figcaption>
+      <div className="moves-plot">
+        {counts.map((count, i) => (
+          <div key={i} data-direction={Math.sign(i - 3)}>
+            <span>{count}</span>
+            <i aria-hidden="true" style={{ height: `${(count / max) * 3.25}rem` }} />
+            <small>{labels[i]}</small>
+          </div>
+        ))}
+      </div>
+      <div className="moves-note">單位 % · 恰為 2% 或 5% 時歸入幅度較大組</div>
+    </figure>
+  );
+}
 
 const SORTS: { value: MarketSort; label: string }[] = [
   { value: "code", label: "代號" },
@@ -87,7 +109,7 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
   const breadth = marketBreadth(market.rows);
   const byValue = { name: "market", sort: "value_twd", desc: true } as const;
   const total = Math.max(market.rows.length, 1);
-  const share = (n: number) => `${((n / total) * 100).toFixed(2)}%`;
+  const share = (n: number) => `${((n / total) * 100).toFixed(1)}%`;
   const sortDirection = (column: MarketSort) => sort === column ? (desc ? "descending" : "ascending") : undefined;
 
   return (
@@ -98,42 +120,49 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
         </p>
       )}
       <section className="market-breadth" aria-label={`${market.trade_date} 全市場概況`} data-testid="market-breadth">
-        <dl className="breadth-figures">
-          <div>
-            <dt>上漲</dt>
-            <dd className="breadth-value" data-sign="1">
-              {breadth.up.toLocaleString("zh-TW")}
-            </dd>
-          </div>
-          <div>
-            <dt>下跌</dt>
-            <dd className="breadth-value" data-sign="-1">
-              {breadth.down.toLocaleString("zh-TW")}
-            </dd>
-          </div>
-          <div>
-            <dt>平盤／無漲跌資料</dt>
-            <dd className="breadth-value">{breadth.flat.toLocaleString("zh-TW")}</dd>
-          </div>
-          <div>
-            <dt>總成交值</dt>
-            <dd className="breadth-value">
-              {Math.round(breadth.value / 1e8).toLocaleString("zh-TW")} <span className="breadth-unit">億</span>
-            </dd>
-            {!(sort === byValue.sort && desc) && (
-              <dd>
-                <a className="breadth-link" href={routeToHash(byValue)}>
-                  看成交值排行 →
-                </a>
+        <div className="breadth-tape">
+          <dl className="breadth-figures">
+            <div>
+              <dt>上漲</dt>
+              <dd className="breadth-value" data-sign="1">
+                {breadth.up.toLocaleString("zh-TW")}
               </dd>
-            )}
+            </div>
+            <div>
+              <dt>下跌</dt>
+              <dd className="breadth-value" data-sign="-1">
+                {breadth.down.toLocaleString("zh-TW")}
+              </dd>
+            </div>
+            <div>
+              <dt>平盤／無漲跌資料</dt>
+              <dd className="breadth-value">{breadth.flat.toLocaleString("zh-TW")}</dd>
+            </div>
+            <div>
+              <dt>總成交值</dt>
+              <dd className="breadth-value">
+                {Math.round(breadth.value / 1e8).toLocaleString("zh-TW")} <span className="breadth-unit">億</span>
+              </dd>
+              {!(sort === byValue.sort && desc) && (
+                <dd>
+                  <a className="breadth-link" href={routeToHash(byValue)}>
+                    看成交值排行 →
+                  </a>
+                </dd>
+              )}
+            </div>
+          </dl>
+          <div className="breadth-split">
+            <span>上漲 {share(breadth.up)}</span>
+            <span>下跌 {share(breadth.down)}</span>
           </div>
-        </dl>
-        <div className="breadth-bar" aria-hidden="true">
-          <span data-sign="1" style={{ width: share(breadth.up) }} />
-          <span style={{ width: share(breadth.flat) }} />
-          <span data-sign="-1" style={{ width: share(breadth.down) }} />
+          <div className="breadth-bar" aria-hidden="true">
+            <span data-sign="1" style={{ flexGrow: breadth.up }} />
+            <span style={{ flexGrow: breadth.flat }} />
+            <span data-sign="-1" style={{ flexGrow: breadth.down }} />
+          </div>
         </div>
+        <MoveDistribution rows={market.rows} />
       </section>
 
       <section className="quote-board" aria-labelledby="board-title">

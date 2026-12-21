@@ -31,6 +31,89 @@
   background: var(--bg-sunken);
 }
 
+.breadth-tape {
+  display: grid;
+  gap: var(--space-3);
+  align-content: center;
+  min-width: 0;
+}
+
+.moves {
+  container-type: inline-size;
+  margin: 0;
+  min-width: 0;
+  border-top: var(--hairline);
+  padding-top: var(--space-3);
+}
+
+.moves figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  color: var(--accent);
+  font-weight: var(--weight-semibold);
+}
+
+.moves figcaption span,
+.moves small {
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: var(--weight-medium);
+}
+
+.moves-note {
+  margin-top: var(--space-1);
+  font-size: .75rem;
+  color: var(--muted);
+}
+
+.moves-plot {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  margin-top: var(--space-2);
+  background: repeating-linear-gradient(to top, transparent 0 1.5rem, var(--line) 1.5rem calc(1.5rem + 1px));
+  font: var(--weight-medium) .8125rem/1.6 var(--font-num);
+  text-align: center;
+}
+
+.moves-plot > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  overflow-wrap: anywhere;
+}
+
+.moves-plot i {
+  width: 72%;
+  align-self: center;
+  background: var(--muted);
+}
+
+.moves-plot [data-direction="-1"] i { background: var(--down); }
+.moves-plot [data-direction="1"] i { background: var(--up); }
+
+@container (max-width: 18rem) {
+  .moves-plot {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 4rem), 1fr));
+    background: none;
+  }
+}
+
+@media (min-width: 76em) {
+  .market-breadth:has(.moves) {
+    grid-template-columns: 1.4fr 1fr;
+    gap: var(--space-5);
+  }
+
+  .moves {
+    border-top: none;
+    border-left: var(--hairline);
+    padding: 0 0 0 var(--space-5);
+  }
+}
+
 .breadth-figures {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
@@ -101,15 +184,25 @@
 }
 
 /* Advancers · unchanged · decliners as one proportional bar. */
+.breadth-split {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  font: var(--weight-medium) var(--label)/1.4 var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
 .breadth-bar {
   display: flex;
-  gap: 2px;
-  height: 6px;
+  height: 8px;
+  margin-top: calc(-1 * var(--space-2));
   overflow: hidden;
   border-radius: 3px;
 }
 
 .breadth-bar > span {
+  flex-basis: 0;
   min-width: 0;
   background: var(--line-strong);
 }
@@ -371,7 +464,7 @@
 /* Phones: rows stay 44px tall so every linked name is an easy tap. */
 @media (max-width: 640px) {
   .breadth-figures {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
   }
 
   .breadth-figures > div:nth-child(odd) {

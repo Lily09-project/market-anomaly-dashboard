@@ -1,0 +1,132 @@
+/* Research journal: a brass rule, fine plotting grid and aligned readouts. */
+main .page-head {
+  border-top: 2px solid var(--accent);
+  border-bottom: var(--hairline);
+  padding: clamp(.875rem, 1.6vw, 1.5rem);
+  background:
+    linear-gradient(95deg, var(--bg-raised) 15%, transparent 95%),
+    repeating-linear-gradient(0deg, transparent 0 23px, color-mix(in srgb, var(--line) 40%, transparent) 23px 24px),
+    repeating-linear-gradient(90deg, transparent 0 23px, color-mix(in srgb, var(--line) 40%, transparent) 23px 24px),
+    var(--bg-sunken);
+}
+main .page-head h1 {
+  line-height: 1.22;
+  letter-spacing: -.025em;
+}
+main .page-head .page-icon {
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+main :is(.card, .state-card, .snapshot-card, .market-breadth, .forecast-panel) {
+  border-color: var(--line);
+  border-radius: var(--radius-m);
+}
+main :is(.analysis-rail, .snapshot-grid, .compare-controls, .forecast-toolbar, .stress-controls) .field > :first-child {
+  letter-spacing: .035em;
+}
+main :is(.panel-title, .quote-board-head h2, .card > h2, .section-head h2) {
+  padding-inline-start: .6em;
+  border-inline-start: 3px solid var(--accent);
+  line-height: 1.35;
+}
+main :is(.forecast-readings, .compare-readings, .event-detail-stats, .mini-dl, .kpi-strip, .readout) {
+  font-variant-numeric: tabular-nums;
+  border-block: var(--hairline);
+  padding-block: var(--space-3);
+}
+main :is(.cover-rule, .panel-kicker, .verdict-label, .moves figcaption) {
+  letter-spacing: .07em;
+}
+main :is(.snapshot-form, .stress-controls, .forecast-toolbar, .compare-controls) {
+  background: var(--bg-raised);
+  border: var(--hairline);
+  border-top-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+  padding: clamp(.75rem, 1.5vw, 1.25rem);
+  border-radius: var(--radius-m);
+}
+main :is(.analysis-rail, .snapshot-card, .market-controls) .input {
+  background-color: var(--bg-sunken);
+}
+main .table-scroll thead th[aria-sort]:not([aria-sort="none"]) {
+  color: var(--accent);
+  background-color: var(--accent-soft);
+}
+main :is(.chart-note, .trust-lede, .forecast-context) {
+  border-inline-start: 2px solid var(--line-strong);
+  padding-inline-start: var(--space-3);
+}
+main .state:not(.state-error) {
+  background: var(--bg-raised);
+  border-radius: var(--radius-m);
+}
+
+/* Shared interaction and reading rhythm, including async and empty views. */
+main :is(h1, h2, h3, .stat-label, .label) {
+  text-wrap: balance;
+}
+main :is(.lede, .notice, .callout, .state, .chart-guide) {
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+main :is(table, .stat-value, .chart, .input) {
+  font-variant-numeric: tabular-nums;
+}
+main .input:not(:disabled):focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+main :is(.field, .segmented):focus-within > .label {
+  color: var(--accent);
+}
+main .state:not(.state-error) {
+  border: 1px dashed var(--line-strong);
+  padding: var(--space-4);
+}
+main :is(.chart, input[type="range"]) {
+  accent-color: var(--accent);
+}
+@media (hover: hover) {
+  main .input:not(:disabled):hover {
+    border-color: var(--accent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main :is(.input, .btn, .segmented label span) {
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+}
+
+/* Keep the active row legible without overriding heatmap or selection fills. */
+main .table-scroll {
+  scrollbar-color: var(--muted) var(--bg-sunken);
+  scroll-padding-inline: var(--space-2);
+}
+main .table-scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+main .table-scroll tbody tr:focus-within,
+main .table-scroll tbody tr:hover {
+  outline: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: -1px;
+}
+main :is(summary, button, input, select, a[href]) {
+  scroll-margin-block: var(--space-3);
+}
+@media (max-width: 640px) {
+  main :is(input, select, textarea).input {
+    font-size: max(1rem, 16px);
+  }
+}
+@media (max-width: 1023.98px) {
+  html {
+    scroll-padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (forced-colors: active) {
+  main .table-scroll:focus-visible,
+  main .table-scroll tbody tr:focus-within {
+    outline-color: Highlight;
+  }
+}
