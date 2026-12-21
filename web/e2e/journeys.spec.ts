@@ -200,6 +200,15 @@ test.describe("F8 全市場盤後", () => {
     await page.getByRole("radio", { name: "全部" }).check();
     await page.getByLabel("排序").selectOption("change_pct");
     await page.getByRole("radio", { name: "由大到小" }).check();
+    // A colour crossfade temporarily makes the active label unreadable.
+    const direction = page.getByRole("radio", { name: "由大到小" });
+    const fadesText = await direction.evaluate(input => {
+      const style = getComputedStyle(input.nextElementSibling!);
+      return style.transitionDuration !== "0s" && style.transitionProperty.split(", ").some(
+        property => ["all", "color", "background", "background-color"].includes(property),
+      );
+    });
+    expect(fadesText).toBe(false);
     await expect(page).toHaveURL(/sort=change_pct/);
     await expect(page).toHaveURL(/desc=1/);
     const first = Number((await rows.nth(0).locator("td").nth(2).innerText()).replace(/[+%]/g, ""));
