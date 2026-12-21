@@ -7,30 +7,21 @@ import { ScrollRegion } from "../components/ScrollRegion";
 import { EmptyState, Gate } from "../components/States";
 import { SymbolBar } from "../components/SymbolBar";
 import { downloadText, toCsv } from "../lib/csv";
+import { dayThree } from "../lib/eventStudy";
 import { formatNumber, formatPercent, formatSignedPercent } from "../lib/format";
 import { routeToHash, type Route } from "../lib/router";
 import type { Events, Overview, Regimes, Study } from "../lib/types";
 
 type EventsRoute = Extract<Route, { name: "events" }>;
 
-function significant(study: Study, offset: number): "up" | "down" | "none" | "insufficient" {
-  const i = study.post_offsets.indexOf(offset);
-  const lo = study.post_low[i];
-  const hi = study.post_high[i];
-  if (lo == null || hi == null) return "insufficient";
-  if (lo > 0) return "up";
-  if (hi < 0) return "down";
-  return "none";
-}
-
 function StudyChart({ study, title }: { study: Study; title: string }) {
   const series: Series[] = [{ key: "car", label: "平均累積異常報酬", values: study.post_car, low: study.post_low, high: study.post_high, tone: 1 }];
-  const i3 = study.post_offsets.indexOf(3);
+  const { estimate, interval } = dayThree(study);
   const counts = `${study.n} 個事件${study.event_days === undefined ? "" : `，涵蓋 ${study.event_days} 個交易日`}`;
   return (
     <ChartFrame
       title={`${title}（${counts}）`}
-      summary={`事件後第 3 天平均累積異常報酬 ${formatSignedPercent(study.post_car[i3] ?? null)}，95% 區間 ${formatSignedPercent(study.post_low[i3] ?? null)} 至 ${formatSignedPercent(study.post_high[i3] ?? null)}。`}
+      summary={`事件後第 3 天平均累積異常報酬 ${estimate}，95% 區間 ${interval}。`}
       table={
         <table>
           <thead>
@@ -67,8 +58,8 @@ function EventsView({ overview, events, regimes, route }: { overview: Overview; 
   const v = events.validation;
   const negative = events.study.negative;
   const positive = events.study.positive;
-  const negSig = significant(negative, 3);
-  const posSig = significant(positive, 3);
+  const negSig = dayThree(negative).signal;
+  const posSig = dayThree(positive).signal;
   const [shown, setShown] = useState<"negative" | "positive">("negative");
   const counts = (study: Study) => `${study.n} 個事件${study.event_days === undefined ? "" : `，涵蓋 ${study.event_days} 個交易日`}`;
   const detail = useRef<HTMLDivElement>(null);
@@ -100,7 +91,7 @@ function EventsView({ overview, events, regimes, route }: { overview: Overview; 
           {negative.n === 0
             ? "沒有足夠事件可估計事件後報酬與 95% 區間。"
             : negSig === "insufficient"
-            ? "事件日數不足，無法估計第 3 天的 95% 區間。"
+            ? "第 3 天的平均累積異常報酬或 95% 區間缺漏，無法判斷是否顯著。"
             : negSig === "up"
             ? "結論：負向衝擊之後有顯著的反彈——第 3 天的 95% 區間完全在 0 以上。"
             : negSig === "down"
@@ -113,7 +104,7 @@ function EventsView({ overview, events, regimes, route }: { overview: Overview; 
           {positive.n === 0
             ? "沒有足夠事件可估計事件後報酬與 95% 區間。"
             : posSig === "insufficient"
-            ? "事件日數不足，無法估計第 3 天的 95% 區間。"
+            ? "第 3 天的平均累積異常報酬或 95% 區間缺漏，無法判斷是否顯著。"
             : posSig === "none"
               ? "結論：95% 區間涵蓋 0，本次樣本未見顯著的事件後異常報酬。"
               : `結論：第 3 天的區間${posSig === "up" ? "高於" : "低於"} 0。`}
