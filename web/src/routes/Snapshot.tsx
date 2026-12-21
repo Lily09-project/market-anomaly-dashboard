@@ -5,6 +5,7 @@ import { ScrollRegion } from "../components/ScrollRegion";
 import { Gate, Loading } from "../components/States";
 import { SEARCH_THRESHOLD, SymbolSearch, toSymbolOptions } from "../components/SymbolSearch";
 import { downloadText } from "../lib/csv";
+import { dayThree } from "../lib/eventStudy";
 import { formatNumber } from "../lib/format";
 import { createSnapshot, diffSnapshots, MAX_SNAPSHOT_BYTES, validateSnapshot, type Snapshot, type ValidationResult } from "../lib/snapshot";
 import { logReturns } from "../lib/stress";
@@ -53,7 +54,7 @@ function Creator({ data, schemaVersion }: { data: Data; schemaVersion: string })
         pbo: bt.pbo,
         dsr: bt.dsr.dsr,
         walk_forward_sharpe: bt.oos_sharpe_stitched,
-        event_post_car_3d: negative.post_car[negative.post_offsets.indexOf(3)] ?? null,
+        event_post_car_3d: dayThree(negative).car,
         var95: summary.var95,
         cvar95: summary.cvar95,
         var99: summary.var99,

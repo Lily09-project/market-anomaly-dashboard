@@ -6,6 +6,7 @@ import { Gate } from "../components/States";
 import { Icon } from "../components/Icon";
 import { SymbolBar } from "../components/SymbolBar";
 import { TwsePanel } from "../components/Twse";
+import { dayThree } from "../lib/eventStudy";
 import { formatNumber, formatPercent, formatSignedPercent } from "../lib/format";
 import { currentRun, drawdowns, mostVolatileState, rollingVolatility, statesByDay } from "../lib/market";
 import { PERIOD_DAYS, routeToHash, type Route } from "../lib/router";
@@ -228,8 +229,7 @@ function Dashboard({ overview, regimes, backtest, events, provenance, route }: {
   const stripes = clipSegments(regime.segments, from);
   const daysInState = statesByDay(regime.segments, returns.length);
   const streak = currentRun(regime.current, regime.segments, returns.length);
-  const negative = events.study.negative;
-  const reboundIndex = negative.post_offsets.indexOf(3);
+  const rebound = dayThree(events.study.negative);
   const split = provenance.price_basis?.splits.find((s) => s.symbol === symbol && s.effective_date <= (overview.dates.at(-1) ?? ""));
 
   return (
@@ -292,8 +292,7 @@ function Dashboard({ overview, regimes, backtest, events, provenance, route }: {
             </li>
             <li>
               <a href={routeToHash({ name: "events", symbol })}>異常事件</a>：所有標的合計，負向衝擊後 3 日平均累積異常報酬{" "}
-              <strong>{formatSignedPercent(negative.post_car[reboundIndex] ?? null)}</strong>（95% 區間 {formatSignedPercent(negative.post_low[reboundIndex] ?? null)}～
-              {formatSignedPercent(negative.post_high[reboundIndex] ?? null)}）。
+              <strong>{rebound.estimate}</strong>（95% 區間 {rebound.interval}）。
             </li>
             <li>
               <a href={routeToHash({ name: "stress", symbol })}>壓力測試</a>：在瀏覽器裡用區塊 bootstrap 模擬未來 60 個交易日的可能路徑。
