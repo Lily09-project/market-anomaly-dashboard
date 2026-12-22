@@ -6,7 +6,8 @@ import json
 import os
 import re
 import shutil
-import subprocess
+import multiprocessing
+from contextlib import redirect_stdout, redirect_stderr
 import sys
 import tempfile
 import time
@@ -15,6 +16,16 @@ from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 MUTATIONS = ['backtest', 'held = positions[:-1]', 'held = positions[1:]', 'held * asset - trades * cost', 'held * asset + trades * cost']
+
+
+def run_case(folder):
+    # Start a clean interpreter for each mutation, with no command parsing.
+    os.chdir(folder)
+    sys.path.insert(0, str(folder))
+    import pytest
+    with open("case.log", "w", encoding="utf8") as log, redirect_stdout(log), redirect_stderr(log):
+        status = pytest.main(["-q", "--color=no", "test_independent_oracle.py"])
+    raise SystemExit(int(status))
 
 
 def oracle():
@@ -31,13 +42,19 @@ def oracle():
                     raise ValueError(f"Mutation site changed: {change[0]}")
                 target.write_text(code.replace(*change), encoding="utf8")
             shutil.copy(ROOT / "tests/test_independent_oracle.py", folder)
-            run = subprocess.run([sys.executable, "-m", "pytest", "-q", "--color=no", "test_independent_oracle.py"],
-                                 cwd=folder, env=dict(os.environ, PYTHONPATH=str(folder)), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                 timeout=120, encoding="utf8", errors="replace")
-            if (not change and run.returncode) or (change and
-                    (run.returncode != 1 or not re.search(r"(?m)^E +(?:AssertionError: )?assert ", run.stdout))):
-                raise RuntimeError(run.stdout)
-            results.append({"change": change, "exit": run.returncode, "output": run.stdout})
+            worker = multiprocessing.get_context("spawn").Process(target=run_case, args=(folder,))
+            worker.start()
+            worker.join(120)
+            if worker.is_alive():
+                worker.terminate()
+                worker.join()
+                raise TimeoutError("Mutation exceeded 120 s")
+            output = (folder / "case.log").read_text(encoding="utf8")
+            exit_code = worker.exitcode
+            if (not change and exit_code) or (change and
+                    (exit_code != 1 or not re.search(r"(?m)^E +(?:AssertionError: )?assert ", output))):
+                raise RuntimeError(output)
+            results.append({"change": change, "exit": exit_code, "output": output})
     return results
 
 
