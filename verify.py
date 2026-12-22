@@ -47,7 +47,7 @@ def main():
         results.append(dict(name=name, command=cmd, exit=code, seconds=round(time.monotonic()-start, 3)))
         status = "失敗" if code else "通過"
         print(name, status, flush=True)
-        report = dict(commit=sha, mode=args.mode, os=platform.platform(), python=sys.version,
+        report = dict(status="failed" if any(item["exit"] for item in results) else "incomplete", commit=sha, mode=args.mode, os=platform.platform(), python=sys.version,
                       duration_requested=args.seconds, results=results)
         (out / "summary.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
         rows = [f"# 驗證紀錄 · {args.mode}", "", f"提交：{sha}", "",
@@ -113,7 +113,13 @@ def main():
         if CPBL and complete:
             runtime = ROOT / "decision-lab/.venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
             run("decision-lab", [str(runtime), "scripts/run_ci.py", "--require-no-raw"], repo / "decision-lab")
-    return int(any(item["exit"] for item in results))
+    failed = any(item["exit"] for item in results)
+    if not failed:
+        summary = out / "summary.json"
+        report = json.loads(summary.read_text(encoding="utf-8"))
+        report["status"] = "passed"
+        summary.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    return int(failed)
 
 
 if __name__ == "__main__":
