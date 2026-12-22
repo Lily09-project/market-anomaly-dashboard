@@ -20,3 +20,5 @@
 範例行情僅用來重現測試。固定股票池仍可能有存活者偏差。成本敏感度測試不涵蓋實盤滑價或多重選模偏差。正式資料由 FinMind 來源檢查把關。
 
 [效能與截圖](PERFORMANCE.md) · [既有驗證結果](VERIFICATION_REPORT.md) · [驗收規格](ACCEPTANCE.md)
+
+[架構](ARCHITECTURE.md) · [方法](METHODS.md) · [模型限制](MODEL_CARD.md) · [資料契約](DATA_CONTRACT.md) · [發布清單](RELEASE_CHECKLIST.md)

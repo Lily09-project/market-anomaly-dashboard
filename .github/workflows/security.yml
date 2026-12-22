@@ -73,15 +73,23 @@ jobs:
           persist-credentials: false
 
       - name: Build production image
-        run: docker build --tag market-regime-lab:ci .
+        run: |
+          started=$(date +%s%3N)
+          docker build --tag market-regime-lab:ci .
+          elapsed=$(($(date +%s%3N) - started))
+          bytes=$(docker image inspect --format '{{.Size}}' market-regime-lab:ci)
+          test "$bytes" -gt 0
+          echo "Image size $bytes bytes, build time $elapsed ms" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Verify container health and security headers
         shell: bash
         run: |
+          started=$(date +%s%3N)
           container_id="$(docker run --detach --publish 8080:8080 market-regime-lab:ci)"
           trap 'docker rm --force "$container_id" >/dev/null 2>&1 || true' EXIT
           for attempt in {1..30}; do
             if curl --fail --silent http://127.0.0.1:8080/healthz | grep --quiet ok; then
+              echo "First successful health probe after $(($(date +%s%3N) - started)) ms" | tee -a "$GITHUB_STEP_SUMMARY"
               curl --fail --silent --show-error http://127.0.0.1:8080/ | grep --quiet "Market Regime Lab"
               curl --fail --silent --show-error http://127.0.0.1:8080/data/manifest.json | grep --quiet '"schema_version":"2.1"'
               curl --fail --silent --show-error http://127.0.0.1:8080/data/provenance.json --output "$RUNNER_TEMP/provenance.json"
