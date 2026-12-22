@@ -27,3 +27,31 @@
 本機資料流程使用固定範例。正式資料仍由 GitHub Actions 的嚴格 API 流程驗證。
 
 執行紀錄存放於 `reports/verification/`，包括繁體中文 Markdown、HTML、JSON 與各步驟日誌。失敗時回傳非零退出碼。報告可能包含本機路徑，分享前請先檢閱。遇到資料載入錯誤時，先確認連線並重新載入。若仍失敗，核對同次部署的 manifest 和資料摘要，必要時重新部署最後通過驗證的版本。
+
+## 驗證證據與判定
+
+[PR #125 的檢查紀錄](https://github.com/Lily09-project/market-anomaly-dashboard/pull/125/checks) 可核對不同提交的 Linux 和 Windows 檢查。以下彙整本次各輪結果，略過項目不計入通過數。
+
+|範圍|通過標準|本機紀錄|
+|---|---|---|
+|Python|參考案例符合預期，指定模組覆蓋率至少 90%|198 項、95.78%|
+|前端|型別、Lint、Vitest、建置與體積檢查均成功|111 項、96.89% 陳述式覆蓋率|
+|Chromium|桌機雙色、平板、手機流程無失敗|177 通過、7 略過|
+|資料復原|模擬 503 必須顯示錯誤，服務恢復並按重新載入後須取得成功回應且錯誤消失|四種配置通過|
+|相依性|pip check、Bandit、pip-audit、npm audit 均回傳成功|通過|
+
+以四筆手算價格檢查前一期持倉和交易成本，故意讀取未來價格時必須拒絕。容器曾回傳 HTTP 403，修正公開 JSON 的讀取權限後，使用者 101 的容器檢查通過。
+
+首次缺少 Playwright 的 Chromium 1248，安裝後重測成功。PyPI 與 npm 一度無法解析網域，同版 security 模式重跑已通過。 Windows 不執行 POSIX 權限案例。Linux 測試檢查首次建立與再次覆寫的公開檔案均為 0644。實測使用 Node 24.11.1，npm 曾發出引擎版本警告，重現建議使用符合鎖檔要求的 Node 24.15 以上 24.x。
+
+### 兩小時穩定性
+
+從提交 `efb9b1a` 載入匯出函式，以 10 個執行緒寫入各自的暫存檔。必須持續至少 7200 秒，所有內容和摘要完全符合輸入，任何例外即失敗。實測 7200.017 秒、557,536 次寫入，末段 4128 筆 P50 為 33.995 ms，P95 為 59.487 ms，Python 追蹤峰值 4,403,774 bytes。這些數字只涵蓋單檔匯出，未測量整站吞吐量或程序常駐記憶體。後續新增的 POSIX 權限處理另由 Linux CI 驗證。
+
+原始數據包含[舊版短測](verification/before.json)、[新版短測](verification/probe.json)和[長測](verification/long.json)。執行 `verify.bat performance --seconds 7200` 可重跑。報告的 `summary.json` 只有在全部選定步驟結束且成功時才寫入 `passed`。
+
+### 跨瀏覽器補測
+
+先在 web 目錄使用鎖定版本執行 `npm ci` 和 `npx playwright install firefox webkit`，回到專案根目錄執行 `verify.bat engines`。此獨立模式使用桌機 Firefox 與手機尺寸 WebKit，檢查錯誤頁、水平溢位與 503 復原。手機尺寸模擬無法取代真機測試。
+
+本機提交 a10f7e9 的 full 與 engines 模式均通過。Firefox 和 WebKit 各 3 項通過。Chromium 略過項目依裝置條件而定，上一輪為 178 通過、6 略過。
