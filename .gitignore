@@ -46,3 +46,4 @@ web/playwright-report/
 web/test-results/
 data/sample/
 .coverage
+/reports/verification/

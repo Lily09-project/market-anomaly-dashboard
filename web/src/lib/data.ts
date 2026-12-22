@@ -41,7 +41,7 @@ function sameManifest(a: Manifest, b: Manifest): boolean {
 
 function parseJson<T>(name: string, bytes: ArrayBuffer): T {
   try {
-    return JSON.parse(new TextDecoder().decode(bytes)) as T;
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as T;
   } catch {
     throw new Error(`${name} 不是有效的 JSON`);
   }
@@ -60,7 +60,12 @@ function parseManifest(bytes: ArrayBuffer): Manifest {
   return manifest as Manifest;
 }
 
+export const FETCH_TIMEOUT_MS = 20_000;
+const timeoutMessage = (name: string) => `載入 ${name} 逾時（超過 ${FETCH_TIMEOUT_MS / 1000} 秒），請檢查網路連線後重新整理。`;
+
 export async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
+  // crypto.subtle only exists in secure contexts (https or localhost); say so instead of a raw TypeError.
+  if (!globalThis.crypto?.subtle) throw new Error("此瀏覽器環境無法驗證資料完整性：請以 https 或 localhost 開啟網站。");
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -82,15 +87,27 @@ export function createLoader(baseUrl: string, fetcher: Fetcher = (url, init) => 
   };
 
   const getBytes = async (name: string, init?: RequestInit): Promise<ArrayBuffer> => {
-    let response: Response;
+    // A stalled connection would otherwise leave the "loading" state up forever. The timer covers the headers and
+    // the body, because a response can also stall halfway through.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
     try {
-      response = await fetcher(`${baseUrl}data/${name}`, init);
-    } catch {
-      // Browsers reject with an English, engine-specific message ("Failed to fetch").
-      throw new Error(`無法載入 ${name}（網路連線失敗）`);
+      let response: Response;
+      try {
+        response = await fetcher(`${baseUrl}data/${name}`, { ...init, signal: controller.signal });
+      } catch {
+        // Browsers reject with an English, engine-specific message ("Failed to fetch").
+        throw new Error(controller.signal.aborted ? timeoutMessage(name) : `無法載入 ${name}（網路連線失敗）`);
+      }
+      if (!response.ok) throw new Error(`無法載入 ${name}（HTTP ${response.status}）`);
+      try {
+        return await response.arrayBuffer();
+      } catch {
+        throw new Error(controller.signal.aborted ? timeoutMessage(name) : `無法載入 ${name}（網路連線中斷）`);
+      }
+    } finally {
+      clearTimeout(timer);
     }
-    if (!response.ok) throw new Error(`無法載入 ${name}（HTTP ${response.status}）`);
-    return response.arrayBuffer();
   };
 
   const fetchManifest = (init?: RequestInit) => {
