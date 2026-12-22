@@ -20,9 +20,13 @@ CPBL = False
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["quick", "full", "correctness", "security", "performance",
-                                         "recovery", "ui", "engines", "release"], default="quick", nargs="?")
+                                         "recovery", "ui", "engines", "offline", "rollback", "release"], default="quick", nargs="?")
     parser.add_argument("--seconds", type=int, choices=[0, 1800, 7200], default=0)
+    parser.add_argument("--previous", type=Path)
+    parser.add_argument("--candidate", type=Path)
     args = parser.parse_args()
+    if args.mode == "rollback" and not (args.previous and args.candidate):
+        parser.error("rollback requires --previous and --candidate dist directories")
     if args.seconds and args.mode not in ("full", "performance", "release"):
         parser.error("--seconds requires performance, full or release")
     sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
@@ -85,7 +89,9 @@ def main():
                     return 1
             run("pytest", [python, "-W", "error", "-m", "pytest", "-q", "--basetemp",
                            str(Path(folder) / "pytest"), *opts], repo)
-        if complete or mode == "performance":
+        if complete or mode == "offline":
+            run("acceptance", [python, "-m", "scripts.acceptance"], repo)
+        if complete or mode in ("performance", "offline"):
             run("export-load", [python, "-m", "scripts.export_probe", "--seconds",
                                 str(args.seconds)], repo, args.seconds + 300)
         if complete or mode == "security":
@@ -93,7 +99,10 @@ def main():
             run("bandit", [python, "-m", "bandit", "-q", "-r", "src", "run_all.py", "-ll"], repo)
             run("python-audit", [python, "-m", "pip_audit", "--local", "--strict"], repo)
             run("web-audit", [npm, "audit", "--audit-level=high"], web)
-        if mode not in ("security", "performance"):
+        if mode == "rollback":
+            run("rollback", ["node", "web/scripts/rollback.mjs", str(args.previous.resolve()),
+                             str(args.candidate.resolve()), str(out)], ROOT)
+        if mode not in ("security", "performance", "offline", "rollback"):
             if not run("npm-ci", [npm, "ci", "--no-audit", "--no-fund"], web):
                 return 1
             if complete or mode in ("correctness", "ui", "engines"):
