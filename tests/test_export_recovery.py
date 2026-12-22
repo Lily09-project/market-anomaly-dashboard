@@ -1,6 +1,7 @@
 """Failure injection uses only pytest temporary directories."""
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -29,3 +30,12 @@ def test_failed_replace_keeps_previous_version_and_retry_succeeds(tmp_path, monk
     assert target.read_bytes() == '{"revision":2,"values":[0,null,"測試"]}\n'.encode()
     assert hashlib.sha256(target.read_bytes()).hexdigest() == digest
     assert json.loads(target.read_bytes()) == payload
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX static server permissions")
+def test_public_export_remains_readable_by_unprivileged_server(tmp_path):
+    target = tmp_path / "manifest.json"
+    for revision in (1, 2):
+        _write_json(target, {"revision": revision})
+        assert target.stat().st_mode & 0o777 == 0o644
+        assert json.loads(target.read_bytes()) == {"revision": revision}

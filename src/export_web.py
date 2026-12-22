@@ -73,6 +73,9 @@ def _write_json(path: Path, payload: Any) -> str:
     try:
         with handle:
             handle.write(content)
+        # Only finalized public web assets must be readable by the static server.
+        if os.name == "posix":
+            temporary.chmod(0o644)
         temporary.replace(path)
     finally:
         temporary.unlink(missing_ok=True)
