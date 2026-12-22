@@ -10,6 +10,7 @@ from src.corporate_actions import KNOWN_SUSPENSIONS, PRICE_BASIS
 
 import argparse
 import hashlib
+import tempfile
 import io
 import json
 import math
@@ -65,8 +66,17 @@ def _nums(values, digits: int = 6) -> list[float | None]:
 
 def _write_json(path: Path, payload: Any) -> str:
     text = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-    path.write_text(text + "\n", encoding="utf-8", newline="\n")
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    content = (text + "\n").encode("utf-8")
+    # Commit one complete file at a time. A failed write preserves the last readable version.
+    handle = tempfile.NamedTemporaryFile(dir=path.parent, prefix=".export-", delete=False)
+    temporary = Path(handle.name)
+    try:
+        with handle:
+            handle.write(content)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return hashlib.sha256(content).hexdigest()
 
 
 def _segments(states: np.ndarray) -> list[list[int]]:

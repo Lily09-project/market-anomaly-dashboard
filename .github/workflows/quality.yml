@@ -39,6 +39,9 @@ jobs:
           python -m pip check
       - name: Verify public release boundaries
         run: python scripts/verify_release.py
+      - name: Check concurrent export round trips and record latency
+        run: python -m scripts.export_probe
+
       - name: Compile Python sources
         run: python -m compileall -q run_all.py src scripts tests
       - name: Run tests with analytics coverage gate (Q1 ≥ 90%)
