@@ -20,7 +20,7 @@ CPBL = False
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["quick", "full", "correctness", "security", "performance",
-                                         "recovery", "ui", "release"], default="quick", nargs="?")
+                                         "recovery", "ui", "engines", "release"], default="quick", nargs="?")
     parser.add_argument("--seconds", type=int, choices=[0, 1800, 7200], default=0)
     args = parser.parse_args()
     if args.seconds and args.mode not in ("full", "performance", "release"):
@@ -96,7 +96,7 @@ def main():
         if mode not in ("security", "performance"):
             if not run("npm-ci", [npm, "ci", "--no-audit", "--no-fund"], web):
                 return 1
-            if complete or mode in ("correctness", "ui"):
+            if complete or mode in ("correctness", "ui", "engines"):
                 export = ["-m", "src.export_web"] if CPBL else ["run_all.py", "--mode", "sample"]
                 if not run("data", [python, *export], repo):
                     return 1
@@ -104,6 +104,8 @@ def main():
                     if not run(task, [npm, "run", task], web) and task == "build":
                         return 1
                 extra = [] if CPBL else ["--", "--grep-invert", "正式公開"]
+                if mode == "engines":
+                    extra = ["--", "--config", "playwright.engines.config.ts"]
                 run("browser", [npm, "run", "e2e", *extra], web)
                 for name in ("test-results", "playwright-report"):
                     if (web / name).is_dir():
