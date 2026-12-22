@@ -4,7 +4,7 @@
     {
       "label": "baseline",
       "count": 1,
-      "digest": "f2844cb07753ea55d31312e000c259f0bcbe302979e433ee7db9357a51168124",
+      "digest": "f2844cb07753",
       "schema": "2.1",
       "metrics": [
         {
@@ -19,7 +19,7 @@
     {
       "label": "candidate",
       "count": 1,
-      "digest": "bc434f4f2b92765d48f2bf06dd83dd831598e64de67209c0fedf4eb3354ebc4a",
+      "digest": "bc434f4f2b92",
       "schema": "2.1",
       "metrics": [
         {
@@ -34,7 +34,7 @@
     {
       "label": "parallel",
       "count": 5,
-      "digest": "bc434f4f2b92765d48f2bf06dd83dd831598e64de67209c0fedf4eb3354ebc4a",
+      "digest": "bc434f4f2b92",
       "schema": "2.1",
       "metrics": [
         {
@@ -77,7 +77,7 @@
     {
       "label": "parallel",
       "count": 10,
-      "digest": "bc434f4f2b92765d48f2bf06dd83dd831598e64de67209c0fedf4eb3354ebc4a",
+      "digest": "bc434f4f2b92",
       "schema": "2.1",
       "metrics": [
         {
@@ -189,5 +189,6 @@
     ]
   },
   "recoveryMs": 340,
-  "restored": "f2844cb07753ea55d31312e000c259f0bcbe302979e433ee7db9357a51168124"
+  "restored": "f2844cb07753",
+  "digestDisplay": "12-character prefixes only. Full digests are compared at runtime."
 }
