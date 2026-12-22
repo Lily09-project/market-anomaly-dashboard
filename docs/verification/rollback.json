@@ -1,0 +1,194 @@
+{
+  "browser": "156.0.8078.4",
+  "runs": [
+    {
+      "label": "baseline",
+      "count": 1,
+      "digest": "f2844cb07753",
+      "schema": "2.1",
+      "metrics": [
+        {
+          "i": 0,
+          "ms": 770,
+          "heading": "漂亮的回測，\n經得起檢驗嗎？",
+          "resources": 8,
+          "nodes": 1189
+        }
+      ]
+    },
+    {
+      "label": "candidate",
+      "count": 1,
+      "digest": "bc434f4f2b92",
+      "schema": "2.1",
+      "metrics": [
+        {
+          "i": 0,
+          "ms": 453,
+          "heading": "漂亮的回測，\n經得起檢驗嗎？",
+          "resources": 31,
+          "nodes": 1206
+        }
+      ]
+    },
+    {
+      "label": "parallel",
+      "count": 5,
+      "digest": "bc434f4f2b92",
+      "schema": "2.1",
+      "metrics": [
+        {
+          "i": 0,
+          "ms": 982,
+          "heading": "漂亮的回測，\n經得起檢驗嗎？",
+          "resources": 27,
+          "nodes": 1208
+        },
+        {
+          "i": 1,
+          "ms": 1001,
+          "heading": "漂亮的回測，\n經得起檢驗嗎？",
+          "resources": 27,
+          "nodes": 1208
+        },
+        {
+          "i": 2,
+          "ms": 1014,
+          "heading": "漂亮的回測，\n經得起檢驗嗎？",
+          "resources": 27,
+          "nodes": 1208
+        },
+        {
+          "i": 3,
+          "ms": 1020,
+          "heading": "漂亮的回測，\n經得起檢驗嗎？",
+          "resources": 27,
+          "nodes": 1208
+        },
+        {
+          "i": 4,
+          "ms": 989,
+          "heading": "漂亮的回測，\n經得起檢驗嗎？",
+          "resources": 27,
+          "nodes": 1208
+        }
+      ]
+    },
+    {
+      "label": "parallel",
+      "count": 10,
+      "digest": "bc434f4f2b92",
+      "schema": "2.1",
+      "metrics": [
+        {
+          "i": 0,
+          "ms": 2045,
+          "heading": "漂亮的回測，\n經得起檢驗嗎？",
+          "resources": 27,
+          "nodes": 1208
+        },
+        {
+          "i": 1,
+          "ms": 2057,
+          "heading": "漂亮的回測，\n經得起檢驗嗎？",
+          "resources": 27,
+          "nodes": 1208
+        },
+        {
+          "i": 2,
+          "ms": 2042,
+          "heading": "漂亮的回測，\n經得起檢驗嗎？",
+          "resources": 27,
+          "nodes": 1208
+        },
+        {
+          "i": 3,
+          "ms": 2050,
+          "heading": "漂亮的回測，\n經得起檢驗嗎？",
+          "resources": 27,
+          "nodes": 1208
+        },
+        {
+          "i": 4,
+          "ms": 2044,
+          "heading": "漂亮的回測，\n經得起檢驗嗎？",
+          "resources": 27,
+          "nodes": 1208
+        },
+        {
+          "i": 5,
+          "ms": 2043,
+          "heading": "漂亮的回測，\n經得起檢驗嗎？",
+          "resources": 27,
+          "nodes": 1208
+        },
+        {
+          "i": 6,
+          "ms": 2058,
+          "heading": "漂亮的回測，\n經得起檢驗嗎？",
+          "resources": 27,
+          "nodes": 1208
+        },
+        {
+          "i": 7,
+          "ms": 2151,
+          "heading": "漂亮的回測，\n經得起檢驗嗎？",
+          "resources": 27,
+          "nodes": 1208
+        },
+        {
+          "i": 8,
+          "ms": 2040,
+          "heading": "漂亮的回測，\n經得起檢驗嗎？",
+          "resources": 27,
+          "nodes": 1208
+        },
+        {
+          "i": 9,
+          "ms": 2054,
+          "heading": "漂亮的回測，\n經得起檢驗嗎？",
+          "resources": 27,
+          "nodes": 1208
+        }
+      ]
+    }
+  ],
+  "interaction": {
+    "initial": {
+      "JSEventListeners": 183,
+      "Nodes": 1975,
+      "LayoutCount": 1,
+      "TaskDuration": 0.039375,
+      "JSHeapUsedSize": 5142872
+    },
+    "warm": {
+      "JSEventListeners": 196,
+      "Nodes": 1975,
+      "LayoutCount": 33,
+      "TaskDuration": 0.575158,
+      "JSHeapUsedSize": 6166800
+    },
+    "after": {
+      "JSEventListeners": 196,
+      "Nodes": 1975,
+      "LayoutCount": 93,
+      "TaskDuration": 1.153085,
+      "JSHeapUsedSize": 6329928
+    },
+    "latency": [
+      485,
+      58,
+      25,
+      49,
+      17,
+      45,
+      17,
+      34,
+      16,
+      37
+    ]
+  },
+  "recoveryMs": 340,
+  "restored": "f2844cb07753",
+  "digestDisplay": "12-character prefixes only. Full digests are compared at runtime."
+}

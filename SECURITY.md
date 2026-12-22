@@ -22,3 +22,8 @@ Research snapshots uploaded for comparison are treated as untrusted input and ne
 The optional API mode (`--mode api`) requires HTTPS, rejects redirects, validates the response origin, bounds timeouts and response size, and redacts credential-like query values from error messages. CSV exports neutralise spreadsheet formulas.
 
 The project has no authentication layer. A public deployment beyond static hosting must add TLS, edge rate limiting and a logging policy that excludes credential-bearing query strings.
+
+<!-- acceptance-review -->
+## 相依性盤點
+
+[盤點清單](docs/verification/audit.json)列出本機 Python 環境、npm 鎖檔與 Actions 引用。缺漏授權欄位需人工查證。此清單不代表所有圖片、資料來源或套件均已取得再散布授權。

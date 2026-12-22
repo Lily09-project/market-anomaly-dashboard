@@ -290,3 +290,8 @@ market-anomaly-dashboard/
 - 本儲存庫目前沒有附開源授權檔；未經作者同意，請勿重製或再散布程式碼。
 - 資料來源：[FinMind](https://finmind.github.io/)（須標示來源、限非商業用途）、[臺灣證券交易所 OpenAPI](https://openapi.twse.com.tw/)（[政府資料開放授權條款](https://data.gov.tw/license)）。
 - 設計參考的第三方素材授權見 [THIRD_PARTY_DESIGN_NOTICES.txt](THIRD_PARTY_DESIGN_NOTICES.txt)。
+
+<!-- acceptance-review -->
+## 獨立驗收
+
+[測試與驗收證據](docs/TESTING.md) · [效能與截圖](docs/PERFORMANCE.md) · [回滾演練](docs/RECOVERY.md) · [版本紀錄](CHANGELOG.md)

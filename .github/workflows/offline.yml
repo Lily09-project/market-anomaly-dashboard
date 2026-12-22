@@ -1,0 +1,40 @@
+name: Offline assurance
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "28 19 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offline-assurance-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 155
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-dev.lock.txt
+      - run: python -m scripts.acceptance > acceptance.json
+      - name: Run weekly two-hour soak or daily short check
+        shell: bash
+        run: |
+          duration=0
+          if [[ "$(date -u +%u)" == 7 ]]; then duration=7200; fi
+          python -m scripts.export_probe --seconds "$duration" > export.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: offline-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            acceptance.json
+            export.json
+          retention-days: 30
