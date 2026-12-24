@@ -125,6 +125,13 @@ export const RESULT_LABELS: Record<keyof SnapshotResults, string> = {
   cvar99: "CVaR 99%",
 };
 
+/** A name is safe in a file name on every desktop OS; an empty name falls back to the symbol. */
+export function snapshotFilename(snapshot: Snapshot): string {
+  // eslint-disable-next-line no-control-regex
+  const name = snapshot.label.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").replace(/^[\s.-]+|[\s.-]+$/g, "").slice(0, 40);
+  return `snapshot-${name ? `${name}-` : ""}${snapshot.symbol}-${snapshot.fingerprint.slice(0, 8)}.json`;
+}
+
 export interface DiffRow {
   key: string;
   label: string;
@@ -145,4 +152,33 @@ export function diffSnapshots(a: Snapshot, b: Snapshot): DiffRow[] {
     rows.push({ key: `results.${key}`, label: RESULT_LABELS[key], a: a.results[key], b: b.results[key], changed: a.results[key] !== b.results[key] });
   }
   return rows;
+}
+
+/** Text from an imported file must not break the table or turn into markup. */
+const cell = (value: string | number | null) => (value === null ? "—" : String(value).replace(/[\r\n]+/g, " ").replace(/[\\|`*_[\]<>]/g, "\\$&"));
+
+/** A Markdown comparison of two verified snapshots, with full precision and both fingerprints. */
+export function snapshotReport(a: Snapshot, b: Snapshot): string {
+  const rows = diffSnapshots(a, b);
+  const sameData = a.data.input_sha256 === b.data.input_sha256;
+  const describe = (name: string, s: Snapshot) => [
+    `- 快照 ${name}：${cell(s.label || "未命名")}（${cell(s.symbol)}，${cell(s.data.range.start)} 至 ${cell(s.data.range.end)}）`,
+    `  - 指紋：${s.fingerprint}`,
+    `  - 資料指紋：${s.data.input_sha256}`,
+  ];
+  return [
+    "# 研究快照比較報告",
+    "",
+    ...describe("A", a),
+    ...describe("B", b),
+    "",
+    `共 ${rows.filter((row) => row.changed).length} 項不同。${sameData ? "兩份使用相同資料。" : "兩份使用不同資料，差異可能來自資料本身。"}`,
+    "",
+    "| 項目 | 快照 A | 快照 B | 相同？ |",
+    "| --- | ---: | ---: | --- |",
+    ...rows.map((row) => `| ${row.label} | ${cell(row.a)} | ${cell(row.b)} | ${row.changed ? "不同" : "相同"} |`),
+    "",
+    "指紋只檢查內容一致，不能證明來源。",
+    "",
+  ].join("\n");
 }

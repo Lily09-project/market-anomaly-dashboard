@@ -7,7 +7,7 @@ import { SEARCH_THRESHOLD, SymbolSearch, toSymbolOptions } from "../components/S
 import { downloadText } from "../lib/csv";
 import { dayThree } from "../lib/eventStudy";
 import { formatNumber } from "../lib/format";
-import { createSnapshot, diffSnapshots, MAX_SNAPSHOT_BYTES, validateSnapshot, type Snapshot, type ValidationResult } from "../lib/snapshot";
+import { createSnapshot, diffSnapshots, MAX_SNAPSHOT_BYTES, snapshotFilename, snapshotReport, validateSnapshot, type Snapshot, type ValidationResult } from "../lib/snapshot";
 import { logReturns } from "../lib/stress";
 import type { Backtest, Events, Overview, Provenance, Regimes, Stress } from "../lib/types";
 import { useStressWorker } from "../workers/useStressWorker";
@@ -62,7 +62,7 @@ function Creator({ data, schemaVersion }: { data: Data; schemaVersion: string })
       },
     });
     setCreated(snapshot);
-    downloadText(`snapshot-${symbol}-${snapshot.fingerprint.slice(0, 8)}.json`, JSON.stringify(snapshot, null, 2), "application/json");
+    downloadText(snapshotFilename(snapshot), JSON.stringify(snapshot, null, 2), "application/json");
   };
 
   return (
@@ -88,7 +88,7 @@ function Creator({ data, schemaVersion }: { data: Data; schemaVersion: string })
           </label>
         )}
         <label className="field snapshot-label">
-          <span className="label">備註（選填，最多 120 字）</span>
+          <span className="label">快照名稱（選填，最多 120 字）</span>
           <input className="input" value={label} maxLength={120} onChange={(e) => setLabel(e.target.value)} />
         </label>
         {running ? (
@@ -180,6 +180,11 @@ function Comparer() {
         <SnapshotInput id="snapshot-b" label="快照 B" result={b} onResult={setB} />
       </div>
       {differentData && <p className="notice">兩份快照來自不同版本的資料（資料指紋不同），差異可能來自資料本身而不是方法。</p>}
+      {a?.ok && b?.ok && (
+        <button type="button" className="btn" onClick={() => downloadText("snapshot-report.md", snapshotReport(a.snapshot, b.snapshot), "text/markdown;charset=utf-8")}>
+          下載比較報告
+        </button>
+      )}
       {rows && (
         <ScrollRegion label="快照差異">
           <table data-testid="diff-table">

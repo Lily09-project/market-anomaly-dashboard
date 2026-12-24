@@ -9,7 +9,7 @@ import { marketBreadth, selectMarketRows } from "./marketTable";
 import { axisTicks, fittingTicks } from "../components/charts";
 import { parseRoute, routeToHash, type Route } from "./router";
 import type { MarketRow } from "./types";
-import { canonicalJson, createSnapshot, diffSnapshots, MAX_SNAPSHOT_BYTES, validateSnapshot, type SnapshotBody } from "./snapshot";
+import { canonicalJson, createSnapshot, diffSnapshots, MAX_SNAPSHOT_BYTES, snapshotFilename, snapshotReport, validateSnapshot, type SnapshotBody } from "./snapshot";
 import { quantile } from "./stats";
 import { blockBootstrap, histogram, histogramAround, logReturns, summarise, varCvar } from "./stress";
 import type { Segment, StressParity } from "./types";
@@ -163,6 +163,24 @@ describe("research snapshots", () => {
     const noPbo = await createSnapshot(body({ results: { ...snapshot.results, pbo: null } }));
     expect(await validateSnapshot(JSON.stringify(noPbo))).toEqual({ ok: true, snapshot: noPbo });
     expect((await createSnapshot(body({ label: "x".repeat(500) }))).label).toHaveLength(120);
+  });
+
+  it("puts the name in the file name without characters a file system rejects", async () => {
+    const named = await createSnapshot(body({ label: " 基準/成本:0.1% " }));
+    expect(snapshotFilename(named)).toBe(`snapshot-基準-成本-0.1%-${named.symbol}-${named.fingerprint.slice(0, 8)}.json`);
+    const unnamed = await createSnapshot(body({ label: " ../ " }));
+    expect(snapshotFilename(unnamed)).toBe(`snapshot-${unnamed.symbol}-${unnamed.fingerprint.slice(0, 8)}.json`);
+  });
+
+  it("writes a comparison report that imported text cannot break", async () => {
+    const a = await createSnapshot(body({ label: "A|<b>\n# x" }));
+    const b = await createSnapshot(body({ results: { ...a.results, pbo: null } }));
+    const report = snapshotReport(a, b);
+    expect(report).toContain("A\\|\\<b\\> # x");
+    expect(report).toContain("共 1 項不同。兩份使用相同資料。");
+    expect(report).toMatch(/PBO）.*\| — \| 不同 \|/);
+    expect(report).toContain(a.fingerprint);
+    expect(report).toContain(b.fingerprint);
   });
 
   it("rejects tampered, malformed and oversized files with a reason", async () => {

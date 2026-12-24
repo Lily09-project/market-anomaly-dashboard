@@ -5,7 +5,7 @@ import { ScrollRegion } from "../components/ScrollRegion";
 import { Sparkline } from "../components/Sparkline";
 import { Gate } from "../components/States";
 import { formatNumber, formatSignedCount, formatSignedPercent } from "../lib/format";
-import { isEtf, marketBreadth, moveCounts, selectMarketRows } from "../lib/marketTable";
+import { isEtf, marketBreadth, moveCounts, selectMarketRows, turnoverBands } from "../lib/marketTable";
 import { routeToHash, type MarketKind, type MarketSort, type Route } from "../lib/router";
 import type { Overview, TwseMarket } from "../lib/types";
 import "./Market.css";
@@ -32,6 +32,40 @@ function MoveDistribution({ rows }: Pick<TwseMarket, "rows">) {
       </div>
       <div className="moves-note">單位 % · 恰為 2% 或 5% 時歸入幅度較大組</div>
     </figure>
+  );
+}
+
+function TurnoverDistribution({ rows }: Pick<TwseMarket, "rows">) {
+  const bands = useMemo(() => turnoverBands(rows), [rows]);
+  const total = bands.reduce((sum, band) => sum + band.value, 0);
+  if (!total) return null;
+  const labels = ["未滿 1 千萬", "1 千萬–1 億", "1–10 億", "10–100 億", "100 億以上"];
+  return (
+    <section className="card turnover" aria-labelledby="turnover-title">
+      <h2 id="turnover-title">成交值分布</h2>
+      <ScrollRegion label="成交值分布">
+        <table data-testid="turnover-table">
+          <thead>
+            <tr>
+              <th scope="col">單檔成交值</th>
+              <th scope="col" className="num">檔數</th>
+              <th scope="col" className="num">占總成交值</th>
+              <th aria-hidden="true" />
+            </tr>
+          </thead>
+          <tbody>
+            {bands.map((band, i) => (
+              <tr key={labels[i]}>
+                <th scope="row">{labels[i]}</th>
+                <td className="num">{band.count.toLocaleString("zh-TW")}</td>
+                <td className="num">{((band.value / total) * 100).toFixed(1)}%</td>
+                <td className="turnover-bar" aria-hidden="true"><i style={{ width: `${(band.value / total) * 100}%` }} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </ScrollRegion>
+    </section>
   );
 }
 
@@ -164,6 +198,7 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
         </div>
         <MoveDistribution rows={market.rows} />
       </section>
+      <TurnoverDistribution rows={market.rows} />
 
       <section className="quote-board" aria-labelledby="board-title">
         <div className="quote-board-head">

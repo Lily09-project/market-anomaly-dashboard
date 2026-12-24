@@ -161,10 +161,11 @@ test.describe("F6 研究快照", () => {
   test("a downloaded snapshot re-imports with the same fingerprint and a tampered one is rejected", async ({ page }) => {
     await openRoute(page, "/snapshot");
     await page.getByLabel("標的").selectOption("0050");
-    await page.getByLabel(/備註/).fill("E2E 測試");
+    await page.getByLabel(/快照名稱/).fill("E2E 測試");
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "建立並下載快照" }).click();
     const file = await download;
+    expect(file.suggestedFilename()).toMatch(/^snapshot-E2E 測試-0050-[0-9a-f]{8}\.json$/);
     const path = (await file.path())!;
     const text = await readFile(path, "utf8");
     const snapshot = JSON.parse(text);
@@ -182,6 +183,11 @@ test.describe("F6 研究快照", () => {
     await page.getByLabel("快照 B").setInputFiles(path);
     await expect(page.getByTestId("diff-table")).toBeVisible();
     await expect(page.getByTestId("diff-table")).not.toContainText("不同");
+    const reportDownload = page.waitForEvent("download");
+    await page.getByRole("button", { name: "下載比較報告" }).click();
+    const report = await readFile((await (await reportDownload).path())!, "utf8");
+    expect(report).toContain("共 0 項不同");
+    expect(report).toContain(snapshot.fingerprint);
     await expectAccessible(page);
   });
 });
@@ -190,6 +196,7 @@ test.describe("F8 全市場盤後", () => {
   test("search, sort and type filters live in the URL and survive a reload", async ({ page }) => {
     await openRoute(page, "/market");
     await expect(page.getByTestId("market-sample")).toBeVisible();
+    await expect(page.getByTestId("turnover-table").locator("tbody tr")).toHaveCount(5);
     const rows = page.getByTestId("market-table").locator("tbody tr");
     const total = await rows.count();
     expect(total).toBeGreaterThan(10);
