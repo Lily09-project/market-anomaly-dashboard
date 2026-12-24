@@ -27,6 +27,27 @@ describe("strategy lab", () => {
     expect(result.dates).toHaveLength(result.equity.length);
   });
 
+  it("lists trades that multiply to the total return", () => {
+    for (const rule of ["cross", "momentum"] as const) for (const end of [day(120), day(150), day(199)]) {
+      const result = runLab(dates, close, { ...base, rule, end, sellCost: 0.02 })!;
+      expect(result.trades.length).toBeGreaterThan(1);
+      expect(result.trades.reduce((total, t) => total * (1 + t.net), 1) - 1).toBeCloseTo(result.strategy.total, 12);
+    }
+  });
+
+  it("agrees with exact integer arithmetic when averages are often equal", () => {
+    // Prices in whole cents within a narrow range, so many averages tie exactly.
+    const step = mulberry32(5);
+    const cents = dates.map(() => 3330 + Math.floor(step() * 4));
+    for (const [fast, slow] of [[1, 2], [1, 3], [2, 3], [5, 10]] as const) {
+      const sum = (end: number, n: number) => cents.slice(end - n + 1, end + 1).reduce((a, b) => a + b, 0);
+      const long = (i: number) => sum(i, fast) * slow > sum(i, slow) * fast;
+      const entries: string[] = [];
+      for (let i = 30; i < 150; i += 1) if (long(i) && (i === 30 || !long(i - 1))) entries.push(day(i));
+      expect(runLab(dates, cents.map((c) => c / 100), { ...base, fast, slow })!.trades.map((t) => t.entry)).toEqual(entries);
+    }
+  });
+
   it("does not react to prices after the period ends", () => {
     for (const rule of ["cross", "momentum"] as const) {
       const shocked = close.map((p, i) => (i > 150 ? p * 50 : p));
