@@ -2,12 +2,54 @@ import type { Fold } from "./types";
 
 type TradeCost = number | { buy: number; sell: number };
 
+/** Same-date sample, zero risk-free rate and zero target daily return. */
+export function relativeRisk(series: readonly number[], market: readonly number[]) {
+  if (series.length < 2 || series.length !== market.length || !series.every(Number.isFinite) || !market.every(Number.isFinite)) return null;
+  const n = series.length;
+  const mean = series.reduce((sum, r) => sum + r, 0) / n;
+  const base = market.reduce((sum, r) => sum + r, 0) / n;
+  let covariance = 0, variance = 0, downside = 0, equity = 1, high = 1, drawdown = 0, duration = 0, longest = 0;
+  for (const [i, value] of series.entries()) {
+    covariance += (value - mean) * (market[i]! - base);
+    variance += (market[i]! - base) ** 2;
+    downside += Math.min(0, value) ** 2;
+    equity *= 1 + value;
+    high = Math.max(high, equity);
+    drawdown = Math.max(drawdown, 1 - equity / high);
+    duration = equity < high ? duration + 1 : 0;
+    longest = Math.max(longest, duration);
+  }
+  const beta = variance > Number.EPSILON * n ? covariance / variance : null;
+  const annual = n >= 252 && equity > 0 ? equity ** (252 / n) - 1 : null;
+  return {
+    beta, annualAlpha: beta === null ? null : 252 * (mean - beta * base),
+    sortino: downside > 0 ? mean * Math.sqrt(252 * n / downside) : null,
+    calmar: annual !== null && drawdown > 0 ? annual / drawdown : null,
+    longest,
+  };
+}
+
+/** Historical daily losses, worst ceil(5% * n) observations. Negative means a gain. */
+export function dailyTail(returns: readonly number[]) {
+  if (returns.length < 20 || !returns.every(Number.isFinite)) return null;
+  const count = Math.ceil(returns.length / 20);
+  const worst = [...returns].sort((a, b) => a - b).slice(0, count);
+  return {
+    observations: returns.length,
+    count,
+    var95: -worst[count - 1]!,
+    expectedShortfall: -worst.reduce((total, r) => total + r, 0) / count,
+    worstLoss: -worst[0]!,
+  };
+}
+
 export function walkForwardCostScenarios(
   dates: readonly string[], prices: readonly number[], folds: readonly Fold[], costs: readonly TradeCost[],
 ) {
   if (dates.length !== prices.length || !folds.length || prices.some(p => !Number.isFinite(p) || p <= 0)) return null;
   if (costs.flatMap(c => typeof c === "number" ? [c] : [c.buy, c.sell]).some(v => !Number.isFinite(v) || v < 0 || v > 1)) return null;
   const byDate = new Map(dates.map((date, i) => [date, i]));
+  if (byDate.size !== dates.length || dates.some((date, i) => i > 0 && date < dates[i - 1]!)) return null;
   const sums = [0];
   for (const price of prices) sums.push(sums.at(-1)! + price);
   const average = (i: number, n: number) => (sums[i + 1]! - sums[i + 1 - n]!) / n;
@@ -55,6 +97,8 @@ export function walkForwardCostScenarios(
   const trades = changes.reduce((sum, change) => sum + Math.abs(change), 0);
   const exposure = holdings.reduce((sum, value) => sum + value, 0) / holdings.length;
   return {
+    risks: [...nets, benchmark].map(series => relativeRisk(series, benchmark)),
+    tails: [...nets, benchmark].map(dailyTail),
     scenarios: nets.map((net) => metrics(net, trades, exposure)),
     benchmark: metrics(benchmark, 1, 1),
     folds: foldEnds.map((end, index) => {

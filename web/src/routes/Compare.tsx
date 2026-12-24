@@ -1,3 +1,4 @@
+import { Shortlist } from "../components/Shortlist";
 import { useRef, useState } from "react";
 import { useDataset, useDocumentTitle, useRoute } from "../app/hooks";
 import { ChartFrame, LineChart } from "../components/charts";
@@ -76,6 +77,10 @@ function Comparison({ data, route }: { data: Overview; route: CompareRoute }) {
           update({ also: undefined });
         }}>移除標的 C</button>}
       </section>
+      <Shortlist storage="market:watch" title="標的觀察清單" limit={3}
+        options={new Map(symbols.map(item => [item.symbol, item.symbol + " " + item.name]))}
+        current={picked.map(item => item.symbol)} action="套用觀察清單"
+        destination={ids => routeToHash({ name: "compare", symbol: ids[0], against: ids[1], also: ids[2], period })} />
       {rows ? <section className="card">
         <p>{rows[0]!.date} 至 {rows.at(-1)!.date} · {rows.length} 個共同交易日{c ? "（三檔皆有收盤的日期）" : ""}</p>
         {route.date && sharedIndex < 0 && <p className="muted">網址中的日期不在這個比較期間，已顯示最後一個共同交易日。</p>}

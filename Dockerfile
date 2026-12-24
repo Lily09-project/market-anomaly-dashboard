@@ -14,7 +14,7 @@ RUN python run_all.py --mode api --require-api
 FROM node:22-slim@sha256:4b150b48b4116e2a22f2c39cc27025fbf4f153e2078fd3b14d159fdb5c7279da AS web
 WORKDIR /app/web
 COPY web/package.json web/package-lock.json ./
-RUN npm ci --no-audit --no-fund
+RUN --mount=type=cache,target=/root/.npm,sharing=locked npm ci --prefer-offline --no-audit --no-fund
 COPY web ./
 COPY --from=data /app/web/public/data ./public/data
 RUN npm run build && npm run size

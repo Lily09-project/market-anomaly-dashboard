@@ -22,3 +22,11 @@
 [效能與截圖](PERFORMANCE.md) · [既有驗證結果](VERIFICATION_REPORT.md) · [驗收規格](ACCEPTANCE.md)
 
 [架構](ARCHITECTURE.md) · [方法](METHODS.md) · [模型限制](MODEL_CARD.md) · [資料契約](DATA_CONTRACT.md) · [發布清單](RELEASE_CHECKLIST.md)
+
+## 收藏與比較回歸
+
+在已安裝鎖定依賴的環境中執行 `python verify.py workflows`。工具取目前 HEAD 的乾淨副本，執行快照復原與重用測試、前端檢查、建置及操作流程。報告位於 `reports/verification/`。完整驗證仍使用 `python verify.py full`。
+
+- 快照位元組與權限相同時必須保留修改時間。同長度內容損毀、截斷都必須重建並符合獨立預期雜湊。
+- 清單應排除無效與重複項目，保留使用者順序。禁止儲存時仍可操作。跨分頁清除後不得保留舊選擇。
+- 瀏覽器重載後應保留兩項選擇。既有品質工作流程透過 pytest、Vitest 和 Playwright 自動收錄這些測試。
