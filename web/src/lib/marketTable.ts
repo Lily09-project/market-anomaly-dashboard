@@ -47,6 +47,22 @@ export function marketBreadth(rows: MarketRow[]): { up: number; down: number; fl
   return { up, down, flat: rows.length - up - down, value };
 }
 
+/** Upper bounds (TWD) of the turnover bands; the last band is open-ended. A value on a bound goes to the higher band. */
+export const TURNOVER_BOUNDS = [1e7, 1e8, 1e9, 1e10] as const;
+
+/** Securities and total turnover per band. Zero turnover counts in the lowest band; missing values are left out. */
+export function turnoverBands(rows: MarketRow[]): { count: number; value: number }[] {
+  const bands = Array.from({ length: TURNOVER_BOUNDS.length + 1 }, () => ({ count: 0, value: 0 }));
+  for (const row of rows) {
+    const value = row[5];
+    if (value === null || value === undefined) continue;
+    const band = bands[TURNOVER_BOUNDS.filter((bound) => value >= bound).length]!;
+    band.count += 1;
+    band.value += value;
+  }
+  return bands;
+}
+
 /** Signed returns, ordered from losses to gains. Exact thresholds go outward. */
 export function moveCounts(rows: MarketRow[]): number[] {
   const bins = [0, 0, 0, 0, 0, 0, 0];
