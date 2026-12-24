@@ -6,7 +6,7 @@ import { pickSymbol } from "./Common";
 import { SEARCH_THRESHOLD, SymbolSearch, toSymbolOptions } from "./SymbolSearch";
 import "./SymbolBar.css";
 
-type AnalysisRoute = Extract<Route, { name: "home" | "regimes" | "events" | "backtest" | "stress" }>;
+type AnalysisRoute = Extract<Route, { name: "home" | "regimes" | "events" | "backtest" | "stress" | "risk" | "lab" }>;
 
 const PERIODS: { value: Period; label: string }[] = [
   { value: "all", label: "全部" },

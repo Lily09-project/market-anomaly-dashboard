@@ -10,6 +10,8 @@ const ROUTES = [
   "/events",
   "/backtest",
   "/stress",
+  "/risk",
+  "/lab",
   "/snapshot",
   "/compare",
   "/data",

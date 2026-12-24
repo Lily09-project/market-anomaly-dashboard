@@ -1,0 +1,42 @@
+import { expect, fetchJson, openRoute, test } from "./fixtures";
+import type { Backtest, Overview } from "../src/lib/types";
+
+test("the lab reproduces the exported full-period Sharpe ratios", async ({ page }) => {
+  // Same rule, same 10 bp cost, two implementations: Python for the export, TypeScript in the browser.
+  const [overview, backtest] = [await fetchJson<Overview>(page, "overview.json"), await fetchJson<Backtest>(page, "backtest.json")];
+  const symbol = overview.symbols.find((s) => !s.is_control)!.symbol;
+  const result = backtest.symbols[symbol]!;
+  for (const cell of [0, result.best_is, result.grid.length - 1]) {
+    const [fast, slow] = result.grid[cell]!;
+    await openRoute(page, `/lab?symbol=${symbol}&fast=${fast}&slow=${slow}&fee=10`);
+    const shown = page.getByTestId("lab-metrics").locator("tbody tr").first().locator("td").nth(3);
+    await expect(shown).toHaveText(result.full_sharpe[cell]!.toFixed(2).replace("-0.00", "0.00"));
+  }
+});
+
+test("lab settings live in the address and invalid ones explain themselves", async ({ page }) => {
+  await openRoute(page, "/lab");
+  await page.getByLabel("短均線（日）").fill("5");
+  await expect(page).toHaveURL(/fast=5/);
+  await page.getByLabel("規則").selectOption("momentum");
+  await expect(page.getByLabel("短均線（日）")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByLabel("規則")).toHaveValue("momentum");
+  await openRoute(page, "/lab?fast=60&slow=20");
+  await expect(page.getByText("這組設定無法試算")).toBeVisible();
+});
+
+test("risk page follows the window, benchmark and symbol", async ({ page }) => {
+  await openRoute(page, "/risk");
+  const vol = page.getByTestId("risk-vol");
+  await expect(vol).toHaveText(/%$/);
+  const before = await vol.textContent();
+  await page.getByRole("radio", { name: "250 日" }).check();
+  await expect(page).toHaveURL(/window=250/);
+  await expect(vol).not.toHaveText(before!);
+  await expect(page.getByTestId("risk-episodes").locator("tbody tr").first()).toBeVisible();
+  // The state table must account for every daily return.
+  const overview = await fetchJson<Overview>(page, "overview.json");
+  const days = await page.getByTestId("risk-states").locator("tbody tr td:nth-child(2)").allTextContents();
+  expect(days.reduce((sum, text) => sum + Number(text), 0)).toBe(overview.dates.length - 1);
+});

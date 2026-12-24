@@ -31,6 +31,8 @@ const PATHS = {
   ),
   forecast: <path d="M3 3v18h18M7 16l5-6 4 2 5-6m-4 0h4v4" />,
   stress: <path d="M21 12h-3.5l-2.8 8L9.3 4l-2.8 8H3" />,
+  risk: <path d="M3 5l5 9 4-5 4 10 5-8M3 21h18" />,
+  lab: <path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 15h9" />,
   market: (
     <>
       <path d="M3 3v18h18" />

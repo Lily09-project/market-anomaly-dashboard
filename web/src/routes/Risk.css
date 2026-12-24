@@ -1,0 +1,11 @@
+.risk-controls { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3) var(--space-5); }
+.risk-controls .field { flex: 0 1 18rem; min-width: 0; }
+.lab-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: var(--space-3); align-items: end; }
+.lab-controls .field { min-width: 0; }
+.lab-controls .input { width: 100%; }
+.lab-trades { max-height: 26rem; }
+.risk-page table th[scope="row"],
+.risk-page table td { white-space: nowrap; }
+.risk-page .table-scroll + p,
+.risk-page .lab-controls + p,
+.risk-page .risk-controls + p { margin-top: var(--space-3); }
