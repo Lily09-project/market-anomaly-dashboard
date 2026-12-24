@@ -11,7 +11,7 @@ import json
 import math
 import re
 import shutil
-import subprocess
+import subprocess  # nosec B404
 import sys
 from pathlib import Path
 
@@ -25,9 +25,10 @@ DOCS = ["README.md", "CHANGELOG.md", "SECURITY.md", "CONTRIBUTING.md", *(f"docs/
 
 
 def run(command: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
+    # The commands are fixed argument lists written in this file; no shell and no outside input.
     executable = shutil.which(command[0]) or command[0]
     return subprocess.run([executable, *command[1:]], cwd=cwd, capture_output=True, text=True,
-                          encoding="utf-8", errors="replace", check=False, timeout=300)
+                          encoding="utf-8", errors="replace", check=False, timeout=300)  # nosec B603
 
 
 def mutation(allow_dirty: bool = False) -> tuple[dict, list[str]]:
