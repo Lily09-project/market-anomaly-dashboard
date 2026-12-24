@@ -183,6 +183,11 @@ describe("research snapshots", () => {
     expect(report).toContain(b.fingerprint);
   });
 
+  it("does not let an imported name become a link in the report", async () => {
+    const a = await createSnapshot(body({ label: "https://a.test WWW.b.test c@d.test &lt; ~~x~~ 0.1%" }));
+    expect(snapshotReport(a, a)).toContain("https\\://a.test WWW\\.b.test c\\@d.test \\&lt; \\~\\~x\\~\\~ 0.1%");
+  });
+
   it("rejects tampered, malformed and oversized files with a reason", async () => {
     const snapshot = await createSnapshot(body());
     const tampered = { ...snapshot, results: { ...snapshot.results, pbo: 0.01 } };

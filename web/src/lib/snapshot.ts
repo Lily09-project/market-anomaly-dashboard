@@ -154,8 +154,9 @@ export function diffSnapshots(a: Snapshot, b: Snapshot): DiffRow[] {
   return rows;
 }
 
-/** Text from an imported file must not break the table or turn into markup. */
-const cell = (value: string | number | null) => (value === null ? "—" : String(value).replace(/[\r\n]+/g, " ").replace(/[\\|`*_[\]<>]/g, "\\$&"));
+/** Text from an imported file must not break the table or turn into markup, including links that GitHub makes from bare addresses. */
+const cell = (value: string | number | null) =>
+  value === null ? "—" : String(value).replace(/[\r\n]+/g, " ").replace(/[\\|`*_[\]<>&~@]|:(?=\/\/)|(?<=www)\./gi, "\\$&");
 
 /** A Markdown comparison of two verified snapshots, with full precision and both fingerprints. */
 export function snapshotReport(a: Snapshot, b: Snapshot): string {
