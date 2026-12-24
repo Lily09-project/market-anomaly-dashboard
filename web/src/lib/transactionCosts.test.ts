@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailyTail, walkForwardCostScenarios } from "./transactionCosts";
+import { relativeRisk, dailyTail, walkForwardCostScenarios } from "./transactionCosts";
 
 describe("walk-forward cost scenarios", () => {
   it("charges the initial entry and a switch across folds without changing buy and hold", () => {
@@ -43,4 +43,17 @@ it("rejects duplicate or reversed trading dates", () => {
   for (const dates of [["1", "2", "2", "3"], ["1", "2", "3", "1"]]) {
     expect(walkForwardCostScenarios(dates, [1, 2, 3, 4], [fold], [0])).toBeNull();
   }
+});
+
+it("measures benchmark sensitivity, downside and unrecovered underwater days", () => {
+  const risk = relativeRisk([0.021, -0.019, 0.001], [0.01, -0.01, 0])!;
+  expect(risk.beta).toBeCloseTo(2);
+  expect(risk.annualAlpha).toBeCloseTo(0.252);
+  expect(risk.sortino).toBeCloseTo(0.001 * Math.sqrt(756) / 0.019);
+  expect(risk.longest).toBe(2);
+  expect(risk.calmar).toBeNull();
+  expect(relativeRisk([1], [])).toBeNull();
+  expect(relativeRisk([0, 0], [0, 0])).toEqual({ beta: null, annualAlpha: null, sortino: null, calmar: null, longest: 0 });
+  const year = [-0.1, 0.2, ...Array<number>(250).fill(0)];
+  expect(relativeRisk(year, year)?.calmar).toBeCloseTo(0.8);
 });

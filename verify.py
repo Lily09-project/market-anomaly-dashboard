@@ -94,6 +94,7 @@ def main():
         if complete or mode == "offline":
             run("acceptance", [python, "-m", "scripts.acceptance"], repo)
         if complete or mode in ("performance", "offline"):
+            run("snapshot-benchmark", [python, "-m", "scripts.snapshot_benchmark"], repo)
             run("export-load", [python, "-m", "scripts.export_probe", "--seconds",
                                 str(args.seconds)], repo, args.seconds + 300)
         if complete or mode == "security":

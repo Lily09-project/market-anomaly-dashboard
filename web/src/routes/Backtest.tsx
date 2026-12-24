@@ -18,7 +18,7 @@ import "./Backtest.css";
 
 type BacktestRoute = Extract<Route, { name: "backtest" }>;
 
-function CostScenario({ dates, prices, result }: { dates: string[]; prices: number[]; result: BacktestResult }) {
+function CostScenario({ symbol, dates, prices, result }: { symbol: string; dates: string[]; prices: number[]; result: BacktestResult }) {
   const [fee, setFee] = useState("10");
   const [slippage, setSlippage] = useState("0");
   const [sellTax, setSellTax] = useState("0");
@@ -56,7 +56,7 @@ function CostScenario({ dates, prices, result }: { dates: string[]; prices: numb
       {comparison ? (
         <>
         <button type="button" className="btn" onClick={() => downloadText("backtest-scenario.json",
-          JSON.stringify({ start: folds[0]?.test_start, end: folds.at(-1)?.test_end,
+          JSON.stringify({ symbol, benchmark: "buy-and-hold", annualization: 252, start: folds[0]?.test_start, end: folds.at(-1)?.test_end,
             parameters: folds.map(f => [f.test_start, f.params]), original_cost: result.cost_per_trade,
             fee_bps: Number(fee), slippage_bps: Number(slippage), sell_tax_bps: Number(sellTax),
             results: comparison }, null, 2), "application/json")}>下載情境報告</button>
@@ -72,6 +72,23 @@ function CostScenario({ dates, prices, result }: { dates: string[]; prices: numb
             ))}</tbody>
           </table>
         </ScrollRegion>
+        <h3>下行風險與基準敏感度</h3>
+        <ScrollRegion label="下行風險與基準敏感度">
+          <table>
+            <thead><tr><th scope="col">情境</th><th scope="col">Sortino</th><th scope="col">Calmar</th><th scope="col">最長回撤日數</th><th scope="col">Beta</th><th scope="col">年化 Alpha</th></tr></thead>
+            <tbody>{comparison.risks.map((risk, i) => risk && (
+              <tr key={i}>
+                <th scope="row">{["原設定", "自訂成本", "買進持有"][i]}</th>
+                <td className="num">{formatNumber(risk.sortino, 2)}</td>
+                <td className="num">{formatNumber(risk.calmar, 2)}</td>
+                <td className="num">{risk.longest}</td>
+                <td className="num">{formatNumber(risk.beta, 2)}</td>
+                <td className="num">{formatPercent(risk.annualAlpha, 2)}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </ScrollRegion>
+        <p className="small muted">基準為同標的買進持有，Beta 衡量對基準的敏感度，Alpha 是每日迴歸截距乘 252。無風險利率與目標報酬均設為零。Sortino 以全部交易日計算下行偏差。Calmar 為年化複合報酬除以最大回撤，需滿 252 日。回撤日數包含期末尚未回復前高的交易日。無法估計時顯示空值。</p>
         <h3>樣本外單日尾端風險</h3>
         {comparison.tails[0] ? (
           <>
@@ -436,7 +453,7 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
         </p>
       </div>
       </section>
-      <CostScenario dates={overview.dates} prices={prices} result={result} />
+      <CostScenario key={symbol} symbol={symbol} dates={overview.dates} prices={prices} result={result} />
     </div>
   );
 }
