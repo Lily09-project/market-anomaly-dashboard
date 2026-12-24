@@ -53,10 +53,20 @@
         "width": 1440,
         "height": 760
       },
-      "clicks": [".symbol-search-input"],
+      "clicks": [
+        ".symbol-search-input"
+      ],
       "type": "23",
       "keepFocus": true,
       "waitFor": ".symbol-search-list li"
+    },
+    {
+      "file": "risk.png",
+      "route": "/risk"
+    },
+    {
+      "file": "lab.png",
+      "route": "/lab"
     }
   ]
 }

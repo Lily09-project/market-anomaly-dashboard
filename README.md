@@ -110,6 +110,8 @@
 | ![市場狀態畫面](docs/screenshots/regimes.png) | ![異常事件畫面](docs/screenshots/events.png) |
 | **誠實回測** | **壓力測試** |
 | ![誠實回測畫面](docs/screenshots/backtest.png) | ![壓力測試畫面](docs/screenshots/stress.png) |
+| **風險變化** | **策略試算** |
+| ![風險變化畫面](docs/screenshots/risk.png) | ![策略試算畫面](docs/screenshots/lab.png) |
 
 截圖使用正式網站的 FinMind 歷史快照與證交所盤後資料（截至 2026-12-18）。在 `web/` 執行 `npm run screenshots` 會從正式網站重拍；改版尚未上線時，可把正式資料放進 `web/public/data/`、執行 `npm run build` 與 `npm run preview`，再以 `npm run screenshots -- http://localhost:4173/` 對本機建置拍攝。截圖清單在 [`docs/screenshots/shots.json`](docs/screenshots/shots.json)。
 

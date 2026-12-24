@@ -1,6 +1,6 @@
 // Retake the README screenshots from the live GitHub Pages site.
 //
-// Usage (from web/):  npm run screenshots [-- <site-url>]
+// Usage (from web/):  npm run screenshots [-- <site-url> [file.png ...]]
 // The shot list and default site URL live in ../docs/screenshots/shots.json.
 // Images are written next to that file, so the README always shows what is
 // actually deployed. Run it after a visual change has been merged and deployed.
@@ -13,10 +13,12 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const outDir = path.resolve(here, "..", "..", "docs", "screenshots");
 const config = JSON.parse(readFileSync(path.join(outDir, "shots.json"), "utf8"));
 const base = process.argv[2] ?? config.site;
+const only = process.argv.slice(3);
 
 const browser = await chromium.launch();
 try {
   for (const shot of config.shots) {
+    if (only.length && !only.includes(shot.file)) continue;
     const context = await browser.newContext({
       viewport: shot.viewport ?? { width: 1440, height: 1000 },
       deviceScaleFactor: 1,
