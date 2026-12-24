@@ -55,8 +55,8 @@ test.describe("Q4/Q5 navigation, keyboard and accessibility", () => {
     expect(durationMs).toBe(220);
   });
 
-  test("every page keeps one palette under both system color preferences", async ({ page }) => {
-    // Runs axe on every route twice; allow a busy local machine more time. CI keeps the default.
+  for (const colorScheme of ["light", "dark"] as const) test(`every page keeps one palette under the ${colorScheme} system color preference`, async ({ page }) => {
+    // Runs axe on every route; allow a busy local machine more time. CI keeps the default.
     test.slow(!process.env.CI, "many axe passes on a shared local CPU");
     await page.addInitScript((key) => {
       try {
@@ -66,24 +66,22 @@ test.describe("Q4/Q5 navigation, keyboard and accessibility", () => {
       }
     }, LEGACY_THEME_KEY);
 
-    for (const colorScheme of ["light", "dark"] as const) {
-      await page.emulateMedia({ colorScheme });
-      for (const route of ROUTES) {
-        await openRoute(page, route);
-        await page.locator(".state-loading").waitFor({ state: "detached" });
-        await expect(page.getByLabel("介面主題")).toHaveCount(0);
-        const appearance = await page.locator("html").evaluate((root) => ({
-          dataTheme: root.getAttribute("data-theme"),
-          colorScheme: getComputedStyle(root).colorScheme,
-          background: getComputedStyle(document.body).backgroundColor,
-        }));
-        expect(appearance).toEqual({
-          dataTheme: null,
-          colorScheme: "dark",
-          background: FIXED_BACKGROUND,
-        });
-        await expectAccessible(page);
-      }
+    await page.emulateMedia({ colorScheme });
+    for (const route of ROUTES) {
+      await openRoute(page, route);
+      await page.locator(".state-loading").waitFor({ state: "detached" });
+      await expect(page.getByLabel("介面主題")).toHaveCount(0);
+      const appearance = await page.locator("html").evaluate((root) => ({
+        dataTheme: root.getAttribute("data-theme"),
+        colorScheme: getComputedStyle(root).colorScheme,
+        background: getComputedStyle(document.body).backgroundColor,
+      }));
+      expect(appearance).toEqual({
+        dataTheme: null,
+        colorScheme: "dark",
+        background: FIXED_BACKGROUND,
+      });
+      await expectAccessible(page);
     }
   });
 

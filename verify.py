@@ -17,18 +17,23 @@ PORT = 4272
 CPBL = False
 
 
+SITE = ("benchmark", "stress", "accessibility", "visual", "compatibility")
+CHECKS = ("mutation", "data-quality", "architecture", "dependencies", "documentation")
+MODES = ("workflows", "quick", "full", "correctness", "security", "performance", "recovery", "ui", "engines",
+         "offline", "rollback", "release", *SITE, *CHECKS)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["workflows", "quick", "full", "correctness", "security", "performance",
-                                         "recovery", "ui", "engines", "offline", "rollback", "release"], default="quick", nargs="?")
+    parser.add_argument("mode", choices=MODES, default="quick", nargs="?")
     parser.add_argument("--seconds", type=int, choices=[0, 1800, 7200], default=0)
-    parser.add_argument("--previous", type=Path)
+    parser.add_argument("--previous", type=Path, help="earlier dist to compare with (rollback, benchmark, visual)")
     parser.add_argument("--candidate", type=Path)
     args = parser.parse_args()
     if args.mode == "rollback" and not (args.previous and args.candidate):
         parser.error("rollback requires --previous and --candidate dist directories")
-    if args.seconds and args.mode not in ("full", "performance", "release"):
-        parser.error("--seconds requires performance, full or release")
+    if args.seconds and args.mode not in ("full", "performance", "release", "stress"):
+        parser.error("--seconds requires performance, stress, full or release")
     sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     out = ROOT / "reports" / "verification" / f"{stamp}-{sha[:8]}"
@@ -105,10 +110,23 @@ def main():
         if mode == "rollback":
             run("rollback", ["node", "web/scripts/rollback.mjs", str(args.previous.resolve()),
                              str(args.candidate.resolve()), str(out)], ROOT)
-        if mode not in ("security", "performance", "offline", "rollback"):
+        if mode in CHECKS and mode not in ("mutation", "data-quality"):
+            run(mode, [python, "-m", "scripts.quality_checks", mode], repo)
+        elif mode not in ("security", "performance", "offline", "rollback"):
             if not run("npm-ci", [npm, "ci", "--no-audit", "--no-fund"], web):
                 return 1
-            if complete or mode in ("correctness", "ui", "engines", "workflows"):
+            if mode == "mutation":
+                run(mode, [python, "-m", "scripts.quality_checks", mode], repo)
+            elif mode == "data-quality" or mode in SITE:
+                if not run("data", [python, *(["-m", "src.export_web"] if CPBL else ["run_all.py", "--mode", "sample"])], repo):
+                    return 1
+                if mode == "data-quality":
+                    run(mode, [python, "-m", "scripts.quality_checks", mode], repo)
+                elif run("build", [npm, "run", "build"], web):
+                    previous = ["--previous", str(args.previous.resolve())] if args.previous else []
+                    run(mode, ["node", "scripts/site-check.mjs", mode, "--out", str(out), "--seconds", str(args.seconds), *previous],
+                        web, args.seconds + 1800)
+            elif complete or mode in ("correctness", "ui", "engines", "workflows"):
                 export = ["-m", "src.export_web"] if CPBL else ["run_all.py", "--mode", "sample"]
                 if not run("data", [python, *export], repo):
                     return 1

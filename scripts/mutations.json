@@ -1,0 +1,38 @@
+[
+  {
+    "file": "web/src/lib/strategyLab.ts",
+    "find": "const next = signal[i - 1]!;",
+    "replace": "const next = signal[i]!;",
+    "test": "src/lib/strategyLab.test.ts"
+  },
+  {
+    "file": "web/src/lib/strategyLab.ts",
+    "find": "next > held ? buyCost : next < held ? sellCost : 0",
+    "replace": "next > held ? sellCost : next < held ? buyCost : 0",
+    "test": "src/lib/strategyLab.test.ts"
+  },
+  {
+    "file": "web/src/lib/rollingRisk.ts",
+    "find": "beta: bb > flat ? ab / bb : null",
+    "replace": "beta: aa > flat ? ab / aa : null",
+    "test": "src/lib/rollingRisk.test.ts"
+  },
+  {
+    "file": "web/src/lib/rollingRisk.ts",
+    "find": "if (close[i]! >= close[peak]!) {",
+    "replace": "if (close[i]! > close[peak]!) {",
+    "test": "src/lib/rollingRisk.test.ts"
+  },
+  {
+    "file": "src/analytics/backtest.py",
+    "find": "held = positions[:-1]",
+    "replace": "held = positions[1:]",
+    "test": "tests/test_independent_oracle.py"
+  },
+  {
+    "file": "src/analytics/stats.py",
+    "find": "return float(np.max(1 - equity / peaks))",
+    "replace": "return float(np.mean(1 - equity / peaks))",
+    "test": "tests/test_analytics.py"
+  }
+]

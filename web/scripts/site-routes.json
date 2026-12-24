@@ -1,0 +1,42 @@
+{
+  "operations": [
+    100,
+    500,
+    1000
+  ],
+  "routes": [
+    {
+      "path": "/"
+    },
+    {
+      "path": "/regimes"
+    },
+    {
+      "path": "/events"
+    },
+    {
+      "path": "/backtest"
+    },
+    {
+      "path": "/stress"
+    },
+    {
+      "path": "/risk"
+    },
+    {
+      "path": "/lab"
+    },
+    {
+      "path": "/snapshot"
+    },
+    {
+      "path": "/compare"
+    },
+    {
+      "path": "/data"
+    },
+    {
+      "path": "/market"
+    }
+  ]
+}
