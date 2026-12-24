@@ -1,6 +1,6 @@
 # Market Regime Lab · 市場狀態實驗室
 
-[一鍵驗證、復原操作與本機效能數據](docs/VERIFICATION_REPORT.md) · Windows 快速檢查 `verify.bat quick`
+[一鍵驗證、復原操作與本機效能數據](docs/VERIFICATION_REPORT.md) · Windows 快速檢查 `verify.bat quick` · [參與開發](CONTRIBUTING.md) · [後續規劃](docs/ROADMAP.md)
 
 [![Quality Gate](https://github.com/Lily09-project/market-anomaly-dashboard/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/Lily09-project/market-anomaly-dashboard/actions/workflows/quality.yml)
 [![Quality & Security](https://github.com/Lily09-project/market-anomaly-dashboard/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/Lily09-project/market-anomaly-dashboard/actions/workflows/security.yml)
@@ -47,6 +47,8 @@
 | 市場現在處於哪一種狀態？ | 市場狀態 | 高斯隱藏馬可夫模型（Baum-Welch 估計、Viterbi 解碼） |
 | 大漲大跌之後，報酬可以預測嗎？ | 異常事件 | 只用過去資料的事件偵測與累積異常報酬（CAR） |
 | 漂亮的回測，是實力還是運氣？ | 誠實回測 | 樣本外 walk-forward、PBO（CSCV）、Deflated Sharpe |
+| 風險怎麼隨時間改變？跌下去多久才回來？ | 風險變化 | 滾動波動、相關與 Beta，回撤與復原天數，各市場狀態的表現，站上 60 日均線的比例 |
+| 自己訂的規則，扣掉成本還剩多少？ | 策略試算 | 均線交叉與動能規則，自訂期間與成本，逐筆交易明細與報告下載 |
 | 接下來一段時間，壞情況會虧多少？ | 壓力測試 | 區塊拔靴法 Monte Carlo、VaR／CVaR |
 
 ## 3 分鐘 Demo 路線

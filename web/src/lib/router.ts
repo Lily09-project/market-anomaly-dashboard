@@ -8,6 +8,8 @@ export type Route =
   | { name: "events"; symbol?: string; date?: string }
   | { name: "backtest"; symbol?: string; cell?: number }
   | { name: "stress"; symbol?: string; horizon?: number; block?: number; paths?: number }
+  | { name: "risk"; symbol?: string; against?: string; window?: number }
+  | { name: "lab"; symbol?: string; rule?: "momentum"; fast?: number; slow?: number; start?: string; end?: string; fee?: number; tax?: number }
   | { name: "market"; q?: string; sort?: MarketSort; desc?: boolean; kind?: MarketKind }
   | { name: "compare"; symbol?: string; against?: string; also?: string; period?: Period; date?: string }
   | { name: "forecast"; market?: "us"; symbol?: string }
@@ -24,6 +26,9 @@ export const STRESS_LIMITS = {
   block: [1, 60],
   paths: [100, 20000],
 } as const;
+
+export const RISK_WINDOWS = [20, 60, 120, 250] as const;
+export const LAB_LIMITS = { fast: [1, 249], slow: [2, 250], fee: [0, 100], tax: [0, 100] } as const;
 
 function intParam(params: URLSearchParams, key: string): number | undefined {
   const raw = params.get(key);
@@ -62,6 +67,18 @@ export function parseRoute(hash: string): Route {
         block: bounded(intParam(params, "block"), STRESS_LIMITS.block),
         paths: bounded(intParam(params, "paths"), STRESS_LIMITS.paths),
       };
+    case "risk": {
+      const window = intParam(params, "window");
+      return { name: "risk", symbol, against: params.get("against") || undefined, window: (RISK_WINDOWS as readonly (number | undefined)[]).includes(window) ? window : undefined };
+    }
+    case "lab": {
+      const date = (key: string) => { const text = params.get(key) ?? ""; return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : undefined; };
+      const limited = (key: keyof typeof LAB_LIMITS) => bounded(intParam(params, key), LAB_LIMITS[key]);
+      return {
+        name: "lab", symbol, rule: params.get("rule") === "momentum" ? "momentum" : undefined,
+        fast: limited("fast"), slow: limited("slow"), start: date("start"), end: date("end"), fee: limited("fee"), tax: limited("tax"),
+      };
+    }
     case "market": {
       const sort = params.get("sort");
       const kind = params.get("kind");
@@ -108,6 +125,10 @@ export function routeToHash(route: Route): string {
       return `#/backtest${query({ symbol: route.symbol, cell: route.cell })}`;
     case "stress":
       return `#/stress${query({ symbol: route.symbol, horizon: route.horizon, block: route.block, paths: route.paths })}`;
+    case "risk":
+      return `#/risk${query({ symbol: route.symbol, against: route.against, window: route.window })}`;
+    case "lab":
+      return `#/lab${query({ symbol: route.symbol, rule: route.rule, fast: route.fast, slow: route.slow, start: route.start, end: route.end, fee: route.fee, tax: route.tax })}`;
     case "market":
       return `#/market${query({ q: route.q, sort: route.sort, desc: route.desc ? 1 : undefined, kind: route.kind })}`;
     case "compare":

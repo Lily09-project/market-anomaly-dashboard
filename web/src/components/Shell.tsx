@@ -9,7 +9,7 @@ const MOBILE_PRIMARY = new Set<Route["name"]>(["home", "events", "market", "comp
 
 /** Sidebar groups on desktop; phones flatten them into the bottom tab bar. */
 const NAV_GROUPS: { id: string; label: string; names: Route["name"][] }[] = [
-  { id: "analysis", label: "分析", names: ["home", "regimes", "events", "backtest", "stress"] },
+  { id: "analysis", label: "分析", names: ["home", "regimes", "events", "backtest", "lab", "stress", "risk"] },
   { id: "market", label: "市場", names: ["market", "forecast", "compare"] },
   { id: "tools", label: "工具", names: ["snapshot", "data"] },
 ];
@@ -21,7 +21,9 @@ function navItems(symbol: string | undefined, forecastRoute: Extract<Route, { na
     { route: { name: "regimes", symbol }, label: "市場狀態", match: ["regimes"] },
     { route: { name: "events", symbol }, label: "異常事件", match: ["events"] },
     { route: { name: "backtest", symbol }, label: "誠實回測", match: ["backtest"] },
+    { route: { name: "lab", symbol }, label: "策略試算", match: ["lab"] },
     { route: { name: "stress", symbol }, label: "壓力測試", match: ["stress"] },
+    { route: { name: "risk", symbol }, label: "風險變化", match: ["risk"] },
     { route: { name: "market" }, label: "全市場", match: ["market"] },
     { route: forecastRoute, label: "風險預測", match: ["forecast"] },
     { route: { name: "compare", symbol }, label: "標的比較", match: ["compare"] },
