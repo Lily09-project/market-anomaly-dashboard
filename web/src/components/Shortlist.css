@@ -1,0 +1,17 @@
+.shortlist summary {
+  cursor: pointer;
+  padding-block: .7rem;
+  font-weight: 700;
+}
+.shortlist-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-block: .45rem;
+  overflow-wrap: anywhere;
+}
+.shortlist-actions strong { flex: 1 1 9rem; }
+.shortlist .btn { min-height: 44px; white-space: normal; }
+.shortlist ol { padding-inline-start: 1.5rem; max-width: 36rem; }
+.shortlist li { border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); }

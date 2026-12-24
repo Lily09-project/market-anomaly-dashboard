@@ -67,6 +67,12 @@ def _nums(values, digits: int = 6) -> list[float | None]:
 def _write_json(path: Path, payload: Any) -> str:
     text = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     content = (text + "\n").encode("utf-8")
+    # A byte comparison also detects corruption of the same length.
+    if path.is_file() and not path.is_symlink():
+        info = path.stat()
+        public = os.name != "posix" or (info.st_mode & 0o7777) == 0o644
+        if public and info.st_size == len(content) and path.read_bytes() == content:
+            return hashlib.sha256(content).hexdigest()
     # Commit one complete file at a time. A failed write preserves the last readable version.
     handle = tempfile.NamedTemporaryFile(dir=path.parent, prefix=".export-", delete=False)
     temporary = Path(handle.name)

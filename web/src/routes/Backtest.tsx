@@ -72,6 +72,27 @@ function CostScenario({ dates, prices, result }: { dates: string[]; prices: numb
             ))}</tbody>
           </table>
         </ScrollRegion>
+        <h3>樣本外單日尾端風險</h3>
+        {comparison.tails[0] ? (
+          <>
+            <p className="small muted">共 {comparison.tails[0].observations} 日，取報酬最低的 {comparison.tails[0].count} 日（5% 向上取整）。VaR 為這組的最低損失，ES 為平均損失。正數代表損失，負數代表獲利。歷史結果無法限制未來損失。</p>
+            <ScrollRegion label="歷史單日損失比較">
+              <table>
+                <thead><tr><th scope="col">情境</th><th scope="col">VaR 95%</th><th scope="col">ES 95%</th><th scope="col">最差單日損失</th></tr></thead>
+                <tbody>{comparison.tails.map((tail, index) => tail && (
+                  <tr key={index}>
+                    <th scope="row">{["原設定", "自訂成本", "買進持有"][index]}</th>
+                    {[tail.var95, tail.expectedShortfall, tail.worstLoss].map((loss, i) =>
+                      <td key={i} className="num">{formatPercent(loss, 2)}</td>)}
+                  </tr>
+                ))}</tbody>
+              </table>
+            </ScrollRegion>
+          </>
+        ) : <p>樣本外交易日不足 20 日，暫不估算尾端風險。</p>}
+        <button className="btn" type="button" onClick={() => {
+          setFee("10"); setSellTax("0"); setSlippage("0"); setFixed("");
+        }}>還原成本試算</button>
         </>
       ) : <p role="status">{valid ? "這個標的沒有完整的樣本外資料。" : "手續費、滑價與賣出稅各填 0 至 100 基點（100 基點為 1%）。"}</p>}
     </details>

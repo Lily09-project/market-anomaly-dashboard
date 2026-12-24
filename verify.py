@@ -19,7 +19,7 @@ CPBL = False
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["quick", "full", "correctness", "security", "performance",
+    parser.add_argument("mode", choices=["workflows", "quick", "full", "correctness", "security", "performance",
                                          "recovery", "ui", "engines", "offline", "rollback", "release"], default="quick", nargs="?")
     parser.add_argument("--seconds", type=int, choices=[0, 1800, 7200], default=0)
     parser.add_argument("--previous", type=Path)
@@ -77,6 +77,8 @@ def main():
         web = repo / "web"
         mode = args.mode
         complete = mode in ("full", "release")
+        if mode == "workflows":
+            run("snapshot", [python, "-m", "pytest", "tests/test_snapshot_reuse.py", "tests/test_export_recovery.py"], repo)
         if complete or mode in ("quick", "correctness", "recovery"):
             opts = ["tests/test_export_recovery.py", "tests/test_reference_cases.py"]
             if complete or mode == "correctness":
@@ -105,7 +107,7 @@ def main():
         if mode not in ("security", "performance", "offline", "rollback"):
             if not run("npm-ci", [npm, "ci", "--no-audit", "--no-fund"], web):
                 return 1
-            if complete or mode in ("correctness", "ui", "engines"):
+            if complete or mode in ("correctness", "ui", "engines", "workflows"):
                 export = ["-m", "src.export_web"] if CPBL else ["run_all.py", "--mode", "sample"]
                 if not run("data", [python, *export], repo):
                     return 1
@@ -113,6 +115,8 @@ def main():
                     if not run(task, [npm, "run", task], web) and task == "build":
                         return 1
                 extra = [] if CPBL else ["--", "--grep-invert", "正式公開"]
+                if mode == "workflows":
+                    extra = ["--", "shortlist.spec.ts", "feature-workflow.spec.ts"]
                 if mode == "engines":
                     extra = ["--", "--config", "playwright.engines.config.ts"]
                 run("browser", [npm, "run", "e2e", *extra], web)

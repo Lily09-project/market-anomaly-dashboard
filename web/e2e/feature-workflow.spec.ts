@@ -93,6 +93,7 @@ test("fixed windows and a sell tax can be exported independently of the main bac
   await page.getByTestId("cost-details").locator("summary").click();
   await page.getByRole("combobox", {name:"均線策略", exact:true}).selectOption("0");
   await page.getByLabel("賣出稅（基點）").fill("15");
+  await expect(page.getByRole("columnheader", { name: "ES 95%" })).toBeVisible();
   const pending = page.waitForEvent("download");
   await page.getByRole("button", {name:"下載情境報告"}).click();
   const file = await pending;
