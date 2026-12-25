@@ -13,6 +13,11 @@ def check(data: dict) -> list[str]:
     for name in ("backtest.json", "events.json", "regimes.json"):
         if set(data[name]["symbols"]) != set(codes):
             problems.append(f"{name} and overview.json list different symbols")
+    summary = data["summary.json"]
+    if summary["date"] != dates[-1]:
+        problems.append("summary.json is not from the latest trading date")
+    if [(row["symbol"], row["close"]) for row in summary["symbols"]] != [(row["symbol"], row["close"][-1]) for row in overview["symbols"]]:
+        problems.append("summary.json and overview.json disagree on the latest close")
     for row in overview["symbols"]:
         close = row["close"]
         if len(close) != len(dates):

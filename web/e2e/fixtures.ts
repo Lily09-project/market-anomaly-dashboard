@@ -31,6 +31,8 @@ export { expect };
 
 export async function openRoute(page: Page, hash: string) {
   await page.goto(`./#${hash}`);
+  // index.html already shows a heading; the page is only there once React has replaced it.
+  await expect(page.locator(".boot-home")).toHaveCount(0);
   await expect(page.locator("main h1").first()).toBeVisible();
 }
 

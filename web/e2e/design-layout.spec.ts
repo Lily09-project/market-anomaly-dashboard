@@ -1,6 +1,7 @@
 import { expect, openRoute, test } from "./fixtures";
 const ROUTES = [
   "/",
+  "/stock",
   "/regimes",
   "/events",
   "/backtest",
@@ -11,6 +12,7 @@ const ROUTES = [
   "/snapshot",
   "/compare",
   "/data",
+  "/market",
 ];
 test("redesigned pages reflow with 200 percent text and retain reachable navigation", async ({ page }, testInfo) => {
   for (const route of ROUTES) {
@@ -40,7 +42,7 @@ test("the selected symbol stays reachable in the toolbar", async ({ page }) => {
   for (const width of [1024, 1180, 390]) {
     await page.setViewportSize({ width, height: 800 });
     const symbols = await (await page.request.get("./data/overview.json")).json() as { symbols: { symbol: string }[] };
-    for (const { symbol } of [symbols.symbols[0]!, symbols.symbols.at(-1)!]) for (const path of ["/", "/regimes"]) {
+    for (const { symbol } of [symbols.symbols[0]!, symbols.symbols.at(-1)!]) for (const path of ["/stock", "/regimes"]) {
       await openRoute(page, `${path}?symbol=${symbol}`);
       await page.locator(".analysis, .answer-first").first().waitFor();
       const combobox = page.getByRole("combobox", { name: "標的", exact: true });

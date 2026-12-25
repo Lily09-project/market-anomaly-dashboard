@@ -133,7 +133,7 @@ tbody tr {
 }
 
 tbody tr:hover > * {
-  background: rgb(255 255 255 / 0.03);
+  background: var(--wash);
 }
 
 td.num,
@@ -409,8 +409,8 @@ table:has(tr[aria-current="true"]) tr > :last-child,
 }
 
 .btn-primary:hover {
-  background: #efd284;
-  border-color: #efd284;
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
 .btn:disabled {
@@ -692,7 +692,7 @@ details.data-table summary {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.045) 50%, transparent 70%);
+  background: linear-gradient(100deg, transparent 30%, var(--wash) 50%, transparent 70%);
   background-size: 200% 100%;
   animation: shimmer 1.4s linear infinite;
 }
@@ -762,6 +762,18 @@ details.data-table summary {
   gap: var(--space-3);
   color: var(--muted);
   font-size: var(--label);
+}
+
+/* public/theme.js says which address was opened: the home page shows its fixed text, the others this line. */
+[data-boot="home"] .boot,
+:root:not([data-boot="home"]) .boot-home {
+  display: none;
+}
+
+/* The dots before they are counted: the same 24-column field, drawn as a background. */
+.boot-dots {
+  aspect-ratio: 240 / 110;
+  background: radial-gradient(circle closest-side, var(--dot-off) 66%, transparent 70%) 0 0 / calc(100% / 24) calc(100% / 11);
 }
 
 /* ---- Motion preference ---- */
@@ -941,7 +953,7 @@ h2 {
 /* Warm sand below the baseline, steel blue above it: never red against green. */
 .page .heat td[data-sign="neg"],
 .heat-swatch[data-sign="neg"] {
-  background: color-mix(in srgb, #d9a46e calc(4% + var(--v, 0.8) * 30%), var(--bg-raised));
+  background: color-mix(in srgb, var(--heat-neg) calc(4% + var(--v, 0.8) * 30%), var(--bg-raised));
 }
 
 .page .matrix td {

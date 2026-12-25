@@ -15,7 +15,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { chromium, firefox, webkit } from "@playwright/test";
 
 const MODES = { benchmark, stress, accessibility, visual, compatibility };
-const LIMITS = { firstHeadingMs: 1500, lcpMs: 2500, cls: 0.1, interactionMs: 200 };
+const LIMITS = { firstHeadingMs: 1500, appMs: 1500, lcpMs: 2500, cls: 0.1, interactionMs: 200 };
 const WIDTHS = [320, 360, 375, 390, 414, 768, 1024, 1280, 1440, 1920, 2560];
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".xml": "application/xml" };
 
@@ -64,6 +64,8 @@ const watch = (page) => {
   return errors;
 };
 const ready = async (page) => {
+  // index.html paints the home page's fixed text; the page is usable once React has replaced it.
+  await page.locator(".boot-home").waitFor({ state: "detached" });
   await page.locator("main h1").first().waitFor();
   await page.locator(".state-loading").first().waitFor({ state: "detached" });
 };
@@ -79,11 +81,18 @@ async function measure(browser, url, route, network) {
   await cdp.send("Performance.enable");
   if (network) { await cdp.send("Network.enable"); await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: network.latency, downloadThroughput: network.kbps * 125, uploadThroughput: network.kbps * 125 }); }
   await page.addInitScript(() => {
-    window.__m = { lcp: 0, cls: 0, interaction: 0, heading: 0 };
+    window.__m = { lcp: 0, cls: 0, interaction: 0, heading: 0, app: 0 };
     new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__m.lcp = e.startTime; }).observe({ type: "largest-contentful-paint", buffered: true });
     new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__m.cls += e.value; }).observe({ type: "layout-shift", buffered: true });
     new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.interactionId) window.__m.interaction = Math.max(window.__m.interaction, e.duration); }).observe({ type: "event", durationThreshold: 16, buffered: true });
-    const seen = new MutationObserver(() => { if (document.querySelector("main h1")) { window.__m.heading = performance.now(); seen.disconnect(); } });
+    // heading: the first h1 a visitor can read. app: the first h1 React rendered, so the page also responds.
+    const seen = new MutationObserver(() => {
+      const h1 = document.querySelector("main h1");
+      if (!h1) return;
+      const fixed = h1.closest(".boot-home");
+      if (!window.__m.heading && (!fixed || document.documentElement.dataset.boot === "home")) window.__m.heading = performance.now();
+      if (!fixed) { window.__m.app = performance.now(); seen.disconnect(); }
+    });
     seen.observe(document, { childList: true, subtree: true });
   });
   await open(page, url, route);
@@ -97,7 +106,7 @@ async function measure(browser, url, route, network) {
   const interaction = await page.evaluate(() => window.__m.interaction);
   const metrics = Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map((m) => [m.name, m.value]));
   await context.close();
-  return { heading: load.heading, lcp: load.lcp, cls: load.cls, interaction, bytes: load.bytes, nodes: load.nodes, heapMb: metrics.JSHeapUsedSize / 1048576, cpuMs: metrics.TaskDuration * 1000, errors };
+  return { heading: load.heading, app: load.app, lcp: load.lcp, cls: load.cls, interaction, bytes: load.bytes, nodes: load.nodes, heapMb: metrics.JSHeapUsedSize / 1048576, cpuMs: metrics.TaskDuration * 1000, errors };
 }
 
 async function benchmarkSite(browser, dist) {
@@ -109,7 +118,7 @@ async function benchmarkSite(browser, dist) {
       const runs = [];
       for (let i = 0; i < 3; i += 1) runs.push(await measure(browser, site.url, path));
       const median = (key) => percentile(runs.map((r) => r[key]), 0.5);
-      rows.push({ route: path, firstHeadingMs: median("heading"), lcpMs: median("lcp"), cls: round([...runs].sort((a, b) => a.cls - b.cls)[1].cls, 4), interactionMs: median("interaction"), kilobytes: round(median("bytes") / 1024), domNodes: median("nodes"), heapMb: median("heapMb"), cpuMs: median("cpuMs"), errors: runs.flatMap((r) => r.errors) });
+      rows.push({ route: path, firstHeadingMs: median("heading"), appMs: median("app"), lcpMs: median("lcp"), cls: round([...runs].sort((a, b) => a.cls - b.cls)[1].cls, 4), interactionMs: median("interaction"), kilobytes: round(median("bytes") / 1024), domNodes: median("nodes"), heapMb: median("heapMb"), cpuMs: median("cpuMs"), errors: runs.flatMap((r) => r.errors) });
     }
     return rows;
   } finally { site.close(); }
@@ -128,7 +137,7 @@ async function benchmark() {
     try {
       for (const [name, network] of Object.entries({ "Fast 4G": { latency: 60, kbps: 9000 }, "Slow 4G": { latency: 150, kbps: 1600 }, "3G": { latency: 300, kbps: 700 } })) {
         const r = await measure(browser, site.url, "/", network);
-        networks.push({ network: name, firstHeadingMs: round(r.heading), lcpMs: round(r.lcp) });
+        networks.push({ network: name, firstHeadingMs: round(r.heading), appMs: round(r.app), lcpMs: round(r.lcp) });
       }
     } finally { site.close(); }
     const previous = options.previous ? await benchmarkSite(browser, options.previous).catch((e) => String(e)) : undefined;

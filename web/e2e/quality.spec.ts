@@ -6,6 +6,7 @@ const LOAD_BUDGET_MS = process.env.CI ? 1500 : 4000;
 
 const ROUTES = [
   "/",
+  "/stock",
   "/regimes",
   "/events",
   "/backtest",
@@ -19,6 +20,7 @@ const ROUTES = [
   "/market",
 ];
 const FIXED_BACKGROUND = "rgb(13, 16, 20)";
+const LIGHT_BACKGROUND = "rgb(250, 248, 244)";
 const LEGACY_THEME_KEY = "market-regime-lab-theme";
 
 test.describe("Q4/Q5 navigation, keyboard and accessibility", () => {
@@ -40,7 +42,7 @@ test.describe("Q4/Q5 navigation, keyboard and accessibility", () => {
   });
 
   test("navigation keeps the selected symbol", async ({ page }) => {
-    await openRoute(page, "/?symbol=2330");
+    await openRoute(page, "/stock?symbol=2330");
     await (await openNavigation(page)).getByRole("link", { name: "市場狀態" }).click();
     await expect(page).toHaveURL(/#\/regimes\?symbol=2330/);
     await expect(page.getByRole("radio", { name: /2330/ })).toBeChecked();
@@ -88,6 +90,47 @@ test.describe("Q4/Q5 navigation, keyboard and accessibility", () => {
 
 
 
+  test("every page stays readable in the light palette the reader picked", async ({ page }) => {
+    test.slow(!process.env.CI, "many axe passes on a shared local CPU");
+    await openRoute(page, "/");
+    await page.getByRole("button", { name: "切換成淺色" }).click();
+    for (const route of ROUTES) {
+      await openRoute(page, route);
+      await page.locator(".state-loading").waitFor({ state: "detached" });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+      await expect(page.locator("body")).toHaveCSS("background-color", LIGHT_BACKGROUND);
+      await expectAccessible(page);
+    }
+    await page.reload();
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#faf8f4");
+    await page.getByRole("button", { name: "切換成深色" }).click();
+    await expect(page.locator("body")).toHaveCSS("background-color", FIXED_BACKGROUND);
+    expect(await page.evaluate(() => localStorage.getItem("market:theme"))).toBe("dark");
+  });
+
+  test("the home page can be read before any script arrives, and mounting it moves nothing", async ({ page }) => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route(/\/assets\/index-[^/]+\.js$/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    // Everything down to the buttons; the dots below depend on how many stocks the data covers.
+    const tops = () => page.evaluate(() => ["main h1", ".cover-verdict", ".cover-copy .lede", ".cover-actions"].map((s) => Math.round(document.querySelector(s)!.getBoundingClientRect().top)));
+    await page.goto("./", { waitUntil: "commit" });
+    try {
+      await expect(page.locator("main h1")).toHaveText("漂亮的回測，經得起檢驗嗎？");
+      await expect(page.locator(".boot-home")).toBeVisible();
+      await expect(page.locator("body")).toHaveCSS("background-color", FIXED_BACKGROUND); // the stylesheet is in
+      const before = await tops();
+      release();
+      await expect(page.getByTestId("cover-verdict")).toContainText("輸給買進持有");
+      expect(await tops()).toEqual(before);
+    } finally {
+      release();
+    }
+  });
+
   test("unknown routes render a helpful page", async ({ page }) => {
     await page.goto("./#/nowhere");
     await expect(page.getByText("找不到這個頁面")).toBeVisible();
@@ -95,11 +138,11 @@ test.describe("Q4/Q5 navigation, keyboard and accessibility", () => {
   });
 
   test("every chart offers an equivalent data table", async ({ page }) => {
-    for (const route of ["/", "/regimes", "/events", "/backtest", "/stress", "/compare"]) {
+    for (const route of ["/stock", "/regimes", "/events", "/backtest", "/stress", "/compare"]) {
       await openRoute(page, route);
       if (route === "/stress") await expect(page.getByTestId("var95")).toBeVisible();
       // The exchange panel loads on its own; count charts only once it has rendered.
-      if (route === "/") await expect(page.getByTestId("twse-panel").getByRole("figure")).toBeVisible();
+      if (route === "/stock") await expect(page.getByTestId("twse-panel").getByRole("figure")).toBeVisible();
       if (route === "/compare") await expect(page.locator("figure.chart-frame").first()).toBeVisible();
       const count = await page.locator("figure.chart-frame").count();
       expect(count, `charts on ${route}`).toBeGreaterThan(0);
@@ -122,7 +165,8 @@ test.describe("Q6 performance and Q8 security", () => {
     page.on("request", (r) => hosts.add(new URL(r.url()).host));
     const start = Date.now();
     await page.goto("./");
-    await expect(page.locator("main h1")).toBeVisible();
+    // The real conclusion, not the text index.html paints before the script runs.
+    await expect(page.getByTestId("cover-verdict")).toContainText("輸給買進持有");
     expect(Date.now() - start).toBeLessThan(LOAD_BUDGET_MS);
     await page.waitForLoadState("networkidle");
     expect([...hosts]).toEqual([new URL(page.url()).host]);

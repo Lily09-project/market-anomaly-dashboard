@@ -2,9 +2,11 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useDataset, useDocumentTitle, useRoute } from "../app/hooks";
 import { Answer, PageHead } from "../components/PageHead";
 import { ScrollRegion } from "../components/ScrollRegion";
+import { MarketFilters } from "../components/MarketFilters";
 import { Sparkline } from "../components/Sparkline";
 import { Gate } from "../components/States";
 import { formatNumber, formatSignedCount, formatSignedPercent } from "../lib/format";
+import { countUnpublished } from "../lib/marketFilters";
 import { isEtf, marketBreadth, moveCounts, selectMarketRows, turnoverBands } from "../lib/marketTable";
 import { routeToHash, type MarketKind, type MarketSort, type Route } from "../lib/router";
 import type { Overview, TwseMarket } from "../lib/types";
@@ -98,7 +100,7 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
   const sort = route.sort ?? "code";
   const desc = route.desc ?? false;
   // Paging resets whenever the search, sort or filter changes.
-  const filterKey = `${deferred}|${sort}|${desc}|${route.kind ?? ""}`;
+  const filterKey = `${deferred}|${sort}|${desc}|${route.kind ?? ""}|${JSON.stringify(route.ranges ?? {})}`;
   const [paging, setPaging] = useState({ key: filterKey, limit: PAGE });
   const limit = paging.key === filterKey ? paging.limit : PAGE;
   const analysed = new Set(overview.symbols.filter((s) => !s.is_control).map((s) => s.symbol));
@@ -131,13 +133,14 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
       </p>
     );
   }
-  const rows = selectMarketRows(market.rows, { q: deferred, sort, desc, kind: route.kind });
+  const rows = selectMarketRows(market.rows, { q: deferred, sort, desc, kind: route.kind, ranges: route.ranges });
+  const unpublished = route.ranges ? countUnpublished(selectMarketRows(market.rows, { q: deferred, kind: route.kind }), route.ranges) : 0;
   const shown = rows.slice(0, limit);
   const sortLabel = SORTS.find((option) => option.value === sort)?.label ?? "代號";
-  const hasFilters = Boolean(query.trim() || route.kind);
+  const hasFilters = Boolean(query.trim() || route.kind || route.ranges);
   const clearFilters = () => {
     setQuery("");
-    navigate({ ...route, q: undefined, kind: undefined }, { replace: true });
+    navigate({ ...route, q: undefined, kind: undefined, ranges: undefined }, { replace: true });
     searchField.current?.focus();
   };
   const breadth = marketBreadth(market.rows);
@@ -202,8 +205,6 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
         </div>
         <MoveDistribution rows={market.rows} />
       </section>
-      <TurnoverDistribution rows={market.rows} />
-
       <section className="quote-board" aria-labelledby="board-title">
         <div className="quote-board-head">
           <h2 id="board-title">盤後報價表</h2>
@@ -242,10 +243,12 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
               </label>
             ))}
           </fieldset>
+          <MarketFilters ranges={route.ranges ?? {}} onChange={(ranges) => navigate({ ...route, q: query.trim() || undefined, ranges: Object.keys(ranges).length ? ranges : undefined }, { replace: true })} />
           <div role="group" aria-label="報價結果" className="market-results">
             <p role="status" data-testid="market-count">
               <strong>{rows.length.toLocaleString("zh-TW")}</strong> 檔
               {rows.length > shown.length && <span className="muted"> · 顯示前 {shown.length} 檔</span>}
+              {unpublished > 0 && <span className="muted"> · 另有 {unpublished.toLocaleString("zh-TW")} 檔沒有公布所選數值，不列入</span>}
             </p>
             <span className="market-sort-summary">
               {sortLabel} <span aria-hidden="true">{desc ? "↓" : "↑"}</span>
@@ -280,7 +283,7 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
                     </th>
                     <td className="market-name">
                       {analysed.has(r[0]) ? (
-                        <a href={routeToHash({ name: "home", symbol: r[0] })} title="查看深度分析">
+                        <a href={routeToHash({ name: "stock", symbol: r[0] })} title="看這檔的個股頁">
                           {r[1]}
                         </a>
                       ) : (
@@ -307,16 +310,8 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
         {rows.length === 0 && (
           <div className="state state-empty market-empty">
             <strong>{deferred.trim() ? `找不到符合「${deferred.trim()}」的證券` : "目前的篩選條件沒有結果"}</strong>
-            <p className="muted">試試代號或名稱的一部分，或把類型切回「全部」。</p>
-            {(deferred.trim() || route.kind) && market.rows.length > 0 && (
-              <button type="button" className="btn" onClick={() => {
-                searchField.current?.focus();
-                setQuery("");
-                navigate({ ...route, q: undefined, kind: undefined }, { replace: true });
-              }}>
-                清除搜尋與類型
-              </button>
-            )}
+            <p className="muted">{route.ranges ? "放寬或移除一個條件再試試。" : "試試代號或名稱的一部分，或把類型切回「全部」。"}</p>
+            {hasFilters && market.rows.length > 0 && <button type="button" className="btn" onClick={clearFilters}>清除搜尋與條件</button>}
           </div>
         )}
         {rows.length > shown.length && (
@@ -325,6 +320,7 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
           </button>
         )}
       </section>
+      <TurnoverDistribution rows={market.rows} />
       <details className="card">
         <summary>資料來源與欄位說明</summary>
         <p>來源：<a href="https://openapi.twse.com.tw/">證交所 OpenAPI</a>（STOCK_DAY_ALL、BWIBBU_ALL、MI_MARGN），依<a href="https://data.gov.tw/license">政府資料開放授權條款</a>使用。</p>

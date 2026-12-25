@@ -2,12 +2,13 @@ import { useEffect, useId, useMemo, useRef } from "react";
 import { useDataset, useRoute } from "../app/hooks";
 import { formatNumber, formatSignedPercent } from "../lib/format";
 import type { Period, Route } from "../lib/router";
+import { DEFAULT_PERIOD } from "../lib/stock";
 import { pickSymbol } from "./Common";
 import { SEARCH_THRESHOLD, SymbolSearch, toSymbolOptions } from "./SymbolSearch";
 import { WatchButton } from "./WatchButton";
 import "./SymbolBar.css";
 
-type AnalysisRoute = Extract<Route, { name: "home" | "regimes" | "events" | "backtest" | "stress" | "risk" | "lab" }>;
+type AnalysisRoute = Extract<Route, { name: "stock" | "regimes" | "events" | "backtest" | "stress" | "risk" | "lab" }>;
 
 const PERIODS: { value: Period; label: string }[] = [
   { value: "all", label: "全部" },
@@ -24,7 +25,7 @@ function withSymbol(route: AnalysisRoute, symbol: string): Route {
 
 /**
  * The analysis pages' shared terminal toolbar: a quote read-out for the selected
- * symbol, every symbol as one radio group, and (on the overview) the period.
+ * symbol, every symbol as one radio group, and (on the stock page) the period.
  * It loads the overview on its own, so it is usable before the page's charts are.
  */
 export function SymbolBar({ route }: { route: AnalysisRoute }) {
@@ -118,7 +119,7 @@ export function SymbolBar({ route }: { route: AnalysisRoute }) {
         </div>}
       </div>
 
-      {route.name === "home" && (
+      {route.name === "stock" && (
         <div className="symbol-period">
           <span className="symbol-picker-label" id={`${id}-period`}>
             期間
@@ -130,7 +131,7 @@ export function SymbolBar({ route }: { route: AnalysisRoute }) {
                   type="radio"
                   name="period"
                   value={p.value}
-                  checked={(route.period ?? "all") === p.value}
+                  checked={(route.period ?? DEFAULT_PERIOD) === p.value}
                   onChange={() => navigate({ ...route, symbol, period: p.value }, { replace: true })}
                 />
                 <span>{p.label}</span>

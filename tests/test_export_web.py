@@ -13,7 +13,7 @@ from run_all import run
 from src import export_web
 from src.analytics import risk
 
-FILES = ("overview.json", "regimes.json", "events.json", "backtest.json", "stress.json", "provenance.json", "twse.json", "twse_market.json", "forecast.json")
+FILES = ("summary.json", "overview.json", "regimes.json", "events.json", "backtest.json", "stress.json", "provenance.json", "twse.json", "twse_market.json", "forecast.json")
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -68,6 +68,25 @@ def test_overview_has_aligned_series(exported: Path) -> None:
         assert len(s["close"]) == len(overview["dates"])
         assert s["cvar95_daily"] >= s["var95_daily"]
     assert [s["is_control"] for s in overview["symbols"]].count(True) == 1
+
+
+def test_summary_repeats_the_full_files(exported: Path) -> None:
+    summary = _load(exported, "summary.json")
+    overview = _load(exported, "overview.json")
+    regimes = _load(exported, "regimes.json")["symbols"]
+    assert summary["date"] == overview["dates"][-1]
+    assert [row["symbol"] for row in summary["symbols"]] == [s["symbol"] for s in overview["symbols"]]
+    for row, series in zip(summary["symbols"], overview["symbols"], strict=True):
+        previous, last = series["close"][-2:]
+        assert row["close"] == last
+        assert row["change"] == pytest.approx(last / previous - 1, abs=1e-6)
+        tested = overview["backtest_summary"][row["symbol"]]
+        assert {key: row[key] for key in ("pbo", "oos_sharpe_stitched", "buy_hold_sharpe_oos")} == {
+            key: tested[key] for key in ("pbo", "oos_sharpe_stitched", "buy_hold_sharpe_oos")
+        }
+        regime = regimes[row["symbol"]]
+        highest = max(v for v in regime["vol_annual"] if v is not None)
+        assert row["tense"] == (regime["vol_annual"][regime["current"]["state"]] == highest)
 
 
 def test_regimes_recover_the_truth_and_flag_the_control(exported: Path) -> None:

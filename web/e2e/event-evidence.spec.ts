@@ -70,7 +70,7 @@ test("a disagreeing Viterbi path end is explained and the posterior state drives
   await page.route("**/data/manifest.json", route => route.fulfill({ json: manifest }));
   await openRoute(page, "/regimes?symbol=0050");
   await expect(page.getByTestId("path-end-note")).toContainText(`最後一段是${regime.labels[end[2]]}`);
-  await openRoute(page, "/?symbol=0050");
+  await openRoute(page, "/stock?symbol=0050");
   await expect(page.getByTestId("current-state")).toHaveText("機率 62%，已持續 4 個交易日");
 });
 
@@ -82,7 +82,7 @@ test("a month with a single TAIEX day shows the value instead of an empty chart"
   manifest.files["twse.json"] = createHash("sha256").update(body).digest("hex");
   await page.route("**/data/twse.json", route => route.fulfill({ contentType: "application/json", body }));
   await page.route("**/data/manifest.json", route => route.fulfill({ json: manifest }));
-  await openRoute(page, "/?symbol=2330");
+  await openRoute(page, "/stock?symbol=2330");
   const panel = page.getByTestId("twse-panel");
   await expect(panel.getByTestId("twse-taiex")).toContainText(`加權指數（${twse.market[0]!.date}）`);
   await expect(panel.getByRole("figure")).toHaveCount(0);

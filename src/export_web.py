@@ -531,6 +531,28 @@ def _analyse_symbols(jobs):
             yield result
 
 
+def summary_payload(overview: dict[str, Any], regimes: dict[str, Any]) -> dict[str, Any]:
+    """The few figures the home page shows, so it opens without the full price history."""
+    rows = []
+    for series in overview["symbols"]:
+        symbol = series["symbol"]
+        regime = regimes["symbols"][symbol]
+        volatility = [-math.inf if v is None else v for v in regime["vol_annual"]]
+        previous, last = series["close"][-2:]
+        rows.append(
+            {
+                "symbol": symbol,
+                "name": series["name"],
+                "is_control": series["is_control"],
+                "close": last,
+                "change": _num(last / previous - 1, 6),
+                "tense": regime["current"]["state"] == volatility.index(max(volatility)),
+                **{key: overview["backtest_summary"][symbol][key] for key in ("pbo", "oos_sharpe_stitched", "buy_hold_sharpe_oos")},
+            }
+        )
+    return {"date": overview["dates"][-1], "symbols": rows}
+
+
 def export(
     out_dir: Path,
     cleaned_path: Path | None = None,
@@ -690,6 +712,7 @@ def export(
     taiwan_prices = cleaned.loc[cleaned["symbol"].ne(CONTROL_SYMBOL)]
     us_names = config.get("forecast", {}).get("us_symbols", {})
     files = {
+        "summary.json": summary_payload(overview, regimes_payload),
         "overview.json": overview,
         "regimes.json": regimes_payload,
         "events.json": events_payload,

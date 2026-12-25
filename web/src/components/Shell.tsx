@@ -3,14 +3,15 @@ import { useDataset, useRoute } from "../app/hooks";
 import { routeToHash, type Route } from "../lib/router";
 import { Icon, type IconName } from "./Icon";
 import { KeyboardHelp } from "./KeyboardHelp";
+import { ThemeToggle } from "./ThemeToggle";
 import "./Shell.css";
 
-const MOBILE_PRIMARY = new Set<Route["name"]>(["home", "backtest", "risk", "market"]);
+const MOBILE_PRIMARY = new Set<Route["name"]>(["home", "stock", "market", "watch"]);
 
 /** Sidebar groups on desktop; phones flatten them into the bottom tab bar. */
 const NAV_GROUPS: { id: string; label: string; names: Route["name"][] }[] = [
   { id: "research", label: "研究", names: ["home", "regimes", "events", "backtest", "stress"] },
-  { id: "symbol", label: "個股", names: ["watch", "risk", "lab", "compare"] },
+  { id: "symbol", label: "個股", names: ["stock", "watch", "risk", "lab", "compare"] },
   { id: "market", label: "市場", names: ["market", "forecast"] },
   { id: "trust", label: "可信度", names: ["snapshot", "data"] },
 ];
@@ -18,7 +19,8 @@ const NAV_GROUPS: { id: string; label: string; names: Route["name"][] }[] = [
 /** Navigation keeps the selected symbol, so switching pages never loses context. */
 function navItems(symbol: string | undefined, forecastRoute: Extract<Route, { name: "forecast" }>): { route: Extract<Route, { name: IconName }>; label: string; match: Route["name"][] }[] {
   return [
-    { route: { name: "home", symbol }, label: "總覽", match: ["home"] },
+    { route: { name: "home" }, label: "總覽", match: ["home"] },
+    { route: { name: "stock", symbol }, label: "個股", match: ["stock"] },
     { route: { name: "regimes", symbol }, label: "市場狀態", match: ["regimes"] },
     { route: { name: "events", symbol }, label: "異常事件", match: ["events"] },
     { route: { name: "backtest", symbol }, label: "誠實回測", match: ["backtest"] },
@@ -92,6 +94,14 @@ export function Shell({ children }: { children: ReactNode }) {
               <span>Market Regime Lab</span>
             </span>
           </a>
+          <div className="site-tools">
+            {simulated !== null && (
+              <a className="data-badge" href={routeToHash({ name: "data" })} data-simulated={simulated} data-testid="data-badge">
+                {simulated ? "測試資料" : provider === "finmind" ? "FinMind 日資料" : "市場資料"}
+              </a>
+            )}
+            <ThemeToggle />
+          </div>
           <nav aria-label="主要頁面" className="site-nav">
             {NAV_GROUPS.map((group) => (
               <div className="nav-group" key={group.label}>
@@ -120,13 +130,6 @@ export function Shell({ children }: { children: ReactNode }) {
               </li>
             </ul>
           </nav>
-          <div className="site-tools">
-            {simulated !== null && (
-              <a className="data-badge" href={routeToHash({ name: "data" })} data-simulated={simulated} data-testid="data-badge">
-                {simulated ? "測試資料" : provider === "finmind" ? "FinMind 日資料" : "市場資料"}
-              </a>
-            )}
-          </div>
         </div>
       </header>
       <main id="main" tabIndex={-1}>

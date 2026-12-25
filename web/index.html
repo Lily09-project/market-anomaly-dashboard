@@ -10,6 +10,8 @@
     <meta name="referrer" content="no-referrer" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#0b0e11" />
+    <!-- Applies the saved light/dark choice before the first paint. A file, not an inline script, so the CSP stays strict. -->
+    <script src="/theme.js"></script>
     <title>Market Regime Lab — 市場狀態實驗室</title>
     <meta name="description" content="用臺股歷史行情探索市場狀態、異常事件、回測風險與壓力情境的互動式研究網站：隱藏馬可夫模型、事件研究、回測過度擬合檢定與瀏覽器端壓力測試。研究用途，不構成投資建議。" />
     <link rel="canonical" href="https://lily09-project.github.io/market-anomaly-dashboard/" />
@@ -36,8 +38,38 @@
   </head>
   <body>
     <noscript>這個網站需要啟用 JavaScript 才能執行分析與模擬。</noscript>
-    <!-- Painted before the script runs; React replaces it on mount. -->
-    <div id="root"><div class="boot" role="status">市場狀態實驗室載入中…</div></div>
+    <!-- Painted as soon as the stylesheet arrives; React replaces it on mount. The home page's fixed text is written here
+         as well (a unit test keeps it equal to routes/Home.tsx), so a slow phone can read it while the script downloads.
+         theme.js marks other addresses, which show the loading line instead. -->
+    <div id="root">
+      <div class="site-header boot-header">
+        <div class="site-header-inner">
+          <span class="brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-text"><strong>市場狀態實驗室</strong><span>Market Regime Lab</span></span></span>
+        </div>
+      </div>
+      <main id="main">
+        <div class="page page-home boot-home">
+          <div class="cover">
+            <div class="cover-finding">
+              <div class="cover-copy">
+                <h1 class="cover-name">漂亮的回測，經得起檢驗嗎？</h1>
+                <p class="cover-verdict" role="status"><span>正在計算結論…</span></p>
+                <p class="lede">我們把臺股的均線策略放到沒看過的資料裡重跑，看它還贏不贏得過買進後不動。</p>
+                <div class="cover-actions">
+                  <a class="btn btn-primary" href="#/backtest">看回測如何被檢驗</a>
+                  <a class="btn" href="#/market">看全市場報價</a>
+                </div>
+              </div>
+              <div class="cover-dots" aria-hidden="true">
+                <div class="boot-dots"></div>
+                <p class="dot-key"><span class="is-on">輸給買進持有 …</span><span>沒有輸 …</span></p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="boot" role="status">市場狀態實驗室載入中…</div>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

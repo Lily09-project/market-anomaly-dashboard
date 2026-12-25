@@ -1,4 +1,9 @@
 /* Overview: the finding first, drawn one dot per stock; then the reading order and one symbol in detail. */
+.page.page-home {
+  /* index.html already paints this page's text, so mounting it must not move anything. */
+  animation: none;
+}
+
 .cover {
   display: grid;
   gap: var(--space-7);
@@ -7,7 +12,8 @@
 .cover-finding {
   display: grid;
   gap: var(--space-6) var(--space-8);
-  align-items: center;
+  /* Not centred: the heading must stay put when the dots are counted. */
+  align-items: start;
 }
 
 .cover-copy {
@@ -128,6 +134,72 @@
 @media (min-width: 1024px) {
   .cover-finding {
     grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+}
+
+/* ---- One stock: search it, or tap one ---- */
+.lookup {
+  display: grid;
+  gap: var(--space-4) var(--space-8);
+  padding-top: var(--space-6);
+  border-top: var(--hairline-strong);
+}
+
+.lookup :is(h2, p) {
+  margin: 0 0 var(--space-2);
+}
+
+.lookup-list ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  /* One row of links is reserved while the figures load, so nothing below moves. */
+  min-height: 60px;
+  gap: 0 var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lookup-list li a {
+  display: grid;
+  align-content: center;
+  min-height: 60px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.lookup-list a:hover span:first-child {
+  color: var(--accent);
+}
+
+.lookup-change {
+  font: var(--weight-semibold) 0.9375rem/1.5 var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+.lookup-change[data-sign="1"] {
+  color: var(--up);
+}
+
+.lookup-change[data-sign="-1"] {
+  color: var(--down);
+}
+
+@media (min-width: 900px) {
+  .lookup {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+}
+
+@media (max-width: 640px) {
+  /* The finished sentence takes three lines on a phone. */
+  .cover-copy .lede {
+    min-height: 5.25em;
+  }
+
+  .lookup-list ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-height: 120px;
   }
 }
 

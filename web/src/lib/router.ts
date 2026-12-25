@@ -1,16 +1,19 @@
 /** Hash routes keep every view shareable on a static host. */
+import { formatRange, MEASURE_KEYS, parseRange, type MarketRanges } from "./marketFilters";
+
 export type Period = "all" | "3y" | "1y";
 export const PERIOD_DAYS: Record<Period, number | null> = { all: null, "3y": 756, "1y": 252 };
 
 export type Route =
-  | { name: "home"; symbol?: string; period?: Period }
+  | { name: "home" }
+  | { name: "stock"; symbol?: string; period?: Period }
   | { name: "regimes"; symbol?: string }
   | { name: "events"; symbol?: string; date?: string }
   | { name: "backtest"; symbol?: string; cell?: number }
   | { name: "stress"; symbol?: string; horizon?: number; block?: number; paths?: number }
   | { name: "risk"; symbol?: string; against?: string; window?: number }
   | { name: "lab"; symbol?: string; rule?: "momentum"; fast?: number; slow?: number; start?: string; end?: string; fee?: number; tax?: number }
-  | { name: "market"; q?: string; sort?: MarketSort; desc?: boolean; kind?: MarketKind }
+  | { name: "market"; q?: string; sort?: MarketSort; desc?: boolean; kind?: MarketKind; ranges?: MarketRanges }
   | { name: "compare"; symbol?: string; against?: string; also?: string; period?: Period; date?: string }
   | { name: "forecast"; market?: "us"; symbol?: string }
   | { name: "watch" }
@@ -41,6 +44,11 @@ function bounded(value: number | undefined, [lo, hi]: readonly [number, number])
   return value !== undefined && value >= lo && value <= hi ? value : undefined;
 }
 
+function periodParam(params: URLSearchParams): Period | undefined {
+  const period = params.get("period");
+  return period === "all" || period === "3y" || period === "1y" ? period : undefined;
+}
+
 export function parseRoute(hash: string): Route {
   const raw = hash.replace(/^#/, "") || "/";
   const [path = "/", query = ""] = raw.split("?");
@@ -48,10 +56,11 @@ export function parseRoute(hash: string): Route {
   const head = path.split("/").filter(Boolean)[0];
   const symbol = params.get("symbol") ?? undefined;
   switch (head) {
-    case undefined: {
-      const period = params.get("period");
-      return { name: "home", symbol, period: period === "3y" || period === "1y" || period === "all" ? period : undefined };
-    }
+    case undefined:
+      // Links shared before the symbol had its own page carried it on the home address.
+      return symbol === undefined ? { name: "home" } : { name: "stock", symbol, period: periodParam(params) ?? "all" };
+    case "stock":
+      return { name: "stock", symbol, period: periodParam(params) };
     case "regimes":
       return { name: "regimes", symbol };
     case "events": {
@@ -84,18 +93,23 @@ export function parseRoute(hash: string): Route {
       const sort = params.get("sort");
       const kind = params.get("kind");
       const q = params.get("q")?.trim().slice(0, 40);
+      const ranges: MarketRanges = {};
+      for (const key of MEASURE_KEYS) {
+        const range = parseRange(params.get(key));
+        if (range) ranges[key] = range;
+      }
       return {
         name: "market",
         q: q || undefined,
         sort: (MARKET_SORTS as readonly string[]).includes(sort ?? "") ? (sort as MarketSort) : undefined,
         desc: params.get("desc") === "1" ? true : undefined,
         kind: kind === "stock" || kind === "etf" ? kind : undefined,
+        ranges: Object.keys(ranges).length ? ranges : undefined,
       };
     }
     case "compare": {
-      const period = params.get("period");
       const date = params.get("date") ?? "";
-      return { name: "compare", symbol, date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined, against: params.get("against") ?? undefined, also: params.get("also") || undefined, period: period === "all" || period === "3y" || period === "1y" ? period : undefined };
+      return { name: "compare", symbol, date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined, against: params.get("against") ?? undefined, also: params.get("also") || undefined, period: periodParam(params) };
     }
     case "watch":
       return { name: "watch" };
@@ -119,7 +133,9 @@ export function routeToHash(route: Route): string {
   };
   switch (route.name) {
     case "home":
-      return `#/${query({ symbol: route.symbol, period: route.period })}`;
+      return "#/";
+    case "stock":
+      return `#/stock${query({ symbol: route.symbol, period: route.period })}`;
     case "regimes":
       return `#/regimes${query({ symbol: route.symbol })}`;
     case "events":
@@ -133,7 +149,7 @@ export function routeToHash(route: Route): string {
     case "lab":
       return `#/lab${query({ symbol: route.symbol, rule: route.rule, fast: route.fast, slow: route.slow, start: route.start, end: route.end, fee: route.fee, tax: route.tax })}`;
     case "market":
-      return `#/market${query({ q: route.q, sort: route.sort, desc: route.desc ? 1 : undefined, kind: route.kind })}`;
+      return `#/market${query({ q: route.q, sort: route.sort, desc: route.desc ? 1 : undefined, kind: route.kind, ...Object.fromEntries(MEASURE_KEYS.map((key) => [key, formatRange(route.ranges?.[key])])) })}`;
     case "compare":
       return `#/compare${query({ symbol: route.symbol, against: route.against, also: route.also, period: route.period, date: route.date })}`;
     case "watch":
