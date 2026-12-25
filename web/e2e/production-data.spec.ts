@@ -116,8 +116,9 @@ test.describe("正式公開行情資料", () => {
     };
     page.on("request", recordBacktest);
     await openRoute(page, "/");
-    await expect(page.getByTestId("total-return")).toBeVisible();
     await expect(page.getByTestId("headline-finding")).toContainText(`${analysedCount} 檔合計`);
+    await openRoute(page, "/stock");
+    await expect(page.getByTestId("total-return")).toBeVisible();
     await expect(page.getByTestId(twse.status === "ok" ? "twse-cross-check" : "twse-unavailable")).toBeVisible();
     const selector = page.getByRole("combobox", { name: "標的", exact: true });
     const listbox = page.getByRole("listbox", { name: "標的" });
@@ -165,7 +166,7 @@ test.describe("正式公開行情資料", () => {
 
     await openRoute(page, "/data");
     await expect(page.getByTestId("data-source")).toHaveText("FinMind 公開歷史日行情");
-    await expect(page.getByTestId("integrity-summary")).toHaveText("9/9");
+    await expect(page.getByTestId("integrity-summary")).toHaveText("10/10");
     await expect(page.getByRole("heading", { name: "價格還原基準" })).toBeVisible();
     await expectAccessible(page);
   });

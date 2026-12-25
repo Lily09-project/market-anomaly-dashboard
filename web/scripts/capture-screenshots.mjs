@@ -32,6 +32,7 @@ try {
         for (const [key, value] of Object.entries(lists)) localStorage.setItem(key, JSON.stringify(value));
       }, shot.storage);
     }
+    if (shot.theme) await context.addInitScript((theme) => localStorage.setItem("market:theme", theme), shot.theme);
     const page = await context.newPage();
     let route = shot.route;
     if (shot.firstLinkFrom) {
@@ -41,6 +42,7 @@ try {
       route = href.replace(/^#/, "");
     }
     await page.goto(`${base}#${route}`);
+    await page.locator(".boot-home").waitFor({ state: "detached" });
     await page.locator("main h1").first().waitFor();
     await page.locator(".state-loading").waitFor({ state: "detached" });
     for (const click of shot.clicks ?? []) {

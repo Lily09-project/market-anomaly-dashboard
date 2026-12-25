@@ -4,4 +4,6 @@ FinMind 收盤資料經日期排序、公司行動與來源驗證後，才進入
 
 資料目錄的 manifest.json 必須同時包含 schema_version 和 files。讀取每份 JSON 前先核對原始位元組的 SHA-256。版本不符、摘要不同或無效 UTF-8 皆須拒絕。
 
+summary.json 只放首頁用到的最新數字，全部取自 overview.json 與 regimes.json。日期、標的順序與最新收盤必須和 overview.json 一致，由 `scripts/data_rules.py` 檢查。
+
 [驗證入口](TESTING.md) · [復原演練](RECOVERY.md)

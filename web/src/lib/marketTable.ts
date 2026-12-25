@@ -1,3 +1,4 @@
+import { inRanges, type MarketRanges } from "./marketFilters";
 import type { MarketKind, MarketSort } from "./router";
 import type { MarketRow } from "./types";
 
@@ -15,13 +16,14 @@ export const COLUMN_INDEX: Record<MarketSort, number> = {
 export const isEtf = (code: string) => code.startsWith("00");
 
 /** Search code or name, filter by kind and sort; missing values always sink to the end. */
-export function selectMarketRows(rows: MarketRow[], { q, sort = "code", desc = false, kind }: { q?: string; sort?: MarketSort; desc?: boolean; kind?: MarketKind }): MarketRow[] {
+export function selectMarketRows(rows: MarketRow[], { q, sort = "code", desc = false, kind, ranges }: { q?: string; sort?: MarketSort; desc?: boolean; kind?: MarketKind; ranges?: MarketRanges }): MarketRow[] {
   const needle = q?.trim().toLowerCase() ?? "";
   const index = COLUMN_INDEX[sort];
   const direction = desc ? -1 : 1;
   return rows
     .filter((r) => (kind === undefined ? true : kind === "etf" ? isEtf(r[0]) : !isEtf(r[0])))
     .filter((r) => !needle || r[0].toLowerCase().includes(needle) || r[1].toLowerCase().includes(needle))
+    .filter((r) => inRanges(r, ranges))
     .slice()
     .sort((a, b) => {
       const x = a[index];

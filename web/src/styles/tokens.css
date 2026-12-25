@@ -1,4 +1,4 @@
-/* Design tokens for Market Regime Lab: one fixed dark palette. */
+/* Design tokens for Market Regime Lab: dark by default, light when the reader picks it (data-theme on <html>). */
 :root {
   color-scheme: dark;
   --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -18,6 +18,9 @@
   --accent: #e3bf5f;
   --accent-ink: #14120a;
   --accent-soft: #2a2516;
+  --accent-hover: #efd284;
+  --wash: rgb(255 255 255 / 0.04);
+  --heat-neg: #d9a46e;
   --teal: #4fcca2;
   --teal-soft: #173a31;
   --gold: #e3bf5f;
@@ -102,6 +105,44 @@
   --success: var(--good);
   --danger: var(--bad);
   --warn: var(--gold);
+}
+
+/* Light: warm paper with the same gold, blue, violet and orange, darkened until text passes 4.5:1. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #faf8f4;
+  --bg-raised: #ffffff;
+  --bg-sunken: #f1ede5;
+  --ink: #1b1e22;
+  --ink-soft: #3d444c;
+  --muted: #5d6670;
+  --line: #e4dfd4;
+  --line-strong: #8d8a80;
+  --rule: #cbc5b7;
+  --dot-off: #ddd7c9;
+  --accent: #835e00;
+  --accent-ink: #ffffff;
+  --accent-soft: #f6ebcd;
+  --accent-hover: #6b4d00;
+  --wash: rgb(60 45 0 / 0.045);
+  --heat-neg: #c0671c;
+  --teal: #0b7355;
+  --teal-soft: #d9efe6;
+  --gold: #835e00;
+  --good: #0b7355;
+  --bad: #b8283f;
+  --chart-1: #956b00;
+  --chart-2: #4a6580;
+  --chart-3: #0b7355;
+  --chart-4: #6a4cc2;
+  --chart-grid: #e8e3d8;
+  --focus: #1f5fd0;
+  --state-0: #1c6699;
+  --state-0-soft: #d8e9f6;
+  --state-1: #6546bd;
+  --state-1-soft: #e8e1f9;
+  --state-2: #a34c0b;
+  --state-2-soft: #fae3d1;
 }
 
 @media (min-width: 1024px) {

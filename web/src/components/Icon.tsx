@@ -15,6 +15,7 @@ const PATHS = {
       <rect x="3" y="16" width="7" height="5" rx="1.5" />
     </>
   ),
+  stock: <path d="M7 3v3m0 9v4M5 6h4v9H5ZM17 5v4m0 7v5M15 9h4v7h-4Z" />,
   regimes: (
     <>
       <path d="m12 3 9 4.5-9 4.5-9-4.5Z" />
@@ -69,6 +70,8 @@ const PATHS = {
       <path d="m20.5 20.5-4.5-4.5" />
     </>
   ),
+  sun: <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />,
+  moon: <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z" />,
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PATHS;

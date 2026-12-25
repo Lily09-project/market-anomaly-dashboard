@@ -3,7 +3,7 @@ import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, expectAccessible, fetchJson, openNavigation, openRoute, test } from "./fixtures";
-import type { Backtest, Manifest, Overview as MarketOverview } from "../src/lib/types";
+import type { Backtest, Manifest, Overview as MarketOverview, MarketRow, Summary, TwseMarket } from "../src/lib/types";
 
 interface Overview {
   dates: string[];
@@ -14,22 +14,26 @@ test("unrankable backtests are shown as insufficient evidence on the home and ba
   const manifest = await fetchJson<Manifest>(page, "manifest.json");
   const overview = await fetchJson<MarketOverview>(page, "overview.json");
   const backtest = await fetchJson<Backtest>(page, "backtest.json");
+  const summary = await fetchJson<Summary>(page, "summary.json");
   const analysed = overview.symbols.find((item) => !item.is_control && backtest.symbols[item.symbol])!;
   for (const result of Object.values(overview.backtest_summary ?? {})) result.pbo = null;
+  for (const item of summary.symbols) item.pbo = null;
   for (const result of Object.values(backtest.symbols)) {
     result.pbo = null;
     result.pbo_tied_share = 1;
     result.logits = [];
   }
-  for (const [name, data] of [["overview.json", overview], ["backtest.json", backtest]] as const) {
+  for (const [name, data] of [["summary.json", summary], ["overview.json", overview], ["backtest.json", backtest]] as const) {
     const body = JSON.stringify(data);
     manifest.files[name] = createHash("sha256").update(body).digest("hex");
     await page.route(`**/data/${name}`, (route) => route.fulfill({ contentType: "application/json", body }));
   }
   await page.route("**/data/manifest.json", (route) => route.fulfill({ json: manifest }));
 
-  await openRoute(page, `/?symbol=${analysed.symbol}`);
+  await openRoute(page, "/");
   await expect(page.getByTestId("headline-finding").getByRole("heading")).toHaveText("資料不足以判斷");
+  await openRoute(page, `/stock?symbol=${analysed.symbol}`);
+  await expect(page.getByTestId("stock-checks")).toContainText("資料不足");
   await openRoute(page, `/backtest?symbol=${analysed.symbol}`);
   await expect(page.getByRole("region", { name: "過度擬合檢定" })).toContainText("資料不足以判斷");
   await expect(page.getByText("無法區分策略的切分占 100.0%", { exact: false })).toBeVisible();
@@ -41,16 +45,21 @@ test.describe("F1 標的總覽", () => {
     await openRoute(page, "/");
     await expect(page.getByTestId("headline-finding")).toContainText("檔");
     await expect(page.getByRole("navigation", { name: "第一次來？照這個順序看" }).getByRole("link")).toHaveCount(4);
+    await page.getByRole("combobox", { name: "查一檔股票" }).fill("0050");
+    await page.getByRole("option", { name: /^0050/ }).click();
+    await expect(page).toHaveURL(/#\/stock\?symbol=0050/);
+    await expect(page.locator("h1")).toHaveText("個股總覽");
+    await expect(page.getByRole("radio", { name: "近 1 年" })).toBeChecked();
     const total = page.getByTestId("total-return");
     const before = await total.innerText();
     await page.getByRole("radio", { name: /2330/ }).check();
     await expect(page).toHaveURL(/symbol=2330/);
     await expect(total).not.toHaveText(before);
     await expect(page.getByRole("figure").first()).toContainText("2330");
-    await page.getByRole("radio", { name: "近 1 年" }).check();
-    await expect(page).toHaveURL(/period=1y/);
+    await page.getByRole("radio", { name: "全部" }).check();
+    await expect(page).toHaveURL(/period=all/);
     await page.reload();
-    await expect(page.getByRole("radio", { name: "近 1 年" })).toBeChecked();
+    await expect(page.getByRole("radio", { name: "全部" })).toBeChecked();
     await expect(page.getByRole("radio", { name: /2330/ })).toBeChecked();
     await page.getByRole("radio", { name: /RANDOM/ }).check();
     await expect(page.getByTestId("control-notice")).toBeVisible();
@@ -58,7 +67,9 @@ test.describe("F1 標的總覽", () => {
   });
 
   test("the exchange snapshot panel is labelled as a preview and skips the control", async ({ page }) => {
+    // An address shared before the stock page existed still opens the same stock.
     await openRoute(page, "/?symbol=2330");
+    await expect(page.locator("h1")).toHaveText("個股總覽");
     const panel = page.getByTestId("twse-panel");
     await expect(panel.getByTestId("twse-sample")).toBeVisible();
     await expect(panel.getByTestId("twse-cross-check")).toHaveText("與 FinMind 收盤一致");
@@ -237,12 +248,51 @@ test.describe("F8 全市場盤後", () => {
     await expect(page).not.toHaveURL(/q=/);
     expect(await rows.count()).toBeGreaterThan(1);
   });
+
+  test("conditions narrow the table, combine, live in the URL and can be cleared", async ({ page }) => {
+    const market = await fetchJson<TwseMarket>(page, "twse_market.json");
+    const expected = (keep: (row: MarketRow) => boolean) => market.rows.filter(keep).length;
+    await openRoute(page, "/market");
+    const filters = page.getByRole("group", { name: "數值條件" });
+    const status = page.getByRole("region", { name: "篩選報價" }).getByRole("status");
+    const rows = page.getByTestId("market-table").locator("tbody tr");
+    await filters.getByRole("button", { name: "本益比 15 倍以下" }).click();
+    await expect(page).toHaveURL(/pe=\.\.15/);
+    await expect(status).toContainText(`${expected((r) => r[6] !== null && Number(r[6].toFixed(2)) <= 15)} 檔`);
+    const missing = expected((r) => r[6] === null);
+    if (missing) await expect(status).toContainText(`另有 ${missing} 檔沒有公布所選數值`);
+
+    await filters.getByText("自訂範圍", { exact: true }).click();
+    await filters.getByLabel("殖利率下限").fill("2.5");
+    await expect(page).toHaveURL(/yield=2\.5\.\./);
+    const both = expected((r) => r[6] !== null && Number(r[6].toFixed(2)) <= 15 && r[7] !== null && r[7] >= 2.5);
+    await expect(status).toContainText(`${both} 檔`);
+    await expect(filters.getByRole("button", { name: "殖利率 2.5% 以上" })).toHaveAttribute("aria-pressed", "true");
+    // A bound that cannot be used is explained and leaves the last usable one in place.
+    await filters.getByLabel("殖利率上限").fill("1");
+    await expect(filters.getByRole("alert")).toHaveText("下限不能大於上限");
+    await expect(page).toHaveURL(/yield=2\.5\.\.(&|$)/);
+    await expectAccessible(page);
+
+    await page.reload();
+    await expect(status).toContainText(`${both} 檔`);
+    await page.getByRole("button", { name: "清除篩選" }).click();
+    await expect(page).not.toHaveURL(/pe=|yield=/);
+    await expect(rows).toHaveCount(Math.min(market.rows.length, 100));
+  });
+
+  test("conditions nothing meets explain how to get back", async ({ page }) => {
+    await openRoute(page, "/market?pe=0..0.01");
+    await expect(page.getByText("放寬或移除一個條件再試試。")).toBeVisible();
+    await page.getByRole("button", { name: "清除搜尋與條件" }).click();
+    await expect(page.getByTestId("market-table").locator("tbody tr").first()).toBeVisible();
+  });
 });
 
 test.describe("F7 資料可信度", () => {
   test("every file passes in-browser SHA-256 verification against the manifest", async ({ page }) => {
     await openRoute(page, "/data");
-    await expect(page.getByTestId("integrity-summary")).toHaveText("9/9");
+    await expect(page.getByTestId("integrity-summary")).toHaveText("10/10");
     const manifest = await fetchJson<{ files: Record<string, string> }>(page, "manifest.json");
     const rows = page.getByTestId("integrity-table").locator("tbody tr");
     for (const [name, hash] of Object.entries(manifest.files)) {

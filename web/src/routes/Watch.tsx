@@ -62,7 +62,7 @@ function Watchlist({ overview, regimes }: { overview: Overview; regimes: Regimes
     <>
       {rows.length > 0 ? <Summary rows={rows} date={date} /> : (
         <Answer title="加入常看的標的，一頁比完">
-          從下方搜尋加入，或在總覽、風險變化等頁面按「加入自選」。
+          從下方搜尋加入，或在個股、風險變化等頁面按「加入自選」。
         </Answer>
       )}
       <section className="watch-add" aria-label="管理自選">
@@ -103,7 +103,7 @@ function Watchlist({ overview, regimes }: { overview: Overview; regimes: Regimes
             <tbody>
               {shown.map((r) => (
                 <tr key={r.symbol}>
-                  <th scope="row"><a href={routeToHash({ name: "home", symbol: r.symbol })}>{r.symbol} <span className="watch-name">{r.name}</span></a></th>
+                  <th scope="row"><a href={routeToHash({ name: "stock", symbol: r.symbol })}>{r.symbol} <span className="watch-name">{r.name}</span></a></th>
                   <td className="num market-close">{formatNumber(r.close, 2)}</td>
                   <td className="num market-change" data-sign={directionOf(r.day)}>{formatSignedPercent(r.day, 2)}</td>
                   <td className="num market-change" data-sign={r.month === null ? 0 : Math.sign(Number((r.month * 100).toFixed(1)))}>{formatSignedPercent(r.month)}</td>

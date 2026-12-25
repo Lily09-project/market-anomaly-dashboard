@@ -217,8 +217,9 @@ describe("research snapshots", () => {
 describe("router", () => {
   it("round-trips every route and validates parameters", () => {
     const routes: Route[] = [
-      { name: "home", symbol: "2330", period: "1y" },
-      { name: "home", symbol: undefined, period: undefined },
+      { name: "home" },
+      { name: "stock", symbol: "2330", period: "1y" },
+      { name: "stock", symbol: undefined, period: undefined },
       { name: "regimes", symbol: "0050" },
       { name: "events", symbol: "2317", date: "2023-05-02" },
       { name: "backtest", symbol: "RANDOM", cell: 4 },
@@ -232,8 +233,11 @@ describe("router", () => {
       { name: "data" },
     ];
     for (const route of routes) expect(parseRoute(routeToHash(route))).toEqual(route);
-    expect(parseRoute("")).toEqual({ name: "home", symbol: undefined, period: undefined });
-    expect(parseRoute("#/?period=10y")).toMatchObject({ period: undefined });
+    expect(parseRoute("")).toEqual({ name: "home" });
+    // Links from before the stock page kept the symbol on the home address, with the whole history by default.
+    expect(parseRoute("#/?symbol=2330")).toEqual({ name: "stock", symbol: "2330", period: "all" });
+    expect(parseRoute("#/?symbol=2330&period=1y")).toEqual({ name: "stock", symbol: "2330", period: "1y" });
+    expect(parseRoute("#/stock?period=10y")).toMatchObject({ period: undefined });
     expect(parseRoute("#/stress?horizon=9999&block=0&paths=abc")).toEqual({ name: "stress", symbol: undefined, horizon: undefined, block: undefined, paths: undefined });
     expect(parseRoute("#/events?date=yesterday")).toMatchObject({ date: undefined });
     expect(parseRoute("#/market?sort=price&kind=bond&desc=yes")).toEqual({ name: "market", q: undefined, sort: undefined, desc: undefined, kind: undefined });

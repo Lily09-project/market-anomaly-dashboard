@@ -240,7 +240,27 @@ export interface ForecastData {
   is_simulated: boolean;
 }
 
+/** Only what the home page shows; the full series stay in overview.json. */
+export interface SummarySymbol {
+  symbol: string;
+  name: string;
+  is_control: boolean;
+  close: number;
+  change: number | null;
+  /** The current state is the symbol's own most volatile one. */
+  tense: boolean;
+  pbo: number | null;
+  oos_sharpe_stitched: number;
+  buy_hold_sharpe_oos: number;
+}
+
+export interface Summary {
+  date: string;
+  symbols: SummarySymbol[];
+}
+
 export interface DataFiles {
+  "summary.json": Summary;
   "forecast.json": ForecastData;
   "overview.json": Overview;
   "regimes.json": Regimes;

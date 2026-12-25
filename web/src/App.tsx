@@ -9,6 +9,7 @@ import type { DataFiles } from "./lib/types";
 import Home from "./routes/Home";
 
 const importers = {
+  stock: () => import("./routes/Stock"),
   regimes: () => import("./routes/Regimes"),
   events: () => import("./routes/Events"),
   backtest: () => import("./routes/Backtest"),
@@ -22,6 +23,7 @@ const importers = {
   snapshot: () => import("./routes/Snapshot"),
   data: () => import("./routes/DataTrust"),
 };
+const StockPage = lazy(importers.stock);
 const RegimesPage = lazy(importers.regimes);
 const EventsPage = lazy(importers.events);
 const BacktestPage = lazy(importers.backtest);
@@ -48,6 +50,7 @@ function prefetchRoutes() {
  * caches the verified promise, so the page reuses it.
  */
 const ROUTE_DATA: Partial<Record<Route["name"], (keyof DataFiles)[]>> = {
+  stock: ["overview.json", "regimes.json", "events.json", "twse.json", "twse_market.json", "forecast.json"],
   regimes: ["overview.json", "regimes.json"],
   events: ["overview.json", "events.json", "regimes.json"],
   backtest: ["overview.json", "backtest.json"],
@@ -80,7 +83,9 @@ function Routes({ route }: { route: Route }) {
 
   switch (route.name) {
     case "home":
-      return <Home route={route} />;
+      return <Home />;
+    case "stock":
+      return <StockPage route={route} />;
     case "regimes":
       return <RegimesPage route={route} />;
     case "events":

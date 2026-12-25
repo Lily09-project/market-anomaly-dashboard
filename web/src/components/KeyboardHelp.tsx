@@ -5,7 +5,7 @@ const isEditable = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
 const SHORTCUTS: { keys: string[]; label: string }[] = [
-  { keys: ["/"], label: "跳到標的搜尋（市場狀態、異常事件、誠實回測、壓力測試、總覽）" },
+  { keys: ["/"], label: "跳到標的搜尋（個股、市場狀態、異常事件、誠實回測、壓力測試）" },
   { keys: ["↑", "↓"], label: "在搜尋結果中移動" },
   { keys: ["Enter"], label: "選定標的" },
   { keys: ["Esc"], label: "關閉搜尋清單或這個視窗" },

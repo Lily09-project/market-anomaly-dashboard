@@ -75,7 +75,7 @@ test("every page states a conclusion that agrees with the figures below it", asy
   await openRoute(page, "/stress?symbol=2330");
   await expect(page.getByTestId("var95")).toBeVisible();
   await expect(answer).toContainText((await page.getByTestId("var95").innerText()).startsWith("-") ? "沒有虧損" : await page.getByTestId("var95").innerText());
-  for (const path of ["/events", "/lab", "/risk", "/market", "/forecast", "/compare", "/snapshot", "/data"]) {
+  for (const path of ["/stock", "/events", "/lab", "/risk", "/market", "/forecast", "/compare", "/snapshot", "/data"]) {
     await openRoute(page, path);
     await expect(answer.getByRole("heading")).not.toBeEmpty();
     await expect(answer).not.toContainText(/NaN|undefined|Infinity/);

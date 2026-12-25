@@ -9,6 +9,9 @@
       "path": "/"
     },
     {
+      "path": "/stock"
+    },
+    {
       "path": "/regimes"
     },
     {
