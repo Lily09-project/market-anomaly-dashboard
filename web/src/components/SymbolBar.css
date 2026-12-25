@@ -1,10 +1,10 @@
 /* Terminal toolbar shared by the analysis pages. */
 .symbol-bar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   grid-template-areas:
-    "quote period"
-    "picker picker";
+    "quote watch period"
+    "picker picker picker";
   gap: var(--space-2) var(--space-3);
   align-items: center;
   padding: var(--space-2) 0;
@@ -79,6 +79,13 @@
 .symbol-quote-loading {
   color: var(--muted);
   font-size: var(--label);
+}
+
+/* Holds its size before the data arrives, so nothing beside it moves. */
+.symbol-watch {
+  grid-area: watch;
+  min-width: 11rem;
+  min-height: 44px;
 }
 
 .symbol-picker {
@@ -190,8 +197,8 @@
     position: sticky;
     top: var(--header-h);
     z-index: 10;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: "quote picker period";
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "quote watch picker period";
     min-height: var(--toolbar-h);
     padding: var(--space-2) 0;
   }
@@ -246,11 +253,11 @@
 
 @media (max-width: 640px) {
   .symbol-bar {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      "quote"
-      "picker"
-      "period";
+      "quote watch"
+      "picker picker"
+      "period period";
   }
 
   .symbol-quote-date {
@@ -276,10 +283,10 @@
    its own row there; pages without a period keep the single row. */
 @media (min-width: 1024px) and (max-width: 1279.98px) {
   .symbol-bar:has(.symbol-period) {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto auto minmax(0, 1fr);
     grid-template-areas:
-      "quote period"
-      "picker picker";
+      "quote watch period"
+      "picker picker picker";
   }
 
   .symbol-bar:has(.symbol-period) .symbol-quote {

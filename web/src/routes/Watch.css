@@ -1,0 +1,66 @@
+.watch-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3) var(--space-5);
+}
+
+.watch-add .field {
+  flex: 0 1 22rem;
+}
+
+.watch-add p {
+  flex: 1 1 14rem;
+  margin: 0;
+  padding-block: var(--space-3);
+}
+
+.watch-sort {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong, var(--line));
+  text-underline-offset: 4px;
+}
+
+/* Contains the text for screen readers, which would otherwise widen the page. */
+.watch-table {
+  position: relative;
+}
+
+.watch-table tbody th {
+  text-align: left;
+  white-space: nowrap;
+}
+
+.watch-table tbody th a {
+  color: var(--ink);
+}
+
+.watch-name {
+  font-family: var(--font-body, inherit);
+}
+
+.watch-state {
+  white-space: nowrap;
+}
+
+.watch-table .link-button {
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .watch-table .watch-name {
+    display: block;
+    max-width: 6.5em;
+    overflow: hidden;
+    font-size: 0.8125rem;
+    text-overflow: ellipsis;
+  }
+}

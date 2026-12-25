@@ -13,6 +13,7 @@ export type Route =
   | { name: "market"; q?: string; sort?: MarketSort; desc?: boolean; kind?: MarketKind }
   | { name: "compare"; symbol?: string; against?: string; also?: string; period?: Period; date?: string }
   | { name: "forecast"; market?: "us"; symbol?: string }
+  | { name: "watch" }
   | { name: "snapshot" }
   | { name: "data" }
   | { name: "not-found"; path: string };
@@ -96,6 +97,8 @@ export function parseRoute(hash: string): Route {
       const date = params.get("date") ?? "";
       return { name: "compare", symbol, date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined, against: params.get("against") ?? undefined, also: params.get("also") || undefined, period: period === "all" || period === "3y" || period === "1y" ? period : undefined };
     }
+    case "watch":
+      return { name: "watch" };
     case "snapshot":
       return { name: "snapshot" };
     case "forecast":
@@ -133,6 +136,8 @@ export function routeToHash(route: Route): string {
       return `#/market${query({ q: route.q, sort: route.sort, desc: route.desc ? 1 : undefined, kind: route.kind })}`;
     case "compare":
       return `#/compare${query({ symbol: route.symbol, against: route.against, also: route.also, period: route.period, date: route.date })}`;
+    case "watch":
+      return "#/watch";
     case "snapshot":
       return "#/snapshot";
     case "forecast":

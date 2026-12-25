@@ -11,6 +11,7 @@ import { formatNumber, formatPercent, formatSigned } from "../lib/format";
 import { PERIOD_DAYS, routeToHash, type Period, type Route } from "../lib/router";
 import { compareCloses, comparisonMetrics } from "../lib/symbolComparison";
 import type { Overview } from "../lib/types";
+import { WATCH_KEY, WATCH_LIMIT } from "../lib/watch";
 import "./Compare.css";
 
 type CompareRoute = Extract<Route, { name: "compare" }>;
@@ -84,9 +85,9 @@ function Comparison({ data, route }: { data: Overview; route: CompareRoute }) {
           update({ also: undefined });
         }}>移除標的 C</button>}
       </section>
-      <Shortlist storage="market:watch" title="標的觀察清單" limit={3}
+      <Shortlist storage={WATCH_KEY} title="我的自選" limit={WATCH_LIMIT}
         options={new Map(symbols.map(item => [item.symbol, item.symbol + " " + item.name]))}
-        current={picked.map(item => item.symbol)} action="套用觀察清單"
+        current={picked.map(item => item.symbol)} action="比較自選的前 3 檔"
         destination={ids => routeToHash({ name: "compare", symbol: ids[0], against: ids[1], also: ids[2], period })} />
       {rows ? <section className="card">
         <p>{rows[0]!.date} 至 {rows.at(-1)!.date} · {rows.length} 個共同交易日{c ? "（三檔皆有收盤的日期）" : ""}</p>
