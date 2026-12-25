@@ -1,0 +1,26 @@
+.watch-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--label);
+  white-space: nowrap;
+}
+
+.watch-button {
+  min-height: 44px;
+  padding-inline: var(--space-3);
+}
+
+.watch-button .icon {
+  flex: none;
+}
+
+.watch-button[data-saved] .icon {
+  fill: currentColor;
+}
+
+.watch-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

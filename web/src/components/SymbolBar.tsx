@@ -4,6 +4,7 @@ import { formatNumber, formatSignedPercent } from "../lib/format";
 import type { Period, Route } from "../lib/router";
 import { pickSymbol } from "./Common";
 import { SEARCH_THRESHOLD, SymbolSearch, toSymbolOptions } from "./SymbolSearch";
+import { WatchButton } from "./WatchButton";
 import "./SymbolBar.css";
 
 type AnalysisRoute = Extract<Route, { name: "home" | "regimes" | "events" | "backtest" | "stress" | "risk" | "lab" }>;
@@ -89,6 +90,8 @@ export function SymbolBar({ route }: { route: AnalysisRoute }) {
           <span className="symbol-quote-loading">{overview.status === "error" ? "標的資料無法載入" : "標的載入中…"}</span>
         )}
       </div>
+
+      <div className="symbol-watch">{series && !series.is_control && <WatchButton symbol={series.symbol} name={series.name} />}</div>
 
       <div className="symbol-picker">
         <span className="symbol-picker-label" id={`${id}-symbols`}>

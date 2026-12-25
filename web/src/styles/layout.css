@@ -248,7 +248,8 @@ main {
   min-width: 0;
   /* The rule between columns is drawn 1px outside, so the first column of every row hides its own. */
   margin-left: calc(-1 * var(--space-5) - 1px);
-  padding: var(--space-5);
+  /* The next column overlaps this one by its own inset, so the right side needs both. */
+  padding: var(--space-5) calc(2 * var(--space-5)) var(--space-5) var(--space-5);
   border-left: var(--hairline);
 }
 
@@ -306,7 +307,7 @@ details.card[open] {
 
   .kpi {
     margin-left: calc(-1 * var(--space-4) - 1px);
-    padding: var(--space-4);
+    padding: var(--space-4) calc(2 * var(--space-4)) var(--space-4) var(--space-4);
   }
 
   .kpi-value,

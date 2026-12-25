@@ -227,6 +227,7 @@ describe("router", () => {
       { name: "market", q: undefined, sort: undefined, desc: undefined, kind: undefined },
       { name: "forecast", market: "us", symbol: "AAPL" },
       { name: "forecast", market: undefined, symbol: "2330" },
+      { name: "watch" },
       { name: "snapshot" },
       { name: "data" },
     ];

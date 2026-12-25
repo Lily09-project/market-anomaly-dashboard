@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useStoredList } from "../lib/storedList";
 import "./Shortlist.css";
 
 interface Props {
@@ -11,40 +11,9 @@ interface Props {
   action: string;
 }
 
-function read(key: string): string[] {
-  try {
-    const raw = localStorage.getItem(key);
-    const data: unknown = raw && raw.length <= 4096 ? JSON.parse(raw) : [];
-    return Array.isArray(data) ? [...new Set(data.filter((id): id is string => typeof id === "string"))] : [];
-  } catch {
-    return [];
-  }
-}
-
 export function Shortlist({ storage, title, options, current, limit, destination, action }: Props) {
-  const [saved, setSaved] = useState(() => read(storage));
-  const [temporary, setTemporary] = useState(false);
-  useEffect(() => {
-    function sync(event: StorageEvent) {
-      if (event.key === storage || event.key === null) {
-        setSaved(read(storage));
-        setTemporary(false);
-      }
-    }
-    window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
-  }, [storage]);
-
+  const { ids: saved, change, temporary } = useStoredList(storage);
   const ids = saved.filter(id => options.has(id)).slice(0, limit);
-  function change(next: string[]) {
-    setSaved(next);
-    try {
-      localStorage.setItem(storage, JSON.stringify(next));
-      setTemporary(false);
-    } catch {
-      setTemporary(true);
-    }
-  }
 
   return (
     <details className="card shortlist" data-testid="shortlist">
