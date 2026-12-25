@@ -26,6 +26,12 @@ try {
       hasTouch: shot.mobile ?? false,
       reducedMotion: "reduce",
     });
+    // Lists kept in the browser (watchlists, favourites) start empty, so a shot can fill them first.
+    if (shot.storage) {
+      await context.addInitScript((lists) => {
+        for (const [key, value] of Object.entries(lists)) localStorage.setItem(key, JSON.stringify(value));
+      }, shot.storage);
+    }
     const page = await context.newPage();
     let route = shot.route;
     if (shot.firstLinkFrom) {
