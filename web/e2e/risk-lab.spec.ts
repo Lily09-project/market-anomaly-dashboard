@@ -59,3 +59,25 @@ test("risk page follows the window, benchmark and symbol", async ({ page }) => {
   const days = await page.getByTestId("risk-states").locator("tbody tr td:nth-child(2)").allTextContents();
   expect(days.reduce((sum, text) => sum + Number(text), 0)).toBe(overview.dates.length - 1);
 });
+
+test("every page states a conclusion that agrees with the figures below it", async ({ page }) => {
+  await openRoute(page, "/");
+  await expect(page.getByTestId("cover-verdict")).toHaveText(/^\d+ 檔的均線策略，輸給買進持有$/);
+  const losing = Number((await page.getByTestId("cover-verdict").innerText()).match(/^\d+/)![0]);
+  await expect(page.locator(".cover-dots .dot-field")).toHaveAttribute("aria-label", new RegExp(`中 ${losing} 檔輸給買進持有`));
+
+  const answer = page.getByTestId("page-answer");
+  await openRoute(page, "/regimes?symbol=2330");
+  const run = (await page.getByTestId("current-run").innerText()).match(/\d+/)![0];
+  await expect(answer).toContainText(new RegExp(`已經 ${run} 個交易日|看不出不同狀態`));
+  await openRoute(page, "/backtest?symbol=2330");
+  await expect(answer).toContainText(/到樣本外排第 \d+|有效資料不足/);
+  await openRoute(page, "/stress?symbol=2330");
+  await expect(page.getByTestId("var95")).toBeVisible();
+  await expect(answer).toContainText((await page.getByTestId("var95").innerText()).startsWith("-") ? "沒有虧損" : await page.getByTestId("var95").innerText());
+  for (const path of ["/events", "/lab", "/risk", "/market", "/forecast", "/compare", "/snapshot", "/data"]) {
+    await openRoute(page, path);
+    await expect(answer.getByRole("heading")).not.toBeEmpty();
+    await expect(answer).not.toContainText(/NaN|undefined|Infinity/);
+  }
+});

@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { useDataset, useDocumentTitle } from "../app/hooks";
 import { ChartFrame, Legend, LineChart, StateTimeline } from "../components/charts";
 import { pickSymbol, StateChip } from "../components/Common";
-import { PageHead } from "../components/PageHead";
+import { Answer, PageHead } from "../components/PageHead";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { Gate } from "../components/States";
 import { SymbolBar } from "../components/SymbolBar";
@@ -31,13 +31,17 @@ function RegimeView({ overview, regimes, route }: { overview: Overview; regimes:
 
   return (
     <div className="answer-first">
+        <Answer title={noRegimes ? `資料看不出不同狀態，模型暫列為${labels[regime.current.state]}` : `現在是${labels[regime.current.state]}，已經 ${run} 個交易日`}>
+          模型有 {formatPercent(regime.current.probability, 0)} 的把握。這種狀態預期持續 {formatNumber(regime.expected_days[regime.current.state], 0)} 日
+          {run > regime.expected_days[regime.current.state]! ? "，這次已經超過" : ""}。
+        </Answer>
         {noRegimes && (
           <p className="notice is-lead" data-testid="no-regime-notice">
             BIC 在 1、2、3 個狀態中選擇了 <strong>1 個</strong>：這條序列沒有證據顯示存在不同狀態。下面仍顯示 3 狀態模型供比較，不代表資料支持三種不同狀態。
           </p>
         )}
-        <dl className="kpi-strip" aria-label="重點數字">
-          <div className="kpi is-lead">
+        <dl className="facts" aria-label="重點數字">
+          <div className="kpi">
             <dt>目前最可能的狀態</dt>
             <dd>
               <StateChip state={regime.current.state} labels={labels} />
@@ -82,7 +86,7 @@ function RegimeView({ overview, regimes, route }: { overview: Overview; regimes:
                     <th scope="col">起</th>
                     <th scope="col">迄</th>
                     <th scope="col">狀態</th>
-                    <th scope="col">天數</th>
+                    <th scope="col" className="num">天數</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -219,7 +223,7 @@ function RegimeView({ overview, regimes, route }: { overview: Overview; regimes:
                 <thead>
                   <tr>
                     <th scope="col">狀態數</th>
-                    <th scope="col">BIC（越低越好）</th>
+                    <th scope="col" className="num">BIC（越低越好）</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -278,7 +282,7 @@ export default function RegimesPage({ route }: { route: RegimesRoute }) {
   const regimes = useDataset("regimes.json");
   return (
     <div className="page">
-      <PageHead eyebrow="隱藏馬可夫模型" title="市場狀態偵測">
+      <PageHead title="市場狀態偵測">
         我們看不到市場「處於什麼狀態」，只看得到每天的報酬。高斯隱藏馬可夫模型假設背後有幾個會持續一段時間的狀態，各有自己的平均報酬與波動，再用 Baum-Welch 估計參數、Viterbi 解出最可能的狀態序列。
       </PageHead>
       <SymbolBar route={route} />

@@ -1,7 +1,7 @@
 /* Two archive panels: create on the left, verify and compare on the right. */
 .snapshot-grid {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-7);
   align-items: start;
 }
 
@@ -38,10 +38,6 @@
 .snapshot-form {
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-4);
-  border: var(--hairline);
-  border-radius: var(--radius-m);
-  background: var(--bg-sunken);
 }
 
 .snapshot-form .btn {

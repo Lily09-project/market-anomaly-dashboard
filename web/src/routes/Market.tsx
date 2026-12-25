@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useDataset, useDocumentTitle, useRoute } from "../app/hooks";
-import { Icon } from "../components/Icon";
+import { Answer, PageHead } from "../components/PageHead";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { Sparkline } from "../components/Sparkline";
 import { Gate } from "../components/States";
@@ -148,6 +148,10 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
 
   return (
     <div className="stack">
+      <Answer title={breadth.up === breadth.down ? "漲跌家數相同" : breadth.up > breadth.down ? `漲多跌少，${breadth.up.toLocaleString("zh-TW")} 檔上漲` : `跌多漲少，${breadth.down.toLocaleString("zh-TW")} 檔下跌`}>
+        {market.trade_date} 收盤，上漲 {share(breadth.up)}、下跌 {share(breadth.down)}。{" "}
+        <a href={routeToHash({ name: "forecast" })}>看台股與美股風險預測</a>
+      </Answer>
       {market.status === "sample" && (
         <p className="notice" data-testid="market-sample">
           預覽用合成數值，正式網站會換成證交所 OpenAPI 的全部上市證券。
@@ -321,6 +325,11 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
           </button>
         )}
       </section>
+      <details className="card">
+        <summary>資料來源與欄位說明</summary>
+        <p>來源：<a href="https://openapi.twse.com.tw/">證交所 OpenAPI</a>（STOCK_DAY_ALL、BWIBBU_ALL、MI_MARGN），依<a href="https://data.gov.tw/license">政府資料開放授權條款</a>使用。</p>
+        <p>無成交時收盤顯示「—」。ETF 不列估值；紅漲、綠跌。</p>
+      </details>
     </div>
   );
 }
@@ -332,26 +341,7 @@ export default function Market({ route }: { route: MarketRoute }) {
   return (
     <div className="page">
       {/* Everything above the gate is static, so nothing in the first screen moves when data arrives (CLS). */}
-      <header className="page-head market-head">
-        <p className="eyebrow">證交所 OpenAPI · 最新一個交易日</p>
-        <h1>
-          <span className="page-icon">
-            <Icon name="market" size={24} />
-          </span>
-          全市場盤後一覽
-        </h1>
-        <div className="market-intro">
-          <p className="lede">
-            上市股票與 ETF 最新盤後報價。點選有連結的標的可看研究。非即時報價，非投資建議。
-          </p>
-          <a href={routeToHash({ name: "forecast" })}>查看台股與美股風險預測 →</a>
-          <details className="muted small">
-            <summary>資料來源與欄位說明</summary>
-            <p>來源：<a href="https://openapi.twse.com.tw/">證交所 OpenAPI</a>（STOCK_DAY_ALL、BWIBBU_ALL、MI_MARGN），依<a href="https://data.gov.tw/license">政府資料開放授權條款</a>使用。</p>
-            <p>無成交時收盤顯示「—」。ETF 不列估值；紅漲、綠跌。</p>
-          </details>
-        </div>
-      </header>
+      <PageHead title="全市場盤後一覽">上市股票與 ETF 最新盤後報價。點選有連結的標的可看研究。非即時報價，非投資建議。</PageHead>
       <Gate<[TwseMarket, Overview]> states={[market, overview]}>{(m, o) => <MarketView market={m} overview={o} route={route} />}</Gate>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useDataset, useDocumentTitle, useRoute } from "../app/hooks";
-import { PageHead } from "../components/PageHead";
+import { Answer, PageHead } from "../components/PageHead";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { EmptyState, Gate } from "../components/States";
 import { SymbolSearch } from "../components/SymbolSearch";
@@ -46,10 +46,10 @@ function Backtest({ data }: { data: VolatilityBacktest }) {
         <summary>查看含成本的風險控管回測</summary>
         <p className="muted small">訊號形成後下一個收盤進場，持有五日，單邊成本 15 個基點。每日波動目標 1.5%，部位上限 100%。休停牌未成交時保留現金，無出場收盤價時以最後可得收盤價估值。</p>
         <ScrollRegion label="風險控管回測"><table>
-          <thead><tr><th scope="col">策略</th><th scope="col">期數</th><th scope="col">累積淨報酬</th><th scope="col">最大回撤</th><th scope="col">年化波動</th></tr></thead>
+          <thead><tr><th scope="col">策略</th><th scope="col" className="num">期數</th><th scope="col" className="num">累積淨報酬</th><th scope="col" className="num">最大回撤</th><th scope="col" className="num">年化波動</th></tr></thead>
           <tbody>{strategies.map(([key, label]) => {
             const row = data.strategy[key];
-            return row && <tr key={key}><th scope="row">{label}</th><td>{row.periods}</td><td>{formatPercent(row.net_return)}</td><td>{formatPercent(row.max_drawdown)}</td><td>{formatPercent(row.annualized_volatility)}</td></tr>;
+            return row && <tr key={key}><th scope="row">{label}</th><td className="num">{row.periods}</td><td className="num">{formatPercent(row.net_return)}</td><td className="num">{formatPercent(row.max_drawdown)}</td><td className="num">{formatPercent(row.annualized_volatility)}</td></tr>;
           })}</tbody>
         </table></ScrollRegion>
       </details>}
@@ -69,6 +69,11 @@ function ForecastView({ data, route }: { data: ForecastData; route: ForecastRout
   const model = run?.status === "har_ridge" ? "HAR-Ridge" : "EWMA";
   return (
     <div className="stack">
+      {selected && (
+        <Answer title={`${selected.name}接下來五天，每天約波動 ${formatPercent(selected.volatility, 2)}`}>
+          {run?.status === "har_ridge" && `和簡單基準相差 ${formatSigned((selected.volatility - selected.baseline_volatility) * 100, 2)} 個百分點。`}這是波動大小，不是漲跌方向。
+        </Answer>
+      )}
       <section className="card forecast-panel" aria-labelledby="forecast-market">
         <div className="forecast-toolbar">
           <h2 id="forecast-market">市場與標的</h2>
@@ -137,7 +142,7 @@ export default function Forecast({ route }: { route: ForecastRoute }) {
   const forecast = useDataset("forecast.json");
   return (
     <div className="page stack">
-      <PageHead eyebrow="機器學習研究" title="風險預測">查看未來五日的波動估計，以及模型和基準的樣本外表現。</PageHead>
+      <PageHead title="風險預測">查看未來五日的波動估計，以及模型和基準的樣本外表現。</PageHead>
       <Gate<[ForecastData]> states={[forecast]}>{(data) => <ForecastView data={data} route={route} />}</Gate>
     </div>
   );

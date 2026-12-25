@@ -2,7 +2,7 @@ import { Shortlist } from "../components/Shortlist";
 import { useRef, useState } from "react";
 import { useDataset, useDocumentTitle, useRoute } from "../app/hooks";
 import { ChartFrame, LineChart } from "../components/charts";
-import { PageHead } from "../components/PageHead";
+import { Answer, PageHead } from "../components/PageHead";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { SEARCH_THRESHOLD, SymbolSearch, toSymbolOptions } from "../components/SymbolSearch";
 import { EmptyState, Gate } from "../components/States";
@@ -46,8 +46,15 @@ function Comparison({ data, route }: { data: Overview; route: CompareRoute }) {
   const searchable = symbols.length > SEARCH_THRESHOLD;
   const searchOptions = searchable ? toSymbolOptions(symbols) : [];
   const value = (row: { a: number; b: number; c?: number }, k: "a" | "b" | "c") => row[k] ?? Number.NaN;
+  const gain = rows ? value(rows.at(-1)!, "a") - value(rows.at(-1)!, "b") : 0;
+  const ahead = gain >= 0 ? a : b;
   return (
     <div className="stack">
+      {rows && (
+        <Answer title={a.symbol === b.symbol ? "請選兩檔不同的標的" : Math.abs(gain) < 0.05 ? `同樣 ${rows.length} 天，兩檔報酬幾乎相同` : `同樣 ${rows.length} 天，${ahead.name}的報酬高出 ${formatNumber(Math.abs(gain), 1)} 個百分點`}>
+          {rows[0]!.date} 至 {rows.at(-1)!.date}，起點都設為 100。未計交易成本。
+        </Answer>
+      )}
       <section className="card compare-controls" aria-label="比較設定">
         <div className="field"><label htmlFor="compare-symbol-a">標的 A</label>{searchable
           ? <SymbolSearch id="compare-symbol-a" label="標的 A" options={searchOptions} value={a.symbol} onChange={(symbol) => update({ symbol })} />
@@ -120,10 +127,10 @@ function Comparison({ data, route }: { data: Overview; route: CompareRoute }) {
           </div>
         </div>}
         <ScrollRegion label="標的統計比較"><table>
-          <thead><tr><th scope="col">標的</th><th scope="col">累積報酬</th><th scope="col">最大回撤</th><th scope="col">年化波動</th></tr></thead>
+          <thead><tr><th scope="col">標的</th><th scope="col" className="num">累積報酬</th><th scope="col" className="num">最大回撤</th><th scope="col" className="num">年化波動</th></tr></thead>
           <tbody>{keys.map((k, i) => {
             const metrics = comparisonMetrics(rows.map((row) => value(row, k)));
-            return <tr key={k}><th scope="row">{names[i]}</th><td>{formatPercent(metrics.total)}</td><td>{formatPercent(metrics.drawdown)}</td><td>{formatPercent(metrics.volatility)}</td></tr>;
+            return <tr key={k}><th scope="row">{names[i]}</th><td className="num">{formatPercent(metrics.total)}</td><td className="num">{formatPercent(metrics.drawdown)}</td><td className="num">{formatPercent(metrics.volatility)}</td></tr>;
           })}</tbody>
         </table></ScrollRegion>
         <button className="btn" type="button" onClick={() => downloadText(
@@ -144,5 +151,5 @@ function Comparison({ data, route }: { data: Overview; route: CompareRoute }) {
 export default function Compare({ route }: { route: CompareRoute }) {
   useDocumentTitle("標的比較");
   const data = useDataset("overview.json");
-  return <div className="page stack"><PageHead eyebrow="研究工具" title="標的比較" /><Gate<[Overview]> states={[data]}>{(overview) => <Comparison data={overview} route={route} />}</Gate></div>;
+  return <div className="page stack"><PageHead title="標的比較" /><Gate<[Overview]> states={[data]}>{(overview) => <Comparison data={overview} route={route} />}</Gate></div>;
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useDataset, useDocumentTitle, useRoute } from "../app/hooks";
 import { ChartFrame, FanChart, Histogram } from "../components/charts";
 import { pickSymbol } from "../components/Common";
-import { PageHead } from "../components/PageHead";
+import { Answer, PageHead } from "../components/PageHead";
 import { Gate } from "../components/States";
 import { SymbolBar } from "../components/SymbolBar";
 import { formatNumber, formatPercent, formatSignedPercent } from "../lib/format";
@@ -65,6 +65,14 @@ function StressView({ overview, stress, route }: { overview: Overview; stress: S
   const bins = summary ? histogramAround(summary.terminal, 30, -summary.var95) : [];
 
   return (
+    <>
+    <Answer title={!summary ? (running ? "正在模擬未來的路徑…" : "還沒有模擬結果")
+      : summary.var95 > 0 ? `${displayed.params.horizon} 天後，有 5% 的機會虧超過 ${formatPercent(summary.var95, 1)}`
+        : `${displayed.params.horizon} 天後，95% 的模擬路徑都沒有虧損`}>
+      {summary
+        ? `最糟 5% 的情境平均虧 ${formatPercent(summary.cvar95, 1)}。這是 ${displayed.symbol} 過去日報酬重組出的 ${displayed.params.paths.toLocaleString("zh-TW")} 條路徑，不是預測。`
+        : "把過去的日報酬切成區塊，隨機接出未來可能的路徑。"}
+    </Answer>
     <div className="analysis">
       <div className="analysis-rail">
         {stale && <p className="notice is-lead">設定已變更，下方仍是舊設定的結果。</p>}
@@ -235,6 +243,7 @@ function StressView({ overview, stress, route }: { overview: Overview; stress: S
         )}
       </div>
     </div>
+    </>
   );
 }
 
@@ -244,7 +253,7 @@ export default function StressPage({ route }: { route: StressRoute }) {
   const stress = useDataset("stress.json");
   return (
     <div className="page">
-      <PageHead eyebrow="瀏覽器端 Monte Carlo" title="壓力測試">
+      <PageHead title="壓力測試">
         把歷史日報酬切成連續的區塊，隨機抽取、接起來，模擬未來可能的路徑。用區塊而不是單日抽樣，是為了保留波動聚集——壞日子往往連著來。整個模擬在 Web Worker 裡執行，不會卡住頁面。
       </PageHead>
       <SymbolBar route={route} />
