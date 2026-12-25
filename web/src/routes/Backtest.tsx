@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useDataset, useDocumentTitle, useRoute } from "../app/hooks";
 import { ChartFrame, DivergingBars, Histogram, Legend, LineChart } from "../components/charts";
 import { pickSymbol } from "../components/Common";
-import { PageHead } from "../components/PageHead";
+import { Answer, PageHead } from "../components/PageHead";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { Gate } from "../components/States";
 import { SymbolBar } from "../components/SymbolBar";
@@ -197,9 +197,11 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
 
   return (
     <div className="answer-first">
+      <Answer title={result.pbo == null ? "有效資料不足，無法判斷這樣挑參數可不可靠" : `樣本內的冠軍，到樣本外排第 ${result.best_is_oos_rank}`}>
+        {result.grid.length} 組均線參數裡，{bestFast}／{bestSlow} 日在過去表現最好；換到沒看過的資料，它排在第 {result.best_is_oos_rank}。
+      </Answer>
       <section className="card verdict" aria-label="過度擬合檢定" data-tone={verdict.tone}>
         <div className="verdict-text">
-          <p className="eyebrow">結論</p>
           <h2>
             {verdict.headline}：<em>{verdict.label}</em>
           </h2>
@@ -230,7 +232,7 @@ function BacktestView({ overview, backtest, route }: { overview: Overview; backt
           )}
         </div>
       </section>
-      <dl className="kpi-strip" aria-label="重點數字">
+      <dl className="facts" aria-label="重點數字">
         <div className="kpi">
           <dt>樣本外 Sharpe（逐段重新選參數）</dt>
           <dd>
@@ -464,7 +466,7 @@ export default function BacktestPage({ route }: { route: BacktestRoute }) {
   const backtest = useDataset("backtest.json");
   return (
     <div className="page">
-      <PageHead eyebrow="回測過度擬合" title="誠實回測實驗室">
+      <PageHead title="誠實回測實驗室">
         比較均線策略的樣本外表現、交易成本與過度擬合風險。
       </PageHead>
       <SymbolBar route={route} />

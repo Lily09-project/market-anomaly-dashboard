@@ -3,7 +3,6 @@ import { useDataset, useDocumentTitle } from "../app/hooks";
 import { ChartFrame, Legend, LineChart, StateTimeline } from "../components/charts";
 import { pickSymbol, StateChip } from "../components/Common";
 import { Gate } from "../components/States";
-import { Icon } from "../components/Icon";
 import { SymbolBar } from "../components/SymbolBar";
 import { TwsePanel } from "../components/Twse";
 import { dayThree } from "../lib/eventStudy";
@@ -72,84 +71,81 @@ function compactBacktest(backtest: Backtest): Record<string, BacktestSummary> {
   ]));
 }
 
-const FIGURES: { key: keyof Omit<Finding, "n" | "pboCount">; label: string }[] = [
-  { key: "overfit", label: "回測過度擬合機率（PBO）≥ 50%" },
-  { key: "losing", label: "均線策略樣本外 Sharpe 不如買進持有" },
-  { key: "stressed", label: "目前處於高波動狀態" },
-];
+const DOT_COLUMNS = 24;
 
-/** The fill shows the same proportion as the visible count. */
-function Meter({ filled, n }: { filled: number; n: number }) {
-  if (n <= 0) return null;
-  return <span className="meter" aria-hidden="true" style={{ "--share": `${100 * filled / n}%` } as CSSProperties} />;
+/** One dot per stock, so the share can be seen as well as read. Drawn as two paths, not hundreds of elements. */
+function DotField({ filled, total, label, color }: { filled: number; total: number; label: string; color?: string }) {
+  const dots = (from: number, to: number) => {
+    let d = "";
+    for (let i = from; i < to; i += 1) d += `M${(i % DOT_COLUMNS) * 10 + 5} ${Math.floor(i / DOT_COLUMNS) * 10 + 5}h.01`;
+    return d;
+  };
+  return (
+    <svg className="dot-field" role="img" aria-label={label} viewBox={`0 0 ${DOT_COLUMNS * 10} ${Math.max(Math.ceil(total / DOT_COLUMNS), 1) * 10}`}
+      style={color ? ({ "--dot": color } as CSSProperties) : undefined} strokeWidth={6.8}>
+      <path d={dots(filled, total)} />
+      <path className="is-on" d={dots(0, filled)} />
+    </svg>
+  );
 }
 
 /**
- * The report cover. Title and lede are static so they paint at once; the
- * computed finding and the data colophon keep their size while loading (no CLS).
+ * The first screen: how many moving-average strategies lose to doing nothing.
+ * The page name is static so it paints at once; the finding keeps its height while loading (no CLS).
  */
-function Cover({ finding, provenance, analysed, ready }: { finding: Finding | null; provenance: Provenance | null; analysed: number | null; ready: boolean }) {
+function Cover({ finding, provenance, ready }: { finding: Finding | null; provenance: Provenance | null; ready: boolean }) {
   const pending = ready ? "—" : "…";
   const source = provenance ? (provenance.is_simulated ? "測試用合成資料" : provenance.provider === "finmind" ? "FinMind 臺股日行情" : "市場日資料") : pending;
+  const share = (count: number, total: number) => formatPercent(count / total, 1);
   return (
     <header className="cover">
-      <div className="cover-rule">
-        <span>研究報告 · 臺股市場狀態與回測檢驗</span>
-        <span className="cover-rule-date">
-          {provenance ? <>截至 <time dateTime={provenance.range.end}>{provenance.range.end}</time></> : "資料載入中"}
-          {analysed !== null && ` · 分析 ${analysed.toLocaleString("zh-TW")} 檔`}
-        </span>
-      </div>
-
-      <div className="cover-body">
+      <div className="cover-finding" aria-busy={!finding}>
         <div className="cover-copy">
-          <p className="eyebrow">市場狀態實驗室 · 研究用途，非投資建議</p>
-          <h1 className="cover-title">
-            漂亮的回測，
-            <span className="cover-title-em">經得起檢驗嗎？</span>
-          </h1>
+          <h1 className="cover-name">漂亮的回測，經得起檢驗嗎？</h1>
+          <p className="cover-verdict" data-testid="cover-verdict">
+            {finding ? <><span>{finding.losing} 檔的均線策略，</span><span>輸給買進持有</span></> : <span>{ready ? "目前無法計算結論" : "正在計算結論…"}</span>}
+          </p>
           <p className="lede">
-            用臺股日行情辨識市場狀態、追蹤異常日，並檢驗策略在樣本外的表現。
+            我們把{finding ? ` ${finding.n} 檔` : ""}臺股的均線策略放到沒看過的資料裡重跑
+            {finding ? `，有 ${share(finding.losing, finding.n)} 的樣本外 Sharpe 比不上買進後不動。` : "，看它還贏不贏得過買進後不動。"}
+          </p>
+          <div className="cover-actions">
+            <a className="btn btn-primary" href={routeToHash({ name: "backtest" })}>看回測如何被檢驗</a>
+            <a className="btn" href={routeToHash({ name: "market" })}>看全市場報價</a>
+          </div>
+        </div>
+        <div className="cover-dots">
+          <DotField filled={finding?.losing ?? 0} total={finding?.n ?? 251} label={finding ? `${finding.n} 檔中 ${finding.losing} 檔輸給買進持有` : "計算中"} />
+          <p className="dot-key">
+            <span className="is-on">輸給買進持有 {finding ? `${finding.losing} 檔` : pending}</span>
+            <span>沒有輸 {finding ? `${finding.n - finding.losing} 檔` : pending}</span>
           </p>
         </div>
+      </div>
 
-        <aside className="cover-finding" aria-labelledby="headline-title" data-testid="headline-finding" aria-busy={!finding}>
-          <p className="cover-kicker">
-            核心發現 · <span className="cover-count">{finding ? finding.n : pending}</span> 檔合計
-          </p>
-          <h2 id="headline-title" className="cover-verdict">
-            {!finding ? "核心發現計算中"
-              : finding.pboCount === 0 ? "資料不足以判斷"
-                : finding.overfit * 2 > finding.pboCount ? "過半標的有過擬合風險" : "過度擬合未過半數"}
-          </h2>
-          <dl className="cover-figures">
-            {FIGURES.map((f) => {
-              const total = f.key === "overfit" ? finding?.pboCount : finding?.n;
-              return (
-                <div key={f.key} className={f.key === "overfit" ? "cover-primary-figure" : undefined}>
-                  <dt>{f.label}</dt>
-                  <dd className="cover-stat">
-                    <span className="cover-share">{finding && total ? formatPercent(finding[f.key] / total, 1) : pending}</span>
-                    {finding && total !== undefined && total > 0 && (
-                      <>
-                        <span className="cover-number">{finding[f.key]} / {total} 檔</span>
-                        <Meter filled={finding[f.key]} n={total} />
-                      </>
-                    )}
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
-          <div className="cover-actions">
-            <a className="cover-link" href={routeToHash({ name: "backtest" })}>
-              看回測如何被檢驗 →
-            </a>
-            <a className="cover-link" href={routeToHash({ name: "market" })}>
-              看全市場報價 →
-            </a>
+      <div className="cover-shares">
+        <section className="cover-share" data-testid="headline-finding" aria-busy={!finding}>
+          <div className="cover-share-head">
+            <h2>
+              {!finding ? "過度擬合計算中"
+                : finding.pboCount === 0 ? "資料不足以判斷"
+                  : finding.overfit * 2 > finding.pboCount ? "過度擬合的標的過半" : "過度擬合的標的未過半"}
+            </h2>
+            <span className="cover-share-value">{finding && finding.pboCount > 0 ? share(finding.overfit, finding.pboCount) : pending}</span>
           </div>
-        </aside>
+          {(!finding || finding.pboCount > 0) && <DotField filled={finding?.overfit ?? 0} total={finding?.pboCount ?? 251} color="var(--state-1)" label={finding ? `${finding.pboCount} 檔中 ${finding.overfit} 檔的回測過度擬合機率達 50%` : "計算中"} />}
+          <p className="muted small">
+            {finding ? `${finding.n} 檔合計，可判斷的 ${finding.pboCount} 檔中有 ${finding.overfit} 檔的回測過度擬合機率（PBO）達 50%：過去最好的參數，之後多半掉到後段。` : "計算中"}
+          </p>
+        </section>
+        <section className="cover-share" aria-busy={!finding}>
+          <div className="cover-share-head">
+            <h2>目前處於高波動</h2>
+            <span className="cover-share-value">{finding ? share(finding.stressed, finding.n) : pending}</span>
+          </div>
+          <DotField filled={finding?.stressed ?? 0} total={finding?.n ?? 251} color="var(--state-2)" label={finding ? `${finding.n} 檔中 ${finding.stressed} 檔處於高波動` : "計算中"} />
+          <p className="muted small">{finding ? `${finding.n} 檔中有 ${finding.stressed} 檔，模型判定目前屬於波動最大的狀態。` : "計算中"}</p>
+        </section>
       </div>
 
       <dl className="cover-colophon" data-testid="hero-meta">
@@ -195,13 +191,10 @@ function Contents({ symbol }: { symbol: string | undefined }) {
           <li key={step.name}>
             <a href={routeToHash({ name: step.name, symbol })}>
               <span className="contents-step" aria-hidden="true">
-                {String(i + 1).padStart(2, "0")}
+                {i + 1}
               </span>
               <span className="contents-text">
-                <strong>
-                  <Icon name={step.name} size={16} className="contents-icon" />
-                  {step.label}
-                </strong>
+                <strong>{step.label}</strong>
                 <span>{step.question}</span>
               </span>
             </a>
@@ -233,75 +226,12 @@ function Dashboard({ overview, regimes, backtest, events, provenance, route }: {
   const split = provenance.price_basis?.splits.find((s) => s.symbol === symbol && s.effective_date <= (overview.dates.at(-1) ?? ""));
 
   return (
-    <div className="analysis">
-      <div className="analysis-rail">
+    <div className="answer-first">
         {series.is_control && (
-          <p className="notice is-lead" data-testid="control-notice">
+          <p className="notice" data-testid="control-notice">
             這是<strong>隨機漫步對照組</strong>：報酬是獨立的雜訊、平均為零。它在這裡是為了檢查方法——任何在這條曲線上「找到」的規律都是假象。
           </p>
         )}
-        <section className="card is-lead" aria-label={`${symbol} 摘要`}>
-          <dl className="readout">
-            <div>
-              <dt>目前市場狀態</dt>
-              <dd>
-                <StateChip state={regime.current.state} labels={regime.labels} />
-                <span className="muted small" data-testid="current-state">
-                  機率 {formatPercent(regime.current.probability, 0)}，已持續 {streak} 個交易日
-                </span>
-              </dd>
-            </div>
-            <div>
-              <dt>期間價格報酬</dt>
-              <dd>
-                <span className="stat-value" data-testid="total-return">
-                  {formatSignedPercent(close.at(-1)! / close[0]! - 1)}
-                </span>
-                <span className="muted small">
-                  {dates[0]} 起，年化波動 {formatPercent(series.vol_annual, 0)}（全期）
-                </span>
-              </dd>
-            </div>
-            <div>
-              <dt>最大回撤（此期間）</dt>
-              <dd>
-                <span className="stat-value">{formatPercent(Math.min(...dd))}</span>
-                <span className="muted small">
-                  單日 VaR 95% {formatPercent(series.var95_daily, 2)}、CVaR {formatPercent(series.cvar95_daily, 2)}（全期）
-                </span>
-              </dd>
-            </div>
-          </dl>
-        </section>
-        <section className="card guide" aria-labelledby="guide-title">
-          <h2 id="guide-title">這個標的的研究結論</h2>
-          <ul className="findings">
-            <li>
-              <a href={routeToHash({ name: "compare", symbol })}>比較此標的</a> · <a href={routeToHash({ name: "regimes", symbol })}>市場狀態</a>：
-              {regime.accuracy !== null ? (
-                <>與合成資料的真實狀態比對，準確率 <strong>{formatPercent(regime.accuracy, 0)}</strong>。</>
-              ) : regime.bic_choice === 1 ? (
-                <>BIC 選擇 <strong>1 個狀態</strong>——沒有證據顯示存在不同狀態。</>
-              ) : (
-                <>BIC 選擇 {regime.bic_choice} 個狀態。</>
-              )}
-            </li>
-            <li>
-              <a href={routeToHash({ name: "backtest", symbol })}>誠實回測</a>：均線策略的回測過度擬合機率 <strong>{bt.pbo == null ? "資料不足以判斷" : formatPercent(bt.pbo, 0)}</strong>，walk-forward 樣本外 Sharpe{" "}
-              <strong>{formatNumber(bt.oos_sharpe_stitched, 2)}</strong>（全期最高 Sharpe {formatNumber(bt.best_full_sharpe, 2)}）。
-            </li>
-            <li>
-              <a href={routeToHash({ name: "events", symbol })}>異常事件</a>：所有標的合計，負向衝擊後 3 日平均累積異常報酬{" "}
-              <strong>{rebound.estimate}</strong>（95% 區間 {rebound.interval}）。
-            </li>
-            <li>
-              <a href={routeToHash({ name: "stress", symbol })}>壓力測試</a>：在瀏覽器裡用區塊 bootstrap 模擬未來 60 個交易日的可能路徑。
-            </li>
-          </ul>
-        </section>
-      </div>
-
-      <div className="analysis-main">
         <section className="card is-hero">
           <ChartFrame
             title={`${symbol} ${series.name} 收盤價與市場狀態`}
@@ -311,7 +241,7 @@ function Dashboard({ overview, regimes, backtest, events, provenance, route }: {
                 <thead>
                   <tr>
                     <th scope="col">日期</th>
-                    <th scope="col">收盤</th>
+                    <th scope="col" className="num">收盤</th>
                     <th scope="col">狀態</th>
                   </tr>
                 </thead>
@@ -342,6 +272,37 @@ function Dashboard({ overview, regimes, backtest, events, provenance, route }: {
             {split && <> 價格已依官方公告還原 {split.effective_date} 的 1 拆 {split.new_units_per_old} 分割。</>}
           </p>
         </section>
+        <dl className="facts" aria-label={`${symbol} 摘要`}>
+            <div className="kpi">
+              <dt>目前市場狀態</dt>
+              <dd>
+                <StateChip state={regime.current.state} labels={regime.labels} />
+                <span className="kpi-note" data-testid="current-state">
+                  機率 {formatPercent(regime.current.probability, 0)}，已持續 {streak} 個交易日
+                </span>
+              </dd>
+            </div>
+            <div className="kpi">
+              <dt>期間價格報酬</dt>
+              <dd>
+                <span className="kpi-value" data-testid="total-return">
+                  {formatSignedPercent(close.at(-1)! / close[0]! - 1)}
+                </span>
+                <span className="kpi-note">
+                  {dates[0]} 起，年化波動 {formatPercent(series.vol_annual, 0)}（全期）
+                </span>
+              </dd>
+            </div>
+            <div className="kpi">
+              <dt>最大回撤（此期間）</dt>
+              <dd>
+                <span className="kpi-value">{formatPercent(Math.min(...dd))}</span>
+                <span className="kpi-note">
+                  單日 VaR 95% {formatPercent(series.var95_daily, 2)}、CVaR {formatPercent(series.cvar95_daily, 2)}（全期）
+                </span>
+              </dd>
+            </div>
+          </dl>
         <section className="card">
           <ChartFrame
             title="20 日滾動年化波動率"
@@ -351,7 +312,7 @@ function Dashboard({ overview, regimes, backtest, events, provenance, route }: {
                 <thead>
                   <tr>
                     <th scope="col">日期</th>
-                    <th scope="col">年化波動</th>
+                    <th scope="col" className="num">年化波動</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -371,7 +332,32 @@ function Dashboard({ overview, regimes, backtest, events, provenance, route }: {
             <LineChart series={[{ key: "vol", label: "波動率", values: vol, tone: 0 }]} labels={dates} stripes={stripes} format={(v) => formatPercent(v, 0)} valueFormat={(v) => formatPercent(v, 1)} height={180} />
           </ChartFrame>
         </section>
-      </div>
+        <section className="card" aria-labelledby="guide-title">
+          <h2 id="guide-title">這個標的的研究結論</h2>
+          <ul className="findings">
+            <li>
+              <a href={routeToHash({ name: "compare", symbol })}>比較此標的</a> · <a href={routeToHash({ name: "regimes", symbol })}>市場狀態</a>：
+              {regime.accuracy !== null ? (
+                <>與合成資料的真實狀態比對，準確率 <strong>{formatPercent(regime.accuracy, 0)}</strong>。</>
+              ) : regime.bic_choice === 1 ? (
+                <>BIC 選擇 <strong>1 個狀態</strong>——沒有證據顯示存在不同狀態。</>
+              ) : (
+                <>BIC 選擇 {regime.bic_choice} 個狀態。</>
+              )}
+            </li>
+            <li>
+              <a href={routeToHash({ name: "backtest", symbol })}>誠實回測</a>：均線策略的回測過度擬合機率 <strong>{bt.pbo == null ? "資料不足以判斷" : formatPercent(bt.pbo, 0)}</strong>，walk-forward 樣本外 Sharpe{" "}
+              <strong>{formatNumber(bt.oos_sharpe_stitched, 2)}</strong>（全期最高 Sharpe {formatNumber(bt.best_full_sharpe, 2)}）。
+            </li>
+            <li>
+              <a href={routeToHash({ name: "events", symbol })}>異常事件</a>：所有標的合計，負向衝擊後 3 日平均累積異常報酬{" "}
+              <strong>{rebound.estimate}</strong>（95% 區間 {rebound.interval}）。
+            </li>
+            <li>
+              <a href={routeToHash({ name: "stress", symbol })}>壓力測試</a>：在瀏覽器裡用區塊 bootstrap 模擬未來 60 個交易日的可能路徑。
+            </li>
+          </ul>
+        </section>
     </div>
   );
 }
@@ -389,11 +375,10 @@ export default function Home({ route }: { route: HomeRoute }) {
   const finding =
     overview.status === "ready" && regimes.status === "ready" && backtest.status === "ready" ? computeFinding(overview.data, regimes.data, backtest.data) : null;
   const settled = [overview, regimes, backtest, provenance].every((s) => s.status !== "loading");
-  const analysed = overview.status === "ready" ? overview.data.symbols.filter((s) => !s.is_control).length : null;
   const symbol = overview.status === "ready" ? pickSymbol(overview.data, route.symbol) : route.symbol;
   return (
     <div className="page page-home">
-      <Cover finding={finding} provenance={provenance.status === "ready" ? provenance.data : null} analysed={analysed} ready={settled} />
+      <Cover finding={finding} provenance={provenance.status === "ready" ? provenance.data : null} ready={settled} />
       <Contents symbol={symbol} />
       <SymbolBar route={route} />
       <Gate<[Overview, Regimes, Record<string, BacktestSummary>, Events, Provenance]> states={[overview, regimes, backtest, events, provenance]}>

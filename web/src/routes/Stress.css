@@ -1,6 +1,6 @@
 .stress-charts {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-7);
 }
 
 /* Settings form: a vertical stack in the rail, a row when the rail collapses on tablets. */

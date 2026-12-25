@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useDataset, useDocumentTitle, useRoute } from "../app/hooks";
 import { ChartFrame, Legend, LineChart } from "../components/charts";
 import { pickSymbol } from "../components/Common";
-import { PageHead } from "../components/PageHead";
+import { Answer, PageHead } from "../components/PageHead";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { EmptyState, Gate } from "../components/States";
 import { SymbolBar } from "../components/SymbolBar";
@@ -51,8 +51,13 @@ function LabView({ overview, route }: { overview: Overview; route: LabRoute }) {
 
   return (
     <div className="answer-first risk-page">
-      <section className="card" aria-labelledby="lab-settings">
-        <h2 id="lab-settings">設定</h2>
+      {result && (
+        <Answer testId="lab-answer" title={`${name}${result.strategy.total > result.benchmark.total ? "贏過" : result.strategy.total < result.benchmark.total ? "輸給" : "等於"}買進持有`}>
+          累積 {formatSignedPercent(result.strategy.total)}，買進持有 {formatSignedPercent(result.benchmark.total)}。
+          {result.trades.length > 0 && ` ${result.trades.length} 次進場裡，扣成本後有 ${result.trades.filter((t) => t.net > 0).length} 次賺錢。`}
+        </Answer>
+      )}
+      <section className="lab-settings" aria-label="設定">
         <div className="lab-controls">
           <label className="field">規則
             <select className="input" value={rule} onChange={(e) => update({ rule: e.target.value === "momentum" ? "momentum" : undefined })}>
@@ -72,10 +77,10 @@ function LabView({ overview, route }: { overview: Overview; route: LabRoute }) {
         <EmptyState title="這組設定無法試算"><p>短均線要小於長均線，期間至少要有 21 個交易日，且落在 {first} 至 {last}。</p></EmptyState>
       ) : <>
         <section className="card" aria-labelledby="lab-result">
-          <h2 id="lab-result" data-testid="lab-answer">{name}{result.strategy.total > result.benchmark.total ? "贏過" : result.strategy.total < result.benchmark.total ? "輸給" : "等於"}買進持有</h2>
+          <h2 id="lab-result">和買進持有比較</h2>
           <ScrollRegion label="策略與買進持有比較">
             <table data-testid="lab-metrics">
-              <thead><tr><th scope="col">方式</th><th scope="col">累積報酬</th><th scope="col">年化報酬</th><th scope="col">年化波動</th><th scope="col">Sharpe</th><th scope="col">最大回撤</th></tr></thead>
+              <thead><tr><th scope="col">方式</th><th scope="col" className="num">累積報酬</th><th scope="col" className="num">年化報酬</th><th scope="col" className="num">年化波動</th><th scope="col" className="num">Sharpe</th><th scope="col" className="num">最大回撤</th></tr></thead>
               <tbody>{row(name, result.strategy)}{row("買進持有", result.benchmark)}</tbody>
             </table>
           </ScrollRegion>
@@ -98,7 +103,7 @@ function LabView({ overview, route }: { overview: Overview; route: LabRoute }) {
             {result.trades.length === 0 ? <p>這段期間沒有進場。</p> : (
               <ScrollRegion label="交易明細" className="lab-trades">
                 <table data-testid="lab-trades">
-                  <thead><tr><th scope="col">進場</th><th scope="col">出場</th><th scope="col">持有日</th><th scope="col">扣成本報酬</th></tr></thead>
+                  <thead><tr><th scope="col">進場</th><th scope="col">出場</th><th scope="col" className="num">持有日</th><th scope="col" className="num">扣成本報酬</th></tr></thead>
                   <tbody>{result.trades.map((t) => <tr key={t.entry}><th scope="row">{t.entry}</th><td>{t.exit ?? "持有中"}</td><td className="num">{t.days}</td><td className="num">{formatSignedPercent(t.net)}</td></tr>)}</tbody>
                 </table>
               </ScrollRegion>
@@ -108,7 +113,7 @@ function LabView({ overview, route }: { overview: Overview; route: LabRoute }) {
             <h2 id="lab-costs">成本提高會怎樣？</h2>
             <ScrollRegion label="成本敏感度">
               <table data-testid="lab-costs">
-                <thead><tr><th scope="col">單邊成本</th><th scope="col">累積報酬</th><th scope="col">Sharpe</th></tr></thead>
+                <thead><tr><th scope="col">單邊成本</th><th scope="col" className="num">累積報酬</th><th scope="col" className="num">Sharpe</th></tr></thead>
                 <tbody>{COSTS.map((bps) => {
                   const r = runLab(dates, series.close, { ...settings, buyCost: bps / 10_000, sellCost: (bps + tax) / 10_000 })!;
                   return <tr key={bps}><th scope="row">{bps} 基點</th><td className="num">{formatSignedPercent(r.strategy.total)}</td><td className="num">{formatNumber(r.strategy.sharpe, 2)}</td></tr>;
@@ -128,7 +133,7 @@ export default function Lab({ route }: { route: LabRoute }) {
   const overview = useDataset("overview.json");
   return (
     <div className="page">
-      <PageHead eyebrow="分析" title="策略試算">自訂規則、期間與成本，看每一筆交易。</PageHead>
+      <PageHead title="策略試算">自訂規則、期間與成本，看每一筆交易。</PageHead>
       <SymbolBar route={route} />
       <Gate<[Overview]> states={[overview]}>{(o) => <LabView overview={o} route={route} />}</Gate>
     </div>

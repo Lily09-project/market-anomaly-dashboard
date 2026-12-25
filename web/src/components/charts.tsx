@@ -63,8 +63,8 @@ export interface Series {
 
 const defined = (v: number | null | undefined): v is number => v !== null && v !== undefined && Number.isFinite(v);
 
-/** A date label is about 80px wide at 13px: never ask for more ticks than the plot can hold. */
-const TICK_SPACING = 96;
+/** A date label is about 78px wide. The first one starts at the edge and the next is centred, so they need one and a half. */
+const TICK_SPACING = 118;
 export const fittingTicks = (plotWidth: number) => Math.max(2, Math.floor(plotWidth / TICK_SPACING) + 1);
 
 /** Evenly spaced indexes into a label array, always including the first and last. */

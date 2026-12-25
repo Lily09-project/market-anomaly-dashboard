@@ -5,13 +5,14 @@ import { Icon, type IconName } from "./Icon";
 import { KeyboardHelp } from "./KeyboardHelp";
 import "./Shell.css";
 
-const MOBILE_PRIMARY = new Set<Route["name"]>(["home", "events", "market", "compare"]);
+const MOBILE_PRIMARY = new Set<Route["name"]>(["home", "backtest", "risk", "market"]);
 
 /** Sidebar groups on desktop; phones flatten them into the bottom tab bar. */
 const NAV_GROUPS: { id: string; label: string; names: Route["name"][] }[] = [
-  { id: "analysis", label: "分析", names: ["home", "regimes", "events", "backtest", "lab", "stress", "risk"] },
-  { id: "market", label: "市場", names: ["market", "forecast", "compare"] },
-  { id: "tools", label: "工具", names: ["snapshot", "data"] },
+  { id: "research", label: "研究", names: ["home", "regimes", "events", "backtest", "stress"] },
+  { id: "symbol", label: "個股", names: ["risk", "lab", "compare"] },
+  { id: "market", label: "市場", names: ["market", "forecast"] },
+  { id: "trust", label: "可信度", names: ["snapshot", "data"] },
 ];
 
 /** Navigation keeps the selected symbol, so switching pages never loses context. */
@@ -84,10 +85,10 @@ export function Shell({ children }: { children: ReactNode }) {
       <header className="site-header">
         <div className="site-header-inner">
           <a className="brand" href={routeToHash({ name: "home" })}>
-            <span className="brand-mark" aria-hidden="true">M</span>
+            <span className="brand-mark" aria-hidden="true" />
             <span className="brand-text">
-              <strong>Market Regime Lab</strong>
-              <span>市場狀態實驗室</span>
+              <strong>市場狀態實驗室</strong>
+              <span>Market Regime Lab</span>
             </span>
           </a>
           <nav aria-label="主要頁面" className="site-nav">

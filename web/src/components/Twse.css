@@ -1,3 +1,7 @@
+.page > .twse {
+  margin-top: var(--space-8);
+}
+
 .twse {
   display: grid;
   gap: var(--space-3);
@@ -15,7 +19,7 @@
 
 .twse-grid {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-7);
 }
 
 @media (min-width: 960px) {
@@ -48,9 +52,9 @@
 
 .twse-metric {
   display: grid;
+  align-content: start;
   gap: 2px;
-  padding: var(--space-2) var(--space-3);
-  border-left: var(--hairline);
+  padding-block: var(--space-2);
 }
 
 .twse-metric dd {
@@ -59,10 +63,8 @@
 }
 
 .twse-value {
-  font-family: var(--font-num);
-  font-size: var(--step-1);
-  font-weight: var(--weight-bold);
-  letter-spacing: -0.02em;
+  font-family: var(--font-figure);
+  font-size: 1.5rem;
   font-variant-numeric: tabular-nums;
 }
 

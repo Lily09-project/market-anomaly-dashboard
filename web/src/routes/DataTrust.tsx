@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import { LoaderContext, useDataset, useDocumentTitle } from "../app/hooks";
-import { PageHead } from "../components/PageHead";
+import { Answer, PageHead } from "../components/PageHead";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { Gate } from "../components/States";
 import { formatPercent } from "../lib/format";
@@ -40,7 +40,12 @@ function Trust({ provenance, regimes, events }: { provenance: Provenance; regime
   const { manifest, checks } = useIntegrityChecks();
   const passed = checks.filter((c) => c.status === "ok").length;
   const v = events.validation;
+  const failed = checks.filter((c) => c.status === "failed").length;
   return (
+    <>
+    <Answer title={failed > 0 ? `${failed} 個檔案和發布時不一致` : passed === checks.length ? `${passed} 個檔案都和發布時一致` : `正在核對 ${checks.length} 個檔案…`}>
+      你的瀏覽器重新計算了每個檔案的 SHA-256。這能證明內容沒被改過，但不保證來源本身沒有錯。
+    </Answer>
     <div className="analysis">
       <div className="analysis-rail">
         <section className="card is-lead" aria-label="資料摘要">
@@ -227,6 +232,7 @@ function Trust({ provenance, regimes, events }: { provenance: Provenance; regime
         </section>
       </div>
     </div>
+    </>
   );
 }
 
@@ -237,7 +243,7 @@ export default function DataTrust() {
   const events = useDataset("events.json");
   return (
     <div className="page">
-      <PageHead eyebrow="資料工程" title="資料可信度" />
+      <PageHead title="資料可信度" />
       <Gate<[Provenance, Regimes, Events]> states={[provenance, regimes, events]}>{(p, r, e) => <Trust provenance={p} regimes={r} events={e} />}</Gate>
     </div>
   );

@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { LoaderContext, useDataset, useDocumentTitle } from "../app/hooks";
-import { PageHead } from "../components/PageHead";
+import { Answer, PageHead } from "../components/PageHead";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { Gate, Loading } from "../components/States";
 import { SEARCH_THRESHOLD, SymbolSearch, toSymbolOptions } from "../components/SymbolSearch";
@@ -242,9 +242,10 @@ export default function SnapshotPage() {
   const schemaVersion = useSchemaVersion();
   return (
     <div className="page">
-      <PageHead eyebrow="可重現研究" title="研究快照">
+      <PageHead title="研究快照">
         封存資料指紋、參數與分析結果，重新匯入後逐項比較。
       </PageHead>
+      <Answer title="把今天的結論封存，日後對得起來">之後再匯入，就知道是資料變了、設定變了，還是結論變了。</Answer>
       <div className="snapshot-grid">
         <Gate<[Overview, Regimes, Backtest, Events, Stress, Provenance]> states={[overview, regimes, backtest, events, stress, provenance]}>
           {(o, r, b, e, s, p) =>

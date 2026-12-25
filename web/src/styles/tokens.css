@@ -11,8 +11,10 @@
   --ink: #ece9e2;
   --ink-soft: #c4c8ce;
   --muted: #98a1ab;
-  --line: #262d36;
+  --line: #20262e;
   --line-strong: #5c6672;
+  --rule: #3a434e;
+  --dot-off: #2b323b;
   --accent: #e3bf5f;
   --accent-ink: #14120a;
   --accent-soft: #2a2516;
@@ -40,8 +42,8 @@
   --state-2-soft: #3a2616;
 
   --radius-s: 4px;
-  --radius-m: 8px;
-  --radius-l: 12px;
+  --radius-m: 6px;
+  --radius-l: 10px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -54,7 +56,7 @@
   --step-1: clamp(1.15rem, 1.08rem + 0.35vw, 1.35rem);
   --step-2: clamp(1.4rem, 1.25rem + 0.7vw, 1.85rem);
   --step-3: clamp(1.9rem, 1.5rem + 1.3vw, 3rem);
-  --content: 1440px;
+  --content: 1240px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --duration: 220ms;
 
@@ -70,13 +72,15 @@
   --header-h: 64px;
   --toolbar-h: 56px;
   --rail: 340px;
-  --sidebar-w: 232px;
+  --sidebar-w: 208px;
 
   /* ---- Rules adapted from the Binance DESIGN.md (awesome-design-md, MIT): technique only. ---- */
   /* Figures get their own face: sans tabular numerals from the system, never the code monospace.
      The CJK fallbacks keep units such as 億 or 張 in the body face. */
   --font-num: "Segoe UI", -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, "Helvetica Neue", Arial,
     "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  /* Headline figures: the same serif as the headings, with lining digits on every platform. */
+  --font-figure: "Noto Serif TC", "Source Han Serif TC", "Songti TC", "Times New Roman", serif;
   /* Four weights only: body, figures in tables, titles and labels, display. */
   --weight-regular: 400;
   --weight-medium: 500;
@@ -93,7 +97,7 @@
   --control-h: 44px;
   /* Hairlines are the only borders; depth comes from the bg / bg-raised step, not shadows. */
   --hairline: 1px solid var(--line);
-  --hairline-strong: 1px solid var(--line-strong);
+  --hairline-strong: 1px solid var(--rule);
   /* Status names, so price direction (--up / --down) is never reused for pass / fail. */
   --success: var(--good);
   --danger: var(--bad);

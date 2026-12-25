@@ -1,63 +1,16 @@
-/* Research journal: a brass rule, fine plotting grid and aligned readouts. */
-main .page-head {
-  border-top: 2px solid var(--accent);
-  border-bottom: var(--hairline);
-  padding: clamp(.875rem, 1.6vw, 1.5rem);
-  background:
-    linear-gradient(95deg, var(--bg-raised) 15%, transparent 95%),
-    repeating-linear-gradient(0deg, transparent 0 23px, color-mix(in srgb, var(--line) 40%, transparent) 23px 24px),
-    repeating-linear-gradient(90deg, transparent 0 23px, color-mix(in srgb, var(--line) 40%, transparent) 23px 24px),
-    var(--bg-sunken);
-}
-main .page-head h1 {
-  line-height: 1.22;
-  letter-spacing: -.025em;
-}
-main .page-head .page-icon {
-  background: var(--accent-soft);
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
-}
-main :is(.card, .state-card, .snapshot-card, .market-breadth, .forecast-panel) {
-  border-color: var(--line);
-  border-radius: var(--radius-m);
-}
-main :is(.analysis-rail, .snapshot-grid, .compare-controls, .forecast-toolbar, .stress-controls) .field > :first-child {
-  letter-spacing: .035em;
-}
-main :is(.panel-title, .quote-board-head h2, .card > h2, .section-head h2) {
-  padding-inline-start: .6em;
-  border-inline-start: 3px solid var(--accent);
-  line-height: 1.35;
-}
-main :is(.forecast-readings, .compare-readings, .event-detail-stats, .mini-dl, .kpi-strip, .readout) {
-  font-variant-numeric: tabular-nums;
-  border-block: var(--hairline);
-  padding-block: var(--space-3);
-}
-main :is(.cover-rule, .panel-kicker, .verdict-label, .moves figcaption) {
-  letter-spacing: .07em;
-}
-main :is(.snapshot-form, .stress-controls, .forecast-toolbar, .compare-controls) {
-  background: var(--bg-raised);
+/* Settings sit on the one raised surface; results lie directly on the page. */
+main :is(.snapshot-form, .stress-controls, .forecast-selection, .compare-controls, .market-controls, .lab-settings) {
+  padding: clamp(var(--space-4), 1.6vw, var(--space-5));
   border: var(--hairline);
-  border-top-color: color-mix(in srgb, var(--accent) 50%, var(--line));
-  padding: clamp(.75rem, 1.5vw, 1.25rem);
-  border-radius: var(--radius-m);
+  border-radius: var(--radius-l);
+  background: var(--bg-raised);
 }
-main :is(.analysis-rail, .snapshot-card, .market-controls) .input {
-  background-color: var(--bg-sunken);
+main :is(.lab-settings, .compare-controls, .market-controls, .snapshot-form, .stress-controls, .forecast-selection) .input {
+  background-color: var(--bg);
 }
 main .table-scroll thead th[aria-sort]:not([aria-sort="none"]) {
   color: var(--accent);
   background-color: var(--accent-soft);
-}
-main :is(.chart-note, .trust-lede, .forecast-context) {
-  border-inline-start: 2px solid var(--line-strong);
-  padding-inline-start: var(--space-3);
-}
-main .state:not(.state-error) {
-  background: var(--bg-raised);
-  border-radius: var(--radius-m);
 }
 
 /* Shared interaction and reading rhythm, including async and empty views. */

@@ -2,18 +2,20 @@
 .state-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: var(--space-3);
+  gap: var(--space-6) var(--space-7);
 }
 
 .state-card {
   display: grid;
   gap: var(--space-3);
   min-width: 0;
-  border-top: 3px solid var(--state);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--rule);
 }
 
 .state-card[data-current] {
   border-color: var(--state);
+  box-shadow: 0 -1px 0 var(--state);
 }
 
 .state-card-head {

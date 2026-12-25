@@ -35,3 +35,14 @@ The palette above is frozen; `web/src/styles/tokens.css` may only gain aliases o
 - **Dense tables.** Right-aligned tabular figures in the numeric face at 500, 13–14px head labels at 500 in `--muted`, 8px row padding, a hairline between rows, a pinned header and code column. The quote board keeps its zebra rows (a deliberate departure from the reference) because it is wide enough that the eye needs a guide across eight columns.
 - **Stat blocks.** A flat figure in the numeric face at 700 with a small label above and a muted note below; no box of its own. The cover's X/N figures remount when the data arrives, so the proportional numerals cause no layout shift.
 
+## Answer first (2026-12-25)
+
+This section replaces earlier notes on the cover, page headers, cards, stat blocks, chips and the quote board where they differ.
+
+- **The answer is the largest line.** `PageHead` paints a small static page name (the `h1`). `Answer` follows with one sentence computed from the data on the page. When the data cannot support a conclusion, the sentence says so.
+- **The overview counts stocks.** One dot per stock, drawn as two SVG paths: how many moving-average strategies lose to buy and hold, how many are overfit, how many are in the volatile state.
+- **No boxes around results.** Space and one hairline separate sections. Only settings sit on `--bg-raised`.
+- **Headline figures** use `--font-figure` (the heading serif, weight 400, lining digits) in a row between two rules (`.facts`). Table figures keep `--font-num`.
+- **Navigation** has four groups: 研究, 個股, 市場, 可信度. The desktop sidebar is text only, with a gold rule at the current page.
+- **States and verdicts** are a dot or coloured text with the words, never a filled chip.
+- Column headings align with their figures: right for numbers, left for text.

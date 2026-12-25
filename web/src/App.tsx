@@ -63,7 +63,7 @@ function NotFound({ path }: { path: string }) {
   useDocumentTitle("找不到這個頁面");
   return (
     <div className="page">
-      <PageHead eyebrow="404" title="找不到這個頁面" />
+      <PageHead title="找不到這個頁面" />
       <EmptyState title="這個網址沒有對應的頁面">
         <p>
           網址 <code>{path}</code> 不存在。<a href={routeToHash({ name: "home" })}>回到總覽</a>

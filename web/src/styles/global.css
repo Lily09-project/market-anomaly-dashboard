@@ -57,7 +57,7 @@ h2 {
 }
 
 h3 {
-  font-size: var(--step-0);
+  font-size: 1.0625rem;
   font-weight: var(--weight-semibold);
 }
 
@@ -108,7 +108,7 @@ table {
 
 th,
 td {
-  padding: var(--space-2) var(--space-3);
+  padding: 13px var(--space-3);
   text-align: left;
   border-bottom: 1px solid var(--line);
   vertical-align: middle;
@@ -122,8 +122,10 @@ th {
 }
 
 thead th {
-  border-bottom-color: var(--line-strong);
-  letter-spacing: var(--track-label);
+  padding-top: 0;
+  border-bottom-color: var(--rule);
+  font-size: 0.8125rem;
+  font-weight: var(--weight-regular);
 }
 
 tbody tr {
@@ -147,9 +149,33 @@ td.num {
   font-weight: var(--weight-medium);
 }
 
-tr[aria-current="true"] th,
-tr[aria-current="true"] td {
+/* Text columns line up with the headings above the table. */
+tr > :first-child:not(.num) {
+  padding-left: 0;
+}
+
+tr > :last-child {
+  padding-right: 0;
+}
+
+tr[aria-current="true"] > * {
   background: var(--accent-soft);
+}
+
+/* A table with a highlighted row keeps its inset, so the text never touches the fill. */
+table:has(tr[aria-current="true"]) tr > :first-child {
+  padding-left: var(--space-3);
+}
+
+table:has(tr[aria-current="true"]) tr > :last-child,
+.matrix tr > :last-child {
+  padding-right: var(--space-3);
+}
+
+/* Blocks that follow each other inside one section. */
+.card > * + :is(h3, .notice, .chart-frame, .btn, .row, .main-pair),
+.card > .table-scroll + p {
+  margin-top: var(--space-5);
 }
 
 .table-scroll {
@@ -240,26 +266,6 @@ tr[aria-current="true"] td {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
 }
 
-/* ---- Labels: the report's small caps ---- */
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-3);
-  font-size: var(--label);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--track-label);
-  color: var(--accent);
-}
-
-.eyebrow::before {
-  content: "";
-  flex-shrink: 0;
-  width: 18px;
-  height: 2px;
-  background: var(--accent);
-}
-
 .lede {
   font-size: 1.0625rem;
   line-height: 1.75;
@@ -277,11 +283,10 @@ tr[aria-current="true"] td {
 /* Stat block: a flat figure in the numeric face, no box of its own. */
 .stat-value,
 .big-number {
-  font-family: var(--font-num);
-  font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.25rem);
-  font-weight: var(--weight-bold);
-  line-height: 1.1;
-  letter-spacing: -0.01em;
+  font-family: var(--font-figure);
+  font-size: 2.125rem;
+  font-weight: var(--weight-regular);
+  line-height: 1.15;
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -293,16 +298,10 @@ tr[aria-current="true"] td {
   overflow-wrap: anywhere;
 }
 
-/* ---- Panels ----
-   Flat cards: the canvas → raised surface step is the elevation. No gradient, no shadow;
-   the transparent border keeps the outline in forced-colours mode. */
+/* ---- Sections ----
+   Results are not boxed: space and one hairline separate them. */
 .card {
   min-width: 0;
-  padding: var(--space-5);
-  /* A faint rim and top sheen lift the card off the page without a drop shadow. */
-  border: 1px solid rgb(255 255 255 / 0.05);
-  border-radius: var(--radius-l);
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 180px), var(--bg-raised);
 }
 
 .card > h2:first-child,
@@ -369,10 +368,6 @@ tr[aria-current="true"] td {
   min-width: 0;
 }
 
-.readout .stat-value {
-  font-size: clamp(1.5rem, 1.25rem + 0.8vw, 2rem);
-}
-
 .readout .stat-value-text {
   font-size: var(--step-1);
   letter-spacing: 0;
@@ -389,7 +384,7 @@ tr[aria-current="true"] td {
   padding: var(--space-2) var(--space-5);
   border: var(--hairline-strong);
   border-radius: var(--radius-m);
-  background: var(--bg-raised);
+  background: transparent;
   color: var(--ink);
   font-size: var(--label);
   font-weight: var(--weight-semibold);
@@ -414,9 +409,8 @@ tr[aria-current="true"] td {
 }
 
 .btn-primary:hover {
-  background: #f0b90b;
-  border-color: var(--ink);
-  color: #181a20;
+  background: #efd284;
+  border-color: #efd284;
 }
 
 .btn:disabled {
@@ -499,32 +493,22 @@ tr[aria-current="true"] td {
   display: inline-flex;
   align-items: center;
   min-height: var(--control-h);
-  margin-left: -1px;
-  padding: 0 var(--space-4);
-  border: var(--hairline-strong);
-  background: var(--bg-raised);
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-m);
+  color: var(--muted);
   font-size: var(--label);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   white-space: nowrap;
 }
 
-.segmented label:first-of-type span {
-  margin-left: 0;
-  border-radius: var(--radius-m) 0 0 var(--radius-m);
-}
-
-.segmented label:last-of-type span {
-  border-radius: 0 var(--radius-m) var(--radius-m) 0;
-}
-
 .segmented label:hover input:not(:checked) + span {
-  background: var(--bg-sunken);
+  color: var(--ink);
 }
 
 .segmented input:checked + span {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
+  background: var(--dot-off);
+  color: var(--ink);
 }
 
 .segmented input:focus-visible + span {
@@ -553,27 +537,15 @@ tr[aria-current="true"] td {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 2px var(--space-2);
-  border: var(--hairline);
-  border-radius: var(--radius-s);
-  background: var(--bg-sunken);
+  color: var(--muted);
   font-size: var(--label);
   font-weight: var(--weight-medium);
   white-space: nowrap;
 }
 
-.badge-accent {
-  background: var(--accent-soft);
-  border-color: transparent;
-  color: var(--ink);
-}
-
 .tag {
   display: inline-flex;
   align-items: center;
-  padding: 1px 8px;
-  border: 1px solid currentColor;
-  border-radius: var(--radius-s);
   font-size: var(--label);
   font-weight: var(--weight-semibold);
   white-space: nowrap;
@@ -615,10 +587,6 @@ tr[aria-current="true"] td {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 1px 10px;
-  border: 1px solid var(--state);
-  border-radius: var(--radius-s);
-  background: var(--state-soft);
   color: var(--ink);
   font-weight: var(--weight-semibold);
   white-space: nowrap;
@@ -626,26 +594,24 @@ tr[aria-current="true"] td {
 
 .state-chip::before {
   content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-xs);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
   background: var(--state);
 }
 
 /* ---- Prose blocks ---- */
 .notice {
-  padding: var(--space-3) var(--space-4);
-  border-left: 3px solid var(--warn);
-  border-radius: var(--radius-s);
-  background: var(--bg-sunken);
+  margin: 0;
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--warn);
+  color: var(--ink-soft);
 }
 
 /* Flat fill: no atmospheric gradients on surfaces. */
 .callout {
-  padding: var(--space-3) var(--space-4);
-  border-left: 3px solid var(--accent);
-  border-radius: var(--radius-m);
-  background: var(--accent-soft);
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--accent);
 }
 
 .callout > :first-child {
@@ -782,11 +748,6 @@ details.data-table summary {
 }
 
 @media (max-width: 640px) {
-  .card {
-    padding: var(--space-4);
-    border-radius: var(--radius-m);
-  }
-
   .input {
     font-size: 1rem;
   }
@@ -801,19 +762,6 @@ details.data-table summary {
   gap: var(--space-3);
   color: var(--muted);
   font-size: var(--label);
-}
-
-.boot-mark {
-  display: inline-grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  border-radius: var(--radius-s);
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-family: var(--font-num);
-  font-size: 12px;
-  font-weight: var(--weight-bold);
 }
 
 /* ---- Motion preference ---- */
@@ -911,10 +859,6 @@ figcaption {
   font-variant-numeric: tabular-nums;
 }
 
-.events-table tr[aria-current="true"] th {
-  box-shadow: inset 3px 0 0 var(--accent);
-}
-
 .event-detail-stats {
   display: flex;
   flex-wrap: wrap;
@@ -963,25 +907,6 @@ figcaption {
   }
 }
 
-/* ---- Card hierarchy: lead → regular → recessed ----
-   The lead card of each page (its verdict or current state) gets a yellow rim and
-   a warm sheen; method and guide notes step back onto the sunken surface. */
-.card.is-lead {
-  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 220px), var(--bg-raised);
-  box-shadow: inset 0 2px 0 var(--accent);
-}
-
-.card:is(.method, .guide) {
-  border-color: var(--line);
-  background: var(--bg-sunken);
-}
-
-/* ---- Text hierarchy: headline figures larger, helper prose quieter and shorter ---- */
-.readout .stat-value {
-  font-size: clamp(1.7rem, 1.35rem + 1vw, 2.35rem);
-}
-
 .chart-note {
   max-width: 68ch;
   line-height: 1.7;
@@ -1000,47 +925,17 @@ details.small > summary {
   cursor: pointer;
 }
 
-/* ---- Editorial finish: serif headlines, thin figures, flatter cards ---- */
+/* ---- Headings are serif, set at one weight ---- */
 h1,
 h2 {
   font-family: var(--font-serif);
-}
-
-h1 {
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
   letter-spacing: 0.01em;
-  line-height: 1.25;
+  line-height: 1.35;
 }
 
 h2 {
-  font-weight: var(--weight-bold);
-}
-
-.page-head h1 {
-  font-size: clamp(1.9rem, 1.5rem + 1.5vw, 2.65rem);
-}
-
-/* Headline figures are light and wide-set; they carry weight by size, not boldness. */
-.stat-value,
-.big-number,
-.kpi-value,
-.verdict-value {
-  font-weight: 300;
-  letter-spacing: 0;
-}
-
-.card {
-  border-color: color-mix(in srgb, var(--line) 80%, transparent);
-  background: var(--bg-raised);
-}
-
-.eyebrow {
-  letter-spacing: 0.1em;
-}
-
-.eyebrow::before {
-  width: 14px;
-  height: 1px;
+  font-size: clamp(1.1875rem, 1.1rem + 0.35vw, 1.3125rem);
 }
 
 /* Warm sand below the baseline, steel blue above it: never red against green. */

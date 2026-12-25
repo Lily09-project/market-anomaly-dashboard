@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useDataset, useDocumentTitle } from "../app/hooks";
 import { ChartFrame, Legend, LineChart, type Series } from "../components/charts";
 import { pickSymbol, StateChip } from "../components/Common";
-import { PageHead } from "../components/PageHead";
+import { Answer, PageHead } from "../components/PageHead";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { EmptyState, Gate } from "../components/States";
 import { SymbolBar } from "../components/SymbolBar";
@@ -58,8 +58,12 @@ function EventsView({ overview, events, regimes, route }: { overview: Overview; 
   const v = events.validation;
   const negative = events.study.negative;
   const positive = events.study.positive;
-  const negSig = dayThree(negative).signal;
-  const posSig = dayThree(positive).signal;
+  const drop = dayThree(negative), jump = dayThree(positive);
+  const negSig = drop.signal;
+  const posSig = jump.signal;
+  const headline = negSig === "up" ? `大跌之後第 3 天，平均反彈 ${drop.estimate}`
+    : negSig === "down" ? `大跌之後第 3 天，平均續跌 ${drop.estimate}`
+      : negSig === "none" ? "大跌之後，看不出可以預測的方向" : "事件太少，無法判斷大跌之後的方向";
   const [shown, setShown] = useState<"negative" | "positive">("negative");
   const counts = (study: Study) => `${study.n} 個事件${study.event_days === undefined ? "" : `，涵蓋 ${study.event_days} 個交易日`}`;
   const detail = useRef<HTMLDivElement>(null);
@@ -79,8 +83,12 @@ function EventsView({ overview, events, regimes, route }: { overview: Overview; 
 
   return (
     <div className="stack">
+      <Answer title={headline}>
+        {posSig === "insufficient" ? "大漲之後的事件也不足以判斷。"
+          : posSig === "none" ? `大漲之後也一樣：第 3 天平均 ${jump.estimate}，95% 區間 ${jump.interval}，涵蓋 0。`
+            : `大漲之後則不同：第 3 天平均 ${jump.estimate}，95% 區間 ${jump.interval}，${posSig === "up" ? "高於" : "低於"} 0。`}
+      </Answer>
       <div className="section-head">
-        <span className="panel-kicker">A</span>
         <h2>全部標的合計</h2>
         <p>事件研究彙總所有個股，不隨上方標的切換。</p>
       </div>
@@ -188,7 +196,6 @@ function EventsView({ overview, events, regimes, route }: { overview: Overview; 
       </div>
 
       <div className="section-head">
-        <span className="panel-kicker">B</span>
         <h2>{symbol} 的異常日</h2>
         <p>點選日期，看單一事件之後的累積異常報酬。</p>
       </div>
@@ -225,8 +232,8 @@ function EventsView({ overview, events, regimes, route }: { overview: Overview; 
                 <thead>
                   <tr>
                     <th scope="col">日期</th>
-                    <th scope="col">報酬</th>
-                    <th scope="col">z</th>
+                    <th scope="col" className="num">報酬</th>
+                    <th scope="col" className="num">z</th>
                     <th scope="col">當時狀態</th>
                     {v && <th scope="col">注入？</th>}
                   </tr>
@@ -271,7 +278,7 @@ function EventsView({ overview, events, regimes, route }: { overview: Overview; 
                         <thead>
                           <tr>
                             <th scope="col">事件後</th>
-                            <th scope="col">CAR</th>
+                            <th scope="col" className="num">CAR</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -315,7 +322,7 @@ export default function EventsPage({ route }: { route: EventsRoute }) {
   const regimes = useDataset("regimes.json");
   return (
     <div className="page">
-      <PageHead eyebrow="事件研究" title="異常事件：之後會發生什麼？">
+      <PageHead title="異常事件：之後會發生什麼？">
         「異常」是相對於當下市場狀態而言：高波動期間跌 3% 很平常，平穩期間跌 3% 就很罕見。偵測器只用當時以前的資訊計算 z 分數，再問一個誠實的問題：異常日之後，報酬可以預測嗎？
       </PageHead>
       <SymbolBar route={route} />

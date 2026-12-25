@@ -23,18 +23,10 @@
 }
 
 .brand-mark {
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-s);
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-family: var(--font-num);
-  font-size: 12px;
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.02em;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 17 8 8l4 5 4-9 6 7' stroke='%23e3bf5f' stroke-width='1.8'/%3E%3Cpath d='M2 21h20' stroke='%235c6672'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 .brand-text {
@@ -45,15 +37,15 @@
 }
 
 .brand-text strong {
+  font-family: var(--font-serif);
   font-size: 1rem;
-  font-weight: var(--weight-bold);
-  letter-spacing: -0.01em;
+  font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
 }
 
 .brand-text span {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
 }
 
 /* ---- Navigation ---- */
@@ -69,11 +61,9 @@
 
 .nav-group-label {
   margin: 0;
-  padding: 0 var(--space-3) var(--space-2);
+  padding: 0 0 2px;
   color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: var(--weight-medium);
-  letter-spacing: 0.04em;
+  font-size: 0.8125rem;
 }
 
 .site-nav a {
@@ -82,18 +72,15 @@
   align-items: center;
   gap: 10px;
   min-height: 40px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-m);
+  padding: 0 var(--space-3) 0 0;
   color: var(--ink-soft);
-  font-size: var(--label);
-  font-weight: var(--weight-medium);
+  font-size: 0.9375rem;
   text-decoration: none;
-  transition: background 160ms ease, color 160ms ease;
+  transition: color 160ms ease;
 }
 
 .site-nav a:hover {
-  background: var(--bg-raised);
-  color: var(--ink);
+  color: var(--accent);
 }
 
 .site-nav a:focus-visible {
@@ -102,10 +89,8 @@
 }
 
 .site-nav a[aria-current="page"] {
-  background: var(--bg-raised);
   color: var(--ink);
   font-weight: var(--weight-semibold);
-  box-shadow: inset 2px 0 0 var(--accent);
 }
 
 .nav-icon {
@@ -141,13 +126,8 @@
   max-width: 100%;
   align-items: center;
   min-height: 32px;
-  padding: 0 var(--space-3);
-  border: var(--hairline-strong);
-  border-radius: var(--radius-s);
-  background: var(--bg-sunken);
-  color: var(--ink-soft);
-  font-size: var(--label);
-  font-weight: var(--weight-medium);
+  color: var(--muted);
+  font-size: 0.8125rem;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -162,8 +142,6 @@
 }
 
 .data-badge[data-simulated="true"] {
-  border-color: var(--gold);
-  background: var(--accent-soft);
   color: var(--gold);
 }
 
@@ -213,21 +191,8 @@
     flex-direction: column;
     gap: var(--space-5);
     min-height: 100%;
-    padding: var(--space-5) var(--space-3);
+    padding: 28px 0 var(--space-5) var(--space-5);
     box-sizing: border-box;
-  }
-
-  .brand {
-    padding: 0 var(--space-1);
-  }
-
-  .brand-mark {
-    width: 32px;
-    height: 32px;
-  }
-
-  .brand-text strong {
-    font-size: 0.9375rem;
   }
 
   .site-nav {
@@ -244,7 +209,19 @@
 
   .site-tools {
     margin: auto 0 0;
-    padding: 0 var(--space-2);
+  }
+
+  /* The sidebar is a list of words; the current page touches the page edge with a gold rule. */
+  .nav-icon {
+    display: none;
+  }
+
+  .site-nav a[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    inset: 9px 0 9px auto;
+    width: 2px;
+    background: var(--accent);
   }
 
   #main,
@@ -366,45 +343,9 @@
   }
 }
 
-/* ---- Editorial finish: an outlined serif mark, quieter active state ---- */
-.brand-mark {
-  box-sizing: border-box;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-m);
-  background: transparent;
-  color: var(--accent);
-  font-family: var(--font-serif);
-  font-size: 1.05rem;
-}
 
-.brand-text strong {
-  font-family: var(--font-serif);
-  font-size: 0.95rem;
-  letter-spacing: 0;
-}
-
-@media (min-width: 1024px) {
-  .site-header {
-    background: var(--bg-sunken);
+@media (min-width: 1200px) {
+  .site-footer-inner {
+    width: min(var(--content), 100% - 2 * var(--space-7));
   }
-
-  .site-nav a[aria-current="page"] {
-    background: var(--bg-raised);
-    box-shadow: none;
-  }
-
-  .site-nav a[aria-current="page"]::after {
-    content: "";
-    width: 5px;
-    height: 5px;
-    margin-left: auto;
-    border-radius: 50%;
-    background: var(--accent);
-  }
-}
-
-.nav-group-label {
-  letter-spacing: 0.14em;
 }
