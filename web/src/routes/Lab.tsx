@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useDataset, useDocumentTitle, useRoute } from "../app/hooks";
 import { ChartFrame, Legend, LineChart } from "../components/charts";
 import { pickSymbol } from "../components/Common";
@@ -15,6 +16,18 @@ import "./Risk.css";
 type LabRoute = Extract<Route, { name: "lab" }>;
 const COSTS = [0, 10, 20, 50, 100];
 
+/** Keeps what is being typed until the field is left; only a complete, allowed number is passed on. */
+function NumberField({ label, value, limits: [min, max], onChange }: { label: string; value: number; limits: readonly [number, number]; onChange: (value: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <label className="field">{label}
+      <input className="input" type="number" inputMode="numeric" min={min} max={max} step={1} value={draft ?? String(value)}
+        onChange={(e) => { setDraft(e.target.value); const n = e.target.valueAsNumber; if (Number.isInteger(n) && n >= min && n <= max) onChange(n); }}
+        onBlur={() => setDraft(null)} />
+    </label>
+  );
+}
+
 function LabView({ overview, route }: { overview: Overview; route: LabRoute }) {
   const [, navigate] = useRoute();
   const symbol = pickSymbol(overview, route.symbol);
@@ -29,12 +42,7 @@ function LabView({ overview, route }: { overview: Overview; route: LabRoute }) {
   const result = runLab(dates, series.close, settings);
   const update = (patch: Partial<LabRoute>) => navigate({ ...route, symbol, ...patch }, { replace: true });
   const number = (key: "fast" | "slow" | "fee" | "tax", label: string, value: number) => (
-    <label className="field">{label}
-      {/* Uncontrolled between edits, so a half-typed number is not rewritten. */}
-      <input key={value} className="input" type="number" inputMode="numeric" min={LAB_LIMITS[key][0]} max={LAB_LIMITS[key][1]} step={1} defaultValue={value}
-        onChange={(e) => { const n = e.target.valueAsNumber; if (Number.isInteger(n) && n >= LAB_LIMITS[key][0] && n <= LAB_LIMITS[key][1]) update({ [key]: n }); }}
-        onBlur={(e) => { e.target.value = String(value); }} />
-    </label>
+    <NumberField key={key} label={label} value={value} limits={LAB_LIMITS[key]} onChange={(n) => update({ [key]: n })} />
   );
   const name = rule === "cross" ? `${fast}／${slow} 日均線` : `${slow} 日動能`;
   const row = (label: string, m: LabMetrics) => (

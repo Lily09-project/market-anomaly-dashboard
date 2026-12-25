@@ -34,7 +34,8 @@ function signals(close: readonly number[], { rule, fast, slow }: Pick<LabSetting
   const sums = [0];
   for (const price of close) sums.push(sums.at(-1)! + price);
   const mean = (i: number, n: number) => (sums[i + 1]! - sums[i + 1 - n]!) / n;
-  return close.map((_, i) => (i + 1 >= slow && mean(i, fast) > mean(i, slow) ? 1 : 0));
+  // Equal averages differ by rounding noise once taken from running sums, which must not count as a crossing.
+  return close.map((price, i) => (i + 1 >= slow && mean(i, fast) - mean(i, slow) > 1e-11 * price ? 1 : 0));
 }
 
 function metrics(returns: readonly number[]): LabMetrics {
@@ -74,17 +75,21 @@ export function runLab(dates: readonly string[], close: readonly number[], setti
     const change = close[i]! / close[i - 1]! - 1;
     if (next > held) open = { entry: dates[i - 1]!, exit: null, entryPrice: close[i - 1]!, exitPrice: close[i - 1]!, days: 0, net: 0 };
     if (next < held && open) {
-      trades.push({ ...open, exit: dates[i - 1]!, exitPrice: close[i - 1]! });
+      trades.push({ ...open, exit: dates[i - 1]!, exitPrice: close[i - 1]!, net: (1 + open.net) * (1 - sellCost) - 1 });
       open = null;
     }
-    net.push(next * change - (next > held ? buyCost : next < held ? sellCost : 0));
+    const earned = next * change - (next > held ? buyCost : next < held ? sellCost : 0);
+    net.push(earned);
     hold.push(change);
-    if (open) open.days += 1;
+    if (open) {
+      open.days += 1;
+      // Compounded like the equity curve, so the trades multiply to its total return.
+      open.net = (1 + open.net) * (1 + earned) - 1;
+    }
     days += next;
     held = next;
   }
   if (open) trades.push({ ...open, exitPrice: close[last]! });
-  for (const trade of trades) trade.net = trade.exitPrice / trade.entryPrice - 1 - buyCost - (trade.exit ? sellCost : 0);
   const curve = (returns: readonly number[]) => {
     const out = [100];
     for (const r of returns) out.push(out.at(-1)! * (1 + r));

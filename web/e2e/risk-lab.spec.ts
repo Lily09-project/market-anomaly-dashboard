@@ -26,6 +26,25 @@ test("lab settings live in the address and invalid ones explain themselves", asy
   await expect(page.getByText("這組設定無法試算")).toBeVisible();
 });
 
+test("a lab number can be typed digit by digit and stepped with the arrow keys", async ({ page }) => {
+  await openRoute(page, "/lab");
+  const field = page.getByLabel("短均線（日）");
+  await field.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("35");
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue("35");
+  await expect(page).toHaveURL(/fast=35/);
+  for (let i = 0; i < 3; i += 1) await page.keyboard.press("ArrowUp");
+  await expect(page).toHaveURL(/fast=38/);
+  // Leaving a value outside the limits restores the one in use.
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("999");
+  await field.blur();
+  await expect(field).toHaveValue("99");
+  await expect(page).toHaveURL(/fast=99/);
+});
+
 test("risk page follows the window, benchmark and symbol", async ({ page }) => {
   await openRoute(page, "/risk");
   const vol = page.getByTestId("risk-vol");
