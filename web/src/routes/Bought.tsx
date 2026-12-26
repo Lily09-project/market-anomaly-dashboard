@@ -2,6 +2,7 @@ import { useDataset, useDocumentTitle, useRoute } from "../app/hooks";
 import { ChartFrame, Legend, LineChart, type Series } from "../components/charts";
 import { NumberField, pickSymbol } from "../components/Common";
 import { Answer, PageHead } from "../components/PageHead";
+import { SaveImage } from "../components/SaveImage";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { EmptyState, Gate } from "../components/States";
 import { SymbolBar } from "../components/SymbolBar";
@@ -41,6 +42,13 @@ function BoughtView({ overview, provenance, route }: { overview: Overview; prove
     ...(other ? [{ key: "benchmark", label: `${BENCHMARK} ${benchmark.name}`, values: other.value, tone: 2 as const }] : []),
     { key: "invested", label: "投入的錢", values: result.invested, tone: 4 },
   ] : [];
+
+  const chart = (height: number) => (
+    <>
+      <LineChart series={lines} labels={result?.dates ?? []} format={(v) => (Math.abs(v) >= 10_000 ? `${formatNumber(v / 10_000, v % 10_000 ? 1 : 0)}萬` : formatNumber(v, 0))} valueFormat={exactMoney} height={height} />
+      <Legend items={lines} />
+    </>
+  );
 
   return (
     <div className="answer-first bought-page">
@@ -101,9 +109,21 @@ function BoughtView({ overview, provenance, route }: { overview: Overview; prove
                 <tbody>{result.dates.flatMap((date, i) => (i % 21 === 0 || i === result.dates.length - 1 ? [<tr key={date}><th scope="row">{date}</th>{lines.map((s) => <td className="num" key={s.key}>{Math.round(s.values[i]!).toLocaleString("en-US")}</td>)}</tr>] : []))}</tbody>
               </table>
             }>
-            <LineChart series={lines} labels={result.dates} format={(v) => (Math.abs(v) >= 10_000 ? `${formatNumber(v / 10_000, v % 10_000 ? 1 : 0)}萬` : formatNumber(v, 0))} valueFormat={exactMoney} height={300} />
-            <Legend items={lines} />
+            {chart(300)}
           </ChartFrame>
+          <SaveImage chart={chart(280)} card={{
+            file: `bought-${symbol}`,
+            kicker: `如果當時買了 · ${symbol} ${series.name}`,
+            title: boughtHeadline(result),
+            figures: [
+              { label: plan === "once" ? "買進日" : `每月買 ${formatMoney(amount)}，共 ${result.buys} 次`, value: result.dates[0]! },
+              { label: "投入的錢", value: formatMoney(result.invested.at(-1)!) },
+              { label: `到 ${last} 的價值`, value: formatMoney(worth) },
+              ...(other ? [{ label: `同樣的錢買 ${BENCHMARK}`, value: formatMoney(other.value.at(-1)!) }] : []),
+            ],
+            chartTitle: "這筆錢每天值多少（元）",
+            note: "只算收盤價，不含現金股利、手續費和稅。過去的漲跌不代表以後，不構成投資建議。",
+          }} />
         </section>
         {spreads.length > 0 && (
           <section className="card" aria-labelledby="bought-luck">
