@@ -19,8 +19,22 @@
 | --- | --- |
 | ![Market Regime Lab 桌面畫面](docs/screenshots/pages-desktop.png) | ![Market Regime Lab 手機畫面](docs/screenshots/pages-mobile.png) |
 
+## 想做什麼，從這裡開始
+
+| 想知道 | 打開 |
+| --- | --- |
+| 最近一天大盤漲跌多少、查一檔股票 | [首頁](https://lily09-project.github.io/market-anomaly-dashboard/) |
+| 我的股票現在賺多少 | [我的持股](https://lily09-project.github.io/market-anomaly-dashboard/#/holdings)：填股數和成本，資料只存在自己的瀏覽器 |
+| 如果當時買了，現在值多少 | [如果當時買了](https://lily09-project.github.io/market-anomaly-dashboard/#/bought) |
+| 把常看的股票放在一起比 | [我的自選](https://lily09-project.github.io/market-anomaly-dashboard/#/watch) |
+| 用殖利率、本益比、成交值找股票 | [全市場](https://lily09-project.github.io/market-anomaly-dashboard/#/market) |
+| 一次看完一檔股票 | [個股總覽](https://lily09-project.github.io/market-anomaly-dashboard/#/stock?symbol=2330) |
+
+想看研究方法，走下方的 [3 分鐘 Demo 路線](#3-分鐘-demo-路線)。
+
 ## 目錄
 
+- [想做什麼，從這裡開始](#想做什麼從這裡開始)
 - [研究問題](#研究問題)
 - [3 分鐘 Demo 路線](#3-分鐘-demo-路線)
 - [功能](#功能)
@@ -40,7 +54,7 @@
 
 ## 研究問題
 
-網站圍繞四個問題，每個問題對應一個頁面：
+每個問題對應一個頁面：
 
 | 問題 | 頁面 | 方法 |
 | --- | --- | --- |
@@ -82,6 +96,9 @@
 - **圖表讀數**：折線圖上移動滑鼠出現十字線與當天各條線的數值；手機上點一下即顯示並保留，點圖表外收起。
 - **我的自選**：最多 20 檔，一頁比較單日與近 20 日漲跌、20 日波動、距高點與目前市場狀態，可排序並帶前 3 檔到標的比較；在各分析頁按「加入自選」即可加入，只記在瀏覽器。
 - **我的持股**：填股數和每股成本，看現值、賺賠、最近一天漲跌和各檔占比，最多 30 檔；只記在瀏覽器，不上傳、不出現在網址，存成的圖片只有百分比。
+- **如果當時買了**：選一檔標的、一個日期和單筆或每月定期定額，看現在值多少、中途最多賠多少，以及和 0050 比起來如何。不含股利與費用。
+- **風險變化**：波動、相關與 Beta 怎麼隨時間改變，跌下去多久才回來。
+- **策略試算**：自訂均線交叉或動能規則、期間與成本，看逐筆交易明細並下載報告。
 - **標的比較**：兩檔（可再加入第三檔）以共同交易日比較走勢、累積報酬、最大回撤與年化波動，可交換標的、分享指定交易日、下載 CSV。
 - **研究快照**：把資料指紋、參數與結果存成 JSON，之後可重新載入並與目前資料比對差異。
 
@@ -177,7 +194,7 @@ flowchart LR
 - **失敗就停止，不靜默替代**：正式建置以 `--require-api` 執行，來源取不到、分割邊界對不上或出現無法解釋的大幅跳動都會中止發布；合成資料只用於測試與 PR 預覽。限流時依伺服器的 `Retry-After` 重試（上限 30 秒）。
 - **瀏覽器與 Python 同一套引擎**：壓力測試的 TypeScript 版本與 Python 參考實作使用同一條 mulberry32 亂數序列與迴圈順序，由匯出的對照案例在測試中鎖定結果一致。
 - **可重現**：CI 以合成資料連跑兩次完整管線，`diff -r` 兩份匯出必須完全相同；匯出數值先四捨五入，避免不同平台的浮點末位差異。
-- **效能**：HMM 的前向-後向計算已向量化；首次載入的 JavaScript 約 88 KB（gzip，預算上限 200 KB），程式載入前先顯示佔位畫面，閒置時才預載其餘分頁（省流量模式或 2G 不預載）。
+- **效能**：HMM 的前向-後向計算已向量化；首次載入的 JavaScript 約 85 KB（gzip，預算上限 200 KB）。首頁連同收盤數字在建置時寫進 HTML，模擬 3G 下約 1.1 秒就能讀、能點連結；程式接手仍要約 1.9 秒，實測見[效能](docs/PERFORMANCE.md)。閒置時才預載其餘分頁（省流量模式或 2G 不預載）。
 - **安全**：嚴格的 Content-Security-Policy（無行內腳本、只連自己的網域）、容器以非 root 使用者執行、外部請求只允許 HTTPS 公開位址且不跟隨轉址、發布前檢查不得提交 `.env` 等私密檔案。
 
 ## 風險預測
@@ -260,7 +277,7 @@ market-anomaly-dashboard/
 │   │   ├── lib/              # 資料載入與驗證、路由、計算
 │   │   └── workers/          # 壓力測試 Web Worker
 │   ├── e2e/                  # Playwright 端對端測試
-│   └── scripts/              # 體積預算、截圖
+│   └── scripts/              # 首頁預先輸出、體積預算、截圖
 ├── docs/                     # 方法、部署、驗收文件與截圖
 ├── deploy/nginx.conf         # 容器的 nginx 設定（含安全標頭）
 └── .github/workflows/        # Quality Gate、Quality & Security、Static Pages、Windows launcher
