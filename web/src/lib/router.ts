@@ -1,4 +1,5 @@
 /** Hash routes keep every view shareable on a static host. */
+import { AMOUNT_LIMITS, type Plan } from "./bought";
 import { formatRange, MEASURE_KEYS, parseRange, type MarketRanges } from "./marketFilters";
 
 export type Period = "all" | "3y" | "1y";
@@ -13,6 +14,7 @@ export type Route =
   | { name: "stress"; symbol?: string; horizon?: number; block?: number; paths?: number }
   | { name: "risk"; symbol?: string; against?: string; window?: number }
   | { name: "lab"; symbol?: string; rule?: "momentum"; fast?: number; slow?: number; start?: string; end?: string; fee?: number; tax?: number }
+  | { name: "bought"; symbol?: string; plan?: Exclude<Plan, "once">; start?: string; amount?: number }
   | { name: "market"; q?: string; sort?: MarketSort; desc?: boolean; kind?: MarketKind; ranges?: MarketRanges }
   | { name: "compare"; symbol?: string; against?: string; also?: string; period?: Period; date?: string }
   | { name: "forecast"; market?: "us"; symbol?: string }
@@ -44,6 +46,11 @@ function bounded(value: number | undefined, [lo, hi]: readonly [number, number])
   return value !== undefined && value >= lo && value <= hi ? value : undefined;
 }
 
+function dateParam(params: URLSearchParams, key: string): string | undefined {
+  const text = params.get(key) ?? "";
+  return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : undefined;
+}
+
 function periodParam(params: URLSearchParams): Period | undefined {
   const period = params.get("period");
   return period === "all" || period === "3y" || period === "1y" ? period : undefined;
@@ -63,10 +70,8 @@ export function parseRoute(hash: string): Route {
       return { name: "stock", symbol, period: periodParam(params) };
     case "regimes":
       return { name: "regimes", symbol };
-    case "events": {
-      const date = params.get("date");
-      return { name: "events", symbol, date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined };
-    }
+    case "events":
+      return { name: "events", symbol, date: dateParam(params, "date") };
     case "backtest":
       return { name: "backtest", symbol, cell: intParam(params, "cell") };
     case "stress":
@@ -82,13 +87,17 @@ export function parseRoute(hash: string): Route {
       return { name: "risk", symbol, against: params.get("against") || undefined, window: (RISK_WINDOWS as readonly (number | undefined)[]).includes(window) ? window : undefined };
     }
     case "lab": {
-      const date = (key: string) => { const text = params.get(key) ?? ""; return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : undefined; };
       const limited = (key: keyof typeof LAB_LIMITS) => bounded(intParam(params, key), LAB_LIMITS[key]);
       return {
         name: "lab", symbol, rule: params.get("rule") === "momentum" ? "momentum" : undefined,
-        fast: limited("fast"), slow: limited("slow"), start: date("start"), end: date("end"), fee: limited("fee"), tax: limited("tax"),
+        fast: limited("fast"), slow: limited("slow"), start: dateParam(params, "start"), end: dateParam(params, "end"), fee: limited("fee"), tax: limited("tax"),
       };
     }
+    case "bought":
+      return {
+        name: "bought", symbol, plan: params.get("plan") === "monthly" ? "monthly" : undefined,
+        start: dateParam(params, "start"), amount: bounded(intParam(params, "amount"), AMOUNT_LIMITS),
+      };
     case "market": {
       const sort = params.get("sort");
       const kind = params.get("kind");
@@ -107,10 +116,8 @@ export function parseRoute(hash: string): Route {
         ranges: Object.keys(ranges).length ? ranges : undefined,
       };
     }
-    case "compare": {
-      const date = params.get("date") ?? "";
-      return { name: "compare", symbol, date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined, against: params.get("against") ?? undefined, also: params.get("also") || undefined, period: periodParam(params) };
-    }
+    case "compare":
+      return { name: "compare", symbol, date: dateParam(params, "date"), against: params.get("against") ?? undefined, also: params.get("also") || undefined, period: periodParam(params) };
     case "watch":
       return { name: "watch" };
     case "snapshot":
@@ -148,6 +155,8 @@ export function routeToHash(route: Route): string {
       return `#/risk${query({ symbol: route.symbol, against: route.against, window: route.window })}`;
     case "lab":
       return `#/lab${query({ symbol: route.symbol, rule: route.rule, fast: route.fast, slow: route.slow, start: route.start, end: route.end, fee: route.fee, tax: route.tax })}`;
+    case "bought":
+      return `#/bought${query({ symbol: route.symbol, plan: route.plan, start: route.start, amount: route.amount })}`;
     case "market":
       return `#/market${query({ q: route.q, sort: route.sort, desc: route.desc ? 1 : undefined, kind: route.kind, ...Object.fromEntries(MEASURE_KEYS.map((key) => [key, formatRange(route.ranges?.[key])])) })}`;
     case "compare":

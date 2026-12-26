@@ -69,6 +69,11 @@
       "route": "/lab"
     },
     {
+      "file": "bought.png",
+      "route": "/bought?symbol=2330",
+      "waitFor": "[data-testid=bought-spread]"
+    },
+    {
       "file": "watch.png",
       "route": "/watch",
       "storage": {

@@ -83,6 +83,7 @@ function Lookup({ summary }: { summary: Summary | null }) {
       <div className="lookup-search">
         <h2 id="lookup-title">查一檔股票</h2>
         <SymbolSearch id="home-lookup" labelledBy="lookup-title" shortcut placeholder="輸入代號或名稱，例如 2330" options={options} value="" onChange={(symbol) => navigate({ name: "stock", symbol })} />
+        <p className="lookup-more"><a href={routeToHash({ name: "bought", symbol: "2330" })}>如果當時買了台積電，現在值多少？</a></p>
       </div>
       <div className="lookup-list">
         <p className="muted small">{own ? <>我的自選，<a href={routeToHash({ name: "watch" })}>看全部 {ids.length} 檔</a></> : "常看的標的"}{summary && `，${summary.date} 收盤`}</p>

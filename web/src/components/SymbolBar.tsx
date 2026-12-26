@@ -8,7 +8,7 @@ import { SEARCH_THRESHOLD, SymbolSearch, toSymbolOptions } from "./SymbolSearch"
 import { WatchButton } from "./WatchButton";
 import "./SymbolBar.css";
 
-type AnalysisRoute = Extract<Route, { name: "stock" | "regimes" | "events" | "backtest" | "stress" | "risk" | "lab" }>;
+type AnalysisRoute = Extract<Route, { name: "stock" | "regimes" | "events" | "backtest" | "stress" | "risk" | "lab" | "bought" }>;
 
 const PERIODS: { value: Period; label: string }[] = [
   { value: "all", label: "全部" },
