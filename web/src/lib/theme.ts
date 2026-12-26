@@ -5,7 +5,8 @@ export type Theme = "dark" | "light";
 export const THEME_KEY = "market:theme";
 export const THEME_COLORS: Record<Theme, string> = { dark: "#0b0e11", light: "#faf8f4" };
 
-export const currentTheme = (): Theme => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
+/** The static home page (src/prerender.tsx) is drawn without a browser, in the default palette. */
+export const currentTheme = (): Theme => (typeof document !== "undefined" && document.documentElement.dataset.theme === "light" ? "light" : "dark");
 
 export function applyTheme(theme: Theme): void {
   if (theme === "light") document.documentElement.dataset.theme = "light";

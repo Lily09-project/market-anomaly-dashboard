@@ -531,7 +531,20 @@ def _analyse_symbols(jobs):
             yield result
 
 
-def summary_payload(overview: dict[str, Any], regimes: dict[str, Any]) -> dict[str, Any]:
+def market_day(twse: dict[str, Any], market: dict[str, Any]) -> dict[str, Any] | None:
+    """How the whole market closed: advancers, decliners and the index. None when the exchange file is missing."""
+    if not market["rows"]:
+        return None
+    changes = [row[MARKET_COLUMNS.index("change_pct")] for row in market["rows"]]
+    up, down = (sum(c is not None and c * sign > 0 for c in changes) for sign in (1, -1))
+    latest = twse["market"][-1] if twse["market"] and twse["market"][-1]["date"] == market["trade_date"] else {}
+    return {
+        "date": market["trade_date"], "up": up, "down": down, "flat": len(changes) - up - down,
+        "taiex": latest.get("taiex"), "taiex_change": latest.get("change"),
+    }
+
+
+def summary_payload(overview: dict[str, Any], regimes: dict[str, Any], market: dict[str, Any] | None = None) -> dict[str, Any]:
     """The few figures the home page shows, so it opens without the full price history."""
     rows = []
     for series in overview["symbols"]:
@@ -550,7 +563,7 @@ def summary_payload(overview: dict[str, Any], regimes: dict[str, Any]) -> dict[s
                 **{key: overview["backtest_summary"][symbol][key] for key in ("pbo", "oos_sharpe_stitched", "buy_hold_sharpe_oos")},
             }
         )
-    return {"date": overview["dates"][-1], "symbols": rows}
+    return {"date": overview["dates"][-1], "market": market, "symbols": rows}
 
 
 def export(
@@ -711,8 +724,9 @@ def export(
 
     taiwan_prices = cleaned.loc[cleaned["symbol"].ne(CONTROL_SYMBOL)]
     us_names = config.get("forecast", {}).get("us_symbols", {})
+    market_wide = market_wide_payload(twse["trade_date"], simulated, twse_path)
     files = {
-        "summary.json": summary_payload(overview, regimes_payload),
+        "summary.json": summary_payload(overview, regimes_payload, market_day(twse, market_wide)),
         "overview.json": overview,
         "regimes.json": regimes_payload,
         "events.json": events_payload,
@@ -720,7 +734,7 @@ def export(
         "stress.json": stress_payload,
         "provenance.json": provenance,
         "twse.json": twse,
-        "twse_market.json": market_wide_payload(twse["trade_date"], simulated, twse_path),
+        "twse_market.json": market_wide,
         "forecast.json": {
             "is_simulated": simulated,
             "us_requested": len(us_names),

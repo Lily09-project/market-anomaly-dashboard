@@ -10,6 +10,7 @@ const ROUTES = [
   "/lab",
   "/bought",
   "/watch",
+  "/holdings",
   "/snapshot",
   "/compare",
   "/data",

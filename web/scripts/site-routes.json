@@ -33,6 +33,9 @@
       "path": "/bought"
     },
     {
+      "path": "/holdings"
+    },
+    {
       "path": "/snapshot"
     },
     {

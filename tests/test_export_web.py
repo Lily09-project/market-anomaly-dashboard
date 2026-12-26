@@ -89,6 +89,25 @@ def test_summary_repeats_the_full_files(exported: Path) -> None:
         assert row["tense"] == (regime["vol_annual"][regime["current"]["state"]] == highest)
 
 
+def test_summary_counts_the_whole_market_of_that_day(exported: Path) -> None:
+    day = _load(exported, "summary.json")["market"]
+    market = _load(exported, "twse_market.json")
+    changes = [row[4] for row in market["rows"]]
+    assert day["date"] == market["trade_date"]
+    assert (day["up"], day["down"]) == (sum(c > 0 for c in changes), sum(c < 0 for c in changes))
+    assert day["up"] + day["down"] + day["flat"] == len(market["rows"])
+    assert day["taiex"] == _load(exported, "twse.json")["market"][-1]["taiex"]
+
+
+def test_market_day_leaves_out_what_the_exchange_did_not_publish() -> None:
+    row = lambda change: ["1101", "台泥", 30.0, None, change, None, None, None, None, None, None]  # noqa: E731
+    market = {"trade_date": "2026-12-24", "rows": [row(0.01), row(-0.02), row(0.0), row(None)]}
+    stale = {"market": [{"date": "2026-12-23", "taiex": 37271.13, "change": -1396.36}]}
+    # A security without a published change is neither up nor down, and an index of another day is not this day's.
+    assert export_web.market_day(stale, market) == {"date": "2026-12-24", "up": 1, "down": 1, "flat": 2, "taiex": None, "taiex_change": None}
+    assert export_web.market_day({"market": []}, {"trade_date": None, "rows": []}) is None
+
+
 def test_regimes_recover_the_truth_and_flag_the_control(exported: Path) -> None:
     payload = _load(exported, "regimes.json")["symbols"]
     for symbol, regime in payload.items():

@@ -21,6 +21,7 @@ const importers = {
   forecast: () => import("./routes/Forecast"),
   compare: () => import("./routes/Compare"),
   watch: () => import("./routes/Watch"),
+  holdings: () => import("./routes/Holdings"),
   snapshot: () => import("./routes/Snapshot"),
   data: () => import("./routes/DataTrust"),
 };
@@ -36,6 +37,7 @@ const MarketPage = lazy(importers.market);
 const ForecastPage = lazy(importers.forecast);
 const ComparePage = lazy(importers.compare);
 const WatchPage = lazy(importers.watch);
+const HoldingsPage = lazy(importers.holdings);
 const SnapshotPage = lazy(importers.snapshot);
 const DataTrust = lazy(importers.data);
 
@@ -64,6 +66,7 @@ const ROUTE_DATA: Partial<Record<Route["name"], (keyof DataFiles)[]>> = {
   forecast: ["forecast.json"],
   compare: ["overview.json"],
   watch: ["overview.json", "regimes.json"],
+  holdings: ["summary.json", "twse_market.json"],
   snapshot: ["overview.json", "regimes.json", "backtest.json", "events.json", "stress.json", "provenance.json"],
   data: ["provenance.json", "regimes.json", "events.json"],
 };
@@ -111,6 +114,8 @@ function Routes({ route }: { route: Route }) {
       return <ComparePage route={route} />;
     case "watch":
       return <WatchPage />;
+    case "holdings":
+      return <HoldingsPage />;
     case "snapshot":
       return <SnapshotPage />;
     case "data":
@@ -122,7 +127,7 @@ function Routes({ route }: { route: Route }) {
 
 export default function App({ loader }: { loader?: Loader }) {
   const value = useMemo(() => loader ?? createLoader(import.meta.env.BASE_URL), [loader]);
-  const deploymentChanged = useSyncExternalStore(value.subscribe, value.hasDeploymentChanged);
+  const deploymentChanged = useSyncExternalStore(value.subscribe, value.hasDeploymentChanged, value.hasDeploymentChanged);
   const [route] = useRoute();
   const key = route.name;
   const previousKey = useRef(key);

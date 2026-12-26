@@ -12,7 +12,7 @@ const MOBILE_PRIMARY = new Set<Route["name"]>(["home", "stock", "market", "watch
 /** Sidebar groups on desktop; phones flatten them into the bottom tab bar. */
 const NAV_GROUPS: { id: string; label: string; names: Route["name"][] }[] = [
   { id: "research", label: "研究", names: ["home", "regimes", "events", "backtest", "stress"] },
-  { id: "symbol", label: "個股", names: ["stock", "watch", "bought", "risk", "lab", "compare"] },
+  { id: "symbol", label: "個股", names: ["stock", "watch", "holdings", "bought", "risk", "lab", "compare"] },
   { id: "market", label: "市場", names: ["market", "forecast"] },
   { id: "trust", label: "可信度", names: ["snapshot", "data"] },
 ];
@@ -26,6 +26,7 @@ function navItems(symbol: string | undefined, forecastRoute: Extract<Route, { na
     { route: { name: "events", symbol }, label: "異常事件", match: ["events"] },
     { route: { name: "backtest", symbol }, label: "誠實回測", match: ["backtest"] },
     { route: { name: "watch" }, label: "我的自選", match: ["watch"] },
+    { route: { name: "holdings" }, label: "我的持股", match: ["holdings"] },
     { route: { name: "bought", symbol }, label: "當時買了", match: ["bought"] },
     { route: { name: "lab", symbol }, label: "策略試算", match: ["lab"] },
     { route: { name: "stress", symbol }, label: "壓力測試", match: ["stress"] },

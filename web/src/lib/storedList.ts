@@ -56,7 +56,7 @@ export function useStoredList(key: string) {
       window.removeEventListener("storage", onStorage);
     };
   }, [key]);
-  const raw = useSyncExternalStore(subscribe, () => readRaw(key));
+  const raw = useSyncExternalStore(subscribe, () => readRaw(key), () => "");
   const ids = useMemo(() => parse(raw), [raw]);
   const change = useCallback((next: readonly string[]) => write(key, next), [key]);
   return { ids, change, temporary: session.has(key) };

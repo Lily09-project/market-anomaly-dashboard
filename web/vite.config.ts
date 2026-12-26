@@ -1,10 +1,27 @@
 import react from "@vitejs/plugin-react";
+import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
+
+/**
+ * Put theme.js last in <head>. A blocking script holds back every file listed after it, which cost slow phones one
+ * extra round trip before the stylesheet and the app; from here it still runs before the body exists, so nothing flashes.
+ */
+const themeScriptLast: Plugin = {
+  name: "theme-script-last",
+  transformIndexHtml: {
+    order: "post",
+    handler(html) {
+      const tag = html.match(/<script src="[^"]*theme\.js"><\/script>/)?.[0];
+      if (!tag) throw new Error("index.html no longer loads theme.js");
+      return html.replace(tag, "").replace("</head>", `  ${tag}\n  </head>`);
+    },
+  },
+};
 
 // Relative base so the same build works under any GitHub Pages sub-path.
 export default defineConfig({
   base: "./",
-  plugins: [react()],
+  plugins: [react(), themeScriptLast],
   build: {
     target: "es2022",
     sourcemap: false,

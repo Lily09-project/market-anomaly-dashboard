@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { homeFinding, homeQuotes } from "./home";
+import { homeClose, homeFinding, homeQuotes } from "./home";
 import type { SummarySymbol } from "./types";
 
 const item = (symbol: string, over: Partial<SummarySymbol> = {}): SummarySymbol => ({
@@ -19,6 +19,24 @@ describe("homeFinding", () => {
   });
   it("has no finding without symbols", () => {
     expect(homeFinding({ date: "2026-12-24", symbols: [item("RANDOM", { is_control: true })] })).toBeNull();
+  });
+});
+
+describe("homeClose", () => {
+  const symbols = [item("0050", { change: 0.02 }), item("2330", { change: -0.01 }), item("2317", { change: 0.001 }), item("2454", { change: 0 }), item("2881", { change: null }), item("RANDOM", { is_control: true, change: 0.5 })];
+  const market = { date: "2026-12-24", up: 876, down: 1362, flat: 168, taiex: 38040.02, taiex_change: 768.89 };
+  it("gives the index and the whole market when the exchange file was read", () => {
+    expect(homeClose({ date: "2026-12-23", market, symbols })).toEqual({ date: "2026-12-24", up: 876, down: 1362, flat: 168, whole: true, lines: ["加權指數漲 2.06%，", "876 檔上漲、1,362 檔下跌"] });
+    expect(homeClose({ date: "x", market: { ...market, taiex_change: -768.89 }, symbols })!.lines[0]).toBe("加權指數跌 1.98%，");
+    expect(homeClose({ date: "x", market: { ...market, taiex_change: 0.4 }, symbols })!.lines[0]).toBe("加權指數持平，");
+  });
+  it("compares the counts when the index is missing", () => {
+    expect(homeClose({ date: "x", market: { ...market, taiex: null, taiex_change: null }, symbols })!.lines[0]).toBe("跌多漲少，");
+    expect(homeClose({ date: "x", market: { ...market, up: 5, down: 5, taiex_change: null }, symbols })!.lines[0]).toBe("漲跌家數相同，");
+  });
+  it("falls back to the tracked stocks, without the control and without guessing a missing change", () => {
+    expect(homeClose({ date: "2026-12-24", market: null, symbols })).toMatchObject({ date: "2026-12-24", up: 2, down: 1, flat: 2, whole: false, lines: ["漲多跌少，", "2 檔上漲、1 檔下跌"] });
+    expect(homeClose({ date: "x", symbols: [symbols.at(-1)!] })).toBeNull();
   });
 });
 

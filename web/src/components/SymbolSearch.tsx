@@ -10,6 +10,9 @@ const isEditable = (target: EventTarget | null) =>
 const signOf = (change: number | null | undefined) =>
   change === null || change === undefined ? undefined : Math.sign(Number((change * 100).toFixed(2)));
 
+/** The whole market has over a thousand codes; more rows than this only slow the list down. */
+const LISTED = 300;
+
 /**
  * Searchable symbol picker (WAI-ARIA combobox with a listbox popup), for lists
  * too long for a select: type a code or name, move with ↑↓, Enter picks, Esc
@@ -48,10 +51,12 @@ export function SymbolSearch({
   const [active, setActive] = useState(0);
   const selected = options.find((o) => o.symbol === value);
 
-  const rows = useMemo(
+  const found = useMemo(
     () => (query.trim() ? rankSymbols(options, query).map((option) => ({ option, recent: false })) : withRecentFirst(options, recent)),
     [options, query, recent],
   );
+
+  const rows = found.slice(0, LISTED);
 
   const openList = () => {
     const remembered = readRecent();
@@ -204,7 +209,7 @@ export function SymbolSearch({
       </ul>
       {open && (
         <p className="symbol-search-status" role="status">
-          {rows.length ? <span className="visually-hidden">{rows.length} 個符合的標的</span> : `找不到符合「${query.trim()}」的標的`}
+          {found.length > rows.length ? `共 ${found.length.toLocaleString("en-US")} 檔，先列 ${LISTED} 檔，輸入代號或名稱可縮小範圍` : rows.length ? <span className="visually-hidden">{rows.length} 個符合的標的</span> : `找不到符合「${query.trim()}」的標的`}
         </p>
       )}
     </div>

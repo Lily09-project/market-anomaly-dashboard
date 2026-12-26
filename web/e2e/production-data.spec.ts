@@ -116,7 +116,7 @@ test.describe("正式公開行情資料", () => {
     };
     page.on("request", recordBacktest);
     await openRoute(page, "/");
-    await expect(page.getByTestId("headline-finding")).toContainText(`${analysedCount} 檔合計`);
+    await expect(page.getByTestId("losing-finding")).toContainText(`${analysedCount} 檔中有`);
     await openRoute(page, "/stock");
     await expect(page.getByTestId("total-return")).toBeVisible();
     await expect(page.getByTestId(twse.status === "ok" ? "twse-cross-check" : "twse-unavailable")).toBeVisible();
