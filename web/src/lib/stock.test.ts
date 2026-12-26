@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { latestEvent, marketStanding, shareBelow, standingText, stockHeadline } from "./stock";
+import { latestEvent, marketStanding, shareBelow, splitText, standingText, stockHeadline } from "./stock";
 import type { MarketEvent, MarketRow } from "./types";
 
 const row = (code: string, value: number | null, pe: number | null, dividend: number | null, pb: number | null): MarketRow => [code, code, 10, 0, 0, value, pe, dividend, pb, null, null];
@@ -49,6 +49,13 @@ describe("marketStanding", () => {
   it("offers nothing for ETFs and unlisted codes", () => {
     expect(marketStanding(rows, "0050")).toBeNull();
     expect(marketStanding(rows, "RANDOM")).toBeNull();
+  });
+});
+
+describe("splitText", () => {
+  it("words a split and a capital reduction differently", () => {
+    expect(splitText({ effective_date: "2025-06-18", new_units_per_old: 4 })).toContain("1 股分割成 4 股");
+    expect(splitText({ effective_date: "2026-12-14", new_units_per_old: 0.7276355244 })).toContain("1 股換成 0.7276 股");
   });
 });
 

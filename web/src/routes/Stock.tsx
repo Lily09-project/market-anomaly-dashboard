@@ -11,7 +11,7 @@ import { formatNumber, formatPercent, formatSignedPercent } from "../lib/format"
 import { currentRun, drawdowns, rollingVolatility, statesByDay } from "../lib/market";
 import { simpleReturns } from "../lib/rollingRisk";
 import { PERIOD_DAYS, routeToHash, type Route } from "../lib/router";
-import { DEFAULT_PERIOD, latestEvent, marketStanding, shareBelow, standingText, stockHeadline, type Standing } from "../lib/stock";
+import { DEFAULT_PERIOD, latestEvent, marketStanding, shareBelow, splitText, standingText, stockHeadline, type Standing } from "../lib/stock";
 import type { Events, Overview, Provenance, Regimes, Segment } from "../lib/types";
 import "./Stock.css";
 
@@ -114,6 +114,7 @@ function Checks({ overview, regimes, events, symbol }: { overview: Overview; reg
         </Check>
       </ul>
       <p className="checks-more">
+        <a className="btn" href={routeToHash({ name: "bought", symbol })}>如果當時買了，現在值多少？</a>
         <a className="btn" href={routeToHash({ name: "compare", symbol })}>和其他標的比較</a>
         <a className="btn" href={routeToHash({ name: "lab", symbol })}>自己試一組均線</a>
       </p>
@@ -178,7 +179,7 @@ function StockView({ overview, regimes, events, provenance, route }: { overview:
         <Legend items={[{ key: "close", label: "收盤價", tone: 0 }, ...regime.labels.map((label, state) => ({ key: label, label, state }))]} />
         <p className="chart-note">
           怎麼看：線是收盤價（元），下方色帶是模型每天判定的狀態，顏色換了就代表狀態切換。
-          {split && <> 價格已依官方公告還原 {split.effective_date} 的 1 拆 {split.new_units_per_old} 分割。</>}
+          {split && <> {splitText(split)}</>}
         </p>
       </section>
       <dl className="facts" aria-label={`${symbol} 摘要`}>

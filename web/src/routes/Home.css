@@ -325,3 +325,7 @@
     flex: 1 1 auto;
   }
 }
+
+.lookup .lookup-more {
+  margin: var(--space-3) 0 0;
+}

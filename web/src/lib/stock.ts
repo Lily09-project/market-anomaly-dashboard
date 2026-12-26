@@ -57,3 +57,8 @@ export function marketStanding(rows: readonly MarketRow[], code: string): Standi
 export function latestEvent(events: readonly MarketEvent[]): MarketEvent | null {
   return events.reduce<MarketEvent | null>((late, e) => (late === null || e.date > late.date ? e : late), null);
 }
+
+/** One share became more (a split) or fewer (a capital reduction or merger of shares); the prices before it were restated either way. */
+export function splitText({ effective_date, new_units_per_old: units }: { effective_date: string; new_units_per_old: number }): string {
+  return `${effective_date} 以前的價格已依官方公告還原：${units >= 1 ? `1 股分割成 ${units} 股` : `1 股換成 ${Number(units.toFixed(4))} 股`}。`;
+}

@@ -228,6 +228,7 @@ describe("router", () => {
       { name: "market", q: undefined, sort: undefined, desc: undefined, kind: undefined },
       { name: "forecast", market: "us", symbol: "AAPL" },
       { name: "forecast", market: undefined, symbol: "2330" },
+      { name: "bought", symbol: "2330", plan: "monthly", start: "2023-01-03", amount: 5000 },
       { name: "watch" },
       { name: "snapshot" },
       { name: "data" },
@@ -241,6 +242,7 @@ describe("router", () => {
     expect(parseRoute("#/stress?horizon=9999&block=0&paths=abc")).toEqual({ name: "stress", symbol: undefined, horizon: undefined, block: undefined, paths: undefined });
     expect(parseRoute("#/events?date=yesterday")).toMatchObject({ date: undefined });
     expect(parseRoute("#/market?sort=price&kind=bond&desc=yes")).toEqual({ name: "market", q: undefined, sort: undefined, desc: undefined, kind: undefined });
+    expect(parseRoute("#/bought?plan=daily&start=soon&amount=5")).toEqual({ name: "bought", symbol: undefined, plan: undefined, start: undefined, amount: undefined });
     expect(parseRoute("#/nope")).toEqual({ name: "not-found", path: "/nope" });
     expect(routeToHash({ name: "not-found", path: "/nope" })).toBe("#/nope");
   });

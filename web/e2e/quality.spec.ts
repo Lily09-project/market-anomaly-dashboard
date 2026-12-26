@@ -13,6 +13,7 @@ const ROUTES = [
   "/stress",
   "/risk",
   "/lab",
+  "/bought",
   "/watch",
   "/snapshot",
   "/compare",
