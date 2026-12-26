@@ -12,19 +12,25 @@ export function useDataset<K extends keyof DataFiles>(name: K | null): DatasetSt
 /** Load and verify one data file; pass null to defer loading. */
 export function useDataset<K extends keyof DataFiles>(name: K | null): DatasetState<DataFiles[K]> {
   const loader = useContext(LoaderContext);
-  const [state, setState] = useState<DatasetState<DataFiles[K]>>({ status: "loading" });
+  // Remember which file the state belongs to, so switching files (for example
+  // one stock's file → another's) never hands back the previous file's data.
+  // A file another page already loaded is there on the first render, so moving between pages shows no spinner.
+  const [state, setState] = useState<{ name: K | null; value: DatasetState<DataFiles[K]> }>(() => {
+    const data = name === null ? undefined : loader?.peek?.(name);
+    return { name, value: data === undefined ? { status: "loading" } : { status: "ready", data } };
+  });
   useEffect(() => {
     if (!loader || name === null) return;
     let alive = true;
     loader.load(name).then(
-      (data) => alive && setState({ status: "ready", data }),
-      (error: unknown) => alive && setState({ status: "error", error: error instanceof Error ? error : new Error(String(error)) }),
+      (data) => alive && setState((old) => (old.name === name && old.value.status === "ready" && old.value.data === data ? old : { name, value: { status: "ready", data } })),
+      (error: unknown) => alive && setState({ name, value: { status: "error", error: error instanceof Error ? error : new Error(String(error)) } }),
     );
     return () => {
       alive = false;
     };
   }, [loader, name]);
-  return state;
+  return state.name === name ? state.value : { status: "loading" };
 }
 
 const subscribeHash = (callback: () => void) => {

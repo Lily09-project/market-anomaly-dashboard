@@ -1,12 +1,14 @@
 import { useMemo, useRef, useState } from "react";
 import { useDataset, useDocumentTitle } from "../app/hooks";
 import { StateChip } from "../components/Common";
+import { MineTabs } from "../components/MineTabs";
 import { Answer, PageHead } from "../components/PageHead";
 import { ScrollRegion } from "../components/ScrollRegion";
 import { Sparkline } from "../components/Sparkline";
 import { Gate } from "../components/States";
 import { SymbolSearch, toSymbolOptions } from "../components/SymbolSearch";
 import { formatNumber, formatPercent, formatSignedPercent } from "../lib/format";
+import { COMMON } from "../lib/home";
 import { routeToHash } from "../lib/router";
 import { useStoredList } from "../lib/storedList";
 import { directionOf, sortWatch, WATCH_KEY, WATCH_LIMIT, watchHeadline, watchRows, type WatchRow, type WatchSort } from "../lib/watch";
@@ -45,6 +47,7 @@ function Watchlist({ overview, regimes }: { overview: Overview; regimes: Regimes
   const options = useMemo(() => toSymbolOptions(overview.symbols.filter((s) => !s.is_control && !ids.includes(s.symbol))), [overview, ids]);
   const top = shown.slice(0, 3).map((r) => r.symbol);
   const date = overview.dates.at(-1) ?? "";
+  const suggested = options.filter((o) => COMMON.includes(o.symbol));
 
   const remove = (row: WatchRow) => {
     setRemoved({ symbol: row.symbol, label: `${row.symbol} ${row.name}`, at: ids.indexOf(row.symbol) });
@@ -62,7 +65,7 @@ function Watchlist({ overview, regimes }: { overview: Overview; regimes: Regimes
     <>
       {rows.length > 0 ? <Summary rows={rows} date={date} /> : (
         <Answer title="加入常看的標的，一頁比完">
-          從下方搜尋加入，或在個股、風險變化等頁面按「加入自選」。
+          從下方搜尋加入，或先放幾檔大家常看的，之後隨時可以移出。
         </Answer>
       )}
       <section className="watch-add" aria-label="管理自選">
@@ -73,6 +76,12 @@ function Watchlist({ overview, regimes }: { overview: Overview; regimes: Regimes
             : <SymbolSearch id="watch-add" label="加入標的" placeholder="輸入代號或名稱" options={options} value=""
               onChange={(symbol) => { setRemoved(null); change([...ids, symbol]); }} />}
         </div>
+        {rows.length === 0 && suggested.length > 0 && (
+          <div className="watch-suggest" role="group" aria-label="常看的標的">
+            {suggested.map((o) => <button key={o.symbol} type="button" className="btn" onClick={() => change([...ids, o.symbol])}>＋ {o.symbol} {o.name}</button>)}
+            {suggested.length > 1 && <button type="button" className="btn btn-primary" onClick={() => change([...ids, ...suggested.map((o) => o.symbol)])}>這 {suggested.length} 檔都加入</button>}
+          </div>
+        )}
         {top.length >= 2 && (
           <a className="btn" href={routeToHash({ name: "compare", symbol: top[0], against: top[1], also: top[2] })}>比較表中前 {top.length} 檔</a>
         )}
@@ -137,6 +146,7 @@ export default function Watch() {
   return (
     <div className="page stack">
       <PageHead title="我的自選">把常看的標的放在一起，看漲跌、波動和市場狀態。</PageHead>
+      <MineTabs current="watch" />
       <Gate<[Overview, Regimes]> states={[overview, regimes]}>{(o, r) => <Watchlist overview={o} regimes={r} />}</Gate>
     </div>
   );

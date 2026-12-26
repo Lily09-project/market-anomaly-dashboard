@@ -1,5 +1,5 @@
 import { expect, fetchJson, openRoute, test } from "./fixtures";
-import type { Backtest, Overview } from "../src/lib/types";
+import type { Backtest, Overview, Summary, TwseMarket } from "../src/lib/types";
 
 test("the lab reproduces the exported full-period Sharpe ratios", async ({ page }) => {
   // Same rule, same 10 bp cost, two implementations: Python for the export, TypeScript in the browser.
@@ -62,9 +62,13 @@ test("risk page follows the window, benchmark and symbol", async ({ page }) => {
 
 test("every page states a conclusion that agrees with the figures below it", async ({ page }) => {
   await openRoute(page, "/");
-  await expect(page.getByTestId("cover-verdict")).toHaveText(/^\d+ 檔的均線策略，輸給買進持有$/);
-  const losing = Number((await page.getByTestId("cover-verdict").innerText()).match(/^\d+/)![0]);
-  await expect(page.locator(".cover-dots .dot-field")).toHaveAttribute("aria-label", new RegExp(`中 ${losing} 檔輸給買進持有`));
+  const { rows } = await fetchJson<TwseMarket>(page, "twse_market.json");
+  const up = rows.filter((r) => (r[4] ?? 0) > 0).length, down = rows.filter((r) => (r[4] ?? 0) < 0).length;
+  await expect(page.getByTestId("cover-verdict")).toContainText(`${up.toLocaleString("en-US")} 檔上漲、${down.toLocaleString("en-US")} 檔下跌`);
+  const { symbols } = await fetchJson<Summary>(page, "summary.json");
+  const real = symbols.filter((s) => !s.is_control);
+  const losing = real.filter((s) => s.oos_sharpe_stitched < s.buy_hold_sharpe_oos).length;
+  await expect(page.getByTestId("losing-finding").locator(".dot-field")).toHaveAttribute("aria-label", `${real.length} 檔中 ${losing} 檔輸給買進持有`);
 
   const answer = page.getByTestId("page-answer");
   await openRoute(page, "/regimes?symbol=2330");

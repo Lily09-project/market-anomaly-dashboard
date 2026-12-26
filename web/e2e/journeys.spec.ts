@@ -44,7 +44,7 @@ test.describe("F1 標的總覽", () => {
   test("switching symbol and period updates the summary and the URL", async ({ page }) => {
     await openRoute(page, "/");
     await expect(page.getByTestId("headline-finding")).toContainText("檔");
-    await expect(page.getByRole("navigation", { name: "第一次來？照這個順序看" }).getByRole("link")).toHaveCount(4);
+    await expect(page.getByRole("navigation", { name: "想看研究？照這個順序" }).getByRole("link")).toHaveCount(4);
     await page.getByRole("combobox", { name: "查一檔股票" }).fill("0050");
     await page.getByRole("option", { name: /^0050/ }).click();
     await expect(page).toHaveURL(/#\/stock\?symbol=0050/);

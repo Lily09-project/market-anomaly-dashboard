@@ -1,7 +1,33 @@
 /* Runs before the first paint: applies the saved palette and notes whether the home page's static text may show. */
 (function () {
   var root = document.documentElement;
-  root.dataset.boot = /^#\/.+/.test(location.hash) ? "page" : "home";
+  var home = !/^#\/.+/.test(location.hash);
+  root.dataset.boot = home ? "home" : "page";
+  try {
+    if (JSON.parse(localStorage.getItem("market:watch") || "[]").length) root.dataset.ownList = "";
+  } catch (_error) {
+    // Storage is blocked or holds something else: the page shows the usual symbols.
+  }
+  // The last button tapped before the app is here is handed to it (src/lib/takeover.ts).
+  addEventListener("click", function (event) {
+    if (!event.target.closest) return;
+    root.earlyTap = event.target.closest("button");
+    // An address with "#main" would be read as a page of that name; the app does the same as this once it is here.
+    if (!event.target.closest(".skip-link")) return;
+    event.preventDefault();
+    document.getElementById("main").focus();
+  }, true);
+  // The home page's figures start downloading next to the script instead of after it.
+  if (home) {
+    ["manifest", "summary", "provenance"].forEach(function (name) {
+      var link = document.createElement("link");
+      link.rel = "preload";
+      link.as = "fetch";
+      link.crossOrigin = "";
+      link.href = "./data/" + name + ".json";
+      document.head.appendChild(link);
+    });
+  }
   try {
     if (localStorage.getItem("market:theme") !== "light") return;
   } catch (_error) {

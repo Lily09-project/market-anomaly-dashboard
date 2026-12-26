@@ -75,7 +75,8 @@ type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 export function createLoader(baseUrl: string, fetcher: Fetcher = (url, init) => fetch(url, init)) {
   let manifestPromise: Promise<Manifest> | null = null;
   const cache = new Map<string, Promise<unknown>>();
-  const verified = new Set<string>();
+  /** Files that passed the checksum, parsed. */
+  const verified = new Map<string, unknown>();
   let deploymentChanged = false;
   const listeners = new Set<() => void>();
   const subscribe = (listener: () => void) => {
@@ -157,7 +158,7 @@ export function createLoader(baseUrl: string, fetcher: Fetcher = (url, init) => 
         }
         requireCurrentDeployment();
         const data = parseJson<DataFiles[K]>(name, bytes);
-        verified.add(name);
+        verified.set(name, data);
         return data;
       })();
       promise.catch(() => cache.delete(name));
@@ -168,7 +169,10 @@ export function createLoader(baseUrl: string, fetcher: Fetcher = (url, init) => 
     return data;
   }
 
-  return { load, manifest, subscribe, hasDeploymentChanged: () => deploymentChanged, verifiedFiles: () => [...verified].sort() };
+  /** A file that has already been loaded and verified, without waiting; undefined otherwise. */
+  const peek = <K extends keyof DataFiles>(name: K) => verified.get(name) as DataFiles[K] | undefined;
+
+  return { load, peek, manifest, subscribe, hasDeploymentChanged: () => deploymentChanged, verifiedFiles: () => [...verified.keys()].sort() };
 }
 
 export type Loader = ReturnType<typeof createLoader>;

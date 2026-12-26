@@ -1,0 +1,26 @@
+.mine-tabs {
+  display: flex;
+  gap: var(--space-5);
+  border-bottom: var(--hairline);
+}
+
+.mine-tabs a {
+  display: grid;
+  align-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.mine-tabs a[aria-current] {
+  border-color: var(--accent);
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+}
+
+.mine-tabs a:hover {
+  color: var(--accent);
+}

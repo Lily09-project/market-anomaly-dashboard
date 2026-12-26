@@ -7,6 +7,7 @@ test("symbols added on an analysis page can be compared, removed and restored on
   await openRoute(page, "/watch");
   await expect(page.getByTestId("page-answer")).toContainText("加入常看的標的");
   await expect(page.getByTestId("watch-table")).toHaveCount(0);
+  await expectAccessible(page);
 
   await openRoute(page, "/risk?symbol=2330");
   const bar = page.getByTestId("symbol-bar");
@@ -53,6 +54,21 @@ test("symbols added on an analysis page can be compared, removed and restored on
   const shown = await rows.filter({ hasText: "2330" }).locator("td:nth-child(5)").innerText();
   await openRoute(page, "/risk?symbol=2330&window=20");
   await expect(page.locator(".kpi").first()).toContainText(shown);
+});
+
+test("a first visit can start from the common symbols instead of an empty page", async ({ page }) => {
+  await openRoute(page, "/watch");
+  const common = page.getByRole("group", { name: "常看的標的" });
+  await expect(common).toBeVisible();
+  const names = await common.getByRole("button", { name: /^＋/ }).allInnerTexts();
+  expect(names.length).toBeGreaterThan(1);
+  await common.getByRole("button", { name: `這 ${names.length} 檔都加入` }).click();
+  await expect(page.getByTestId("watch-table").locator("tbody tr")).toHaveCount(names.length);
+  await expect(common).toHaveCount(0);
+  expect(await saved(page)).toHaveLength(names.length);
+  // The other list is one tap away and starts empty.
+  await page.getByRole("navigation", { name: "我的清單" }).getByRole("link", { name: "持股" }).click();
+  await expect(page.locator("h1")).toHaveText("我的持股");
 });
 
 test("the compare page edits the same watchlist", async ({ page }) => {

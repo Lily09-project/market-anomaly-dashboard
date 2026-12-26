@@ -1,4 +1,4 @@
-/* Overview: the finding first, drawn one dot per stock; then the reading order and one symbol in detail. */
+/* Overview: how the market closed and a way to any stock first; then what testing every stock found, and the reading order. */
 .page.page-home {
   /* index.html already paints this page's text, so mounting it must not move anything. */
   animation: none;
@@ -6,19 +6,13 @@
 
 .cover {
   display: grid;
-  gap: var(--space-7);
-}
-
-.cover-finding {
-  display: grid;
   gap: var(--space-6) var(--space-8);
-  /* Not centred: the heading must stay put when the dots are counted. */
+  /* Not centred: the heading must stay put when the figures arrive. */
   align-items: start;
 }
 
 .cover-copy {
   display: grid;
-  justify-items: start;
   gap: var(--space-4);
   min-width: 0;
 }
@@ -27,13 +21,13 @@
   margin: 0;
 }
 
-/* Two lines are reserved while the finding is computed, so nothing below it moves. */
+/* Two lines are reserved while the close is loading, so nothing below it moves. */
 .cover-verdict {
   min-height: 2.5em;
   font-family: var(--font-serif);
   font-weight: var(--weight-semibold);
   max-width: none;
-  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 3rem);
+  font-size: clamp(1.625rem, 1.1rem + 2.2vw, 2.75rem);
   line-height: 1.25;
 }
 
@@ -41,20 +35,41 @@
   display: inline-block;
 }
 
-.cover-copy .lede {
-  min-height: 3.5em;
+.cover-breadth {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.cover-breadth p {
+  min-height: 1.6em;
+  margin: 0;
+}
+
+.cover-bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  background: var(--line);
+}
+
+.cover-bar i {
+  background: var(--muted);
+}
+
+.cover-bar i[data-sign="1"] {
+  background: var(--up);
+}
+
+.cover-bar i[data-sign="-1"] {
+  background: var(--down);
 }
 
 .cover-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-3);
-}
-
-.cover-dots {
-  display: grid;
-  gap: var(--space-3);
-  min-width: 0;
 }
 
 .dot-field {
@@ -73,39 +88,21 @@
   stroke: var(--dot, var(--accent));
 }
 
-.dot-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-5);
+.cover-research {
+  display: grid;
+  gap: var(--space-5);
+  padding-top: var(--space-6);
+  border-top: var(--hairline-strong);
+}
+
+.cover-research > h2 {
   margin: 0;
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
-
-.dot-key span {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.dot-key span::before {
-  content: "";
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: var(--dot-off);
-}
-
-.dot-key .is-on::before {
-  background: var(--dot, var(--accent));
 }
 
 .cover-shares {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  gap: var(--space-6) var(--space-8);
-  padding-top: var(--space-6);
-  border-top: var(--hairline-strong);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-6) var(--space-7);
 }
 
 .cover-share {
@@ -123,7 +120,7 @@
   gap: var(--space-1) var(--space-4);
 }
 
-.cover-share :is(h2, p) {
+.cover-share :is(h3, p) {
   margin: 0;
 }
 
@@ -131,29 +128,38 @@
   font: 400 2rem/1.1 var(--font-figure);
 }
 
-@media (min-width: 1024px) {
-  .cover-finding {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  }
+.cover-share a {
+  display: inline-block;
+  margin-left: var(--space-1);
+  padding-block: 2px;
 }
 
 /* ---- One stock: search it, or tap one ---- */
 .lookup {
   display: grid;
-  gap: var(--space-4) var(--space-8);
-  padding-top: var(--space-6);
-  border-top: var(--hairline-strong);
+  gap: var(--space-2);
+  min-width: 0;
 }
 
-.lookup :is(h2, p) {
-  margin: 0 0 var(--space-2);
+.lookup h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.lookup .symbol-search {
+  width: 100%;
+}
+
+.lookup-list p {
+  margin: var(--space-2) 0 0;
 }
 
 .lookup-list ul {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
-  /* One row of links is reserved while the figures load, so nothing below moves. */
-  min-height: 60px;
+  /* Two columns; one when the reader enlarges the text. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8.5rem, 40%)), 1fr));
+  /* Two rows of links are reserved while the figures load, so nothing below moves. */
+  min-height: 120px;
   gap: 0 var(--space-5);
   margin: 0;
   padding: 0;
@@ -185,21 +191,15 @@
   color: var(--down);
 }
 
-@media (min-width: 900px) {
-  .lookup {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  }
-}
-
-@media (max-width: 640px) {
-  /* The finished sentence takes three lines on a phone. */
-  .cover-copy .lede {
-    min-height: 5.25em;
+@media (min-width: 1024px) {
+  .cover {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    grid-template-rows: auto 1fr;
   }
 
-  .lookup-list ul {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    min-height: 120px;
+  .cover .lookup {
+    grid-row: 1 / span 2;
+    grid-column: 2;
   }
 }
 
@@ -308,7 +308,7 @@
 
 @media (max-width: 640px) {
   .cover {
-    gap: var(--space-6);
+    gap: var(--space-5);
   }
 
   .contents ol {
@@ -324,8 +324,4 @@
   .cover-actions .btn {
     flex: 1 1 auto;
   }
-}
-
-.lookup .lookup-more {
-  margin: var(--space-3) 0 0;
 }

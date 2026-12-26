@@ -15,6 +15,7 @@ const ROUTES = [
   "/lab",
   "/bought",
   "/watch",
+  "/holdings",
   "/snapshot",
   "/compare",
   "/data",
@@ -116,16 +117,16 @@ test.describe("Q4/Q5 navigation, keyboard and accessibility", () => {
       await held;
       await route.continue();
     });
-    // Everything down to the buttons; the dots below depend on how many stocks the data covers.
-    const tops = () => page.evaluate(() => ["main h1", ".cover-verdict", ".cover-copy .lede", ".cover-actions"].map((s) => Math.round(document.querySelector(s)!.getBoundingClientRect().top)));
+    // Everything down to the search field, which React replaces with a working one.
+    const tops = () => page.evaluate(() => ["main h1", ".cover-verdict", ".cover-breadth", ".lookup h2", ".boot-field, .symbol-search"].map((s) => Math.round(document.querySelector(s)!.getBoundingClientRect().top)));
     await page.goto("./", { waitUntil: "commit" });
     try {
-      await expect(page.locator("main h1")).toHaveText("漂亮的回測，經得起檢驗嗎？");
+      await expect(page.locator("main h1")).toHaveText("臺股收盤重點");
       await expect(page.locator(".boot-home")).toBeVisible();
       await expect(page.locator("body")).toHaveCSS("background-color", FIXED_BACKGROUND); // the stylesheet is in
       const before = await tops();
       release();
-      await expect(page.getByTestId("cover-verdict")).toContainText("輸給買進持有");
+      await expect(page.getByTestId("cover-verdict")).toContainText("檔上漲");
       expect(await tops()).toEqual(before);
     } finally {
       release();
@@ -167,7 +168,7 @@ test.describe("Q6 performance and Q8 security", () => {
     const start = Date.now();
     await page.goto("./");
     // The real conclusion, not the text index.html paints before the script runs.
-    await expect(page.getByTestId("cover-verdict")).toContainText("輸給買進持有");
+    await expect(page.getByTestId("cover-verdict")).toContainText("檔上漲");
     expect(Date.now() - start).toBeLessThan(LOAD_BUDGET_MS);
     await page.waitForLoadState("networkidle");
     expect([...hosts]).toEqual([new URL(page.url()).host]);

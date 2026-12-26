@@ -765,15 +765,26 @@ details.data-table summary {
 }
 
 /* public/theme.js says which address was opened: the home page shows its fixed text, the others this line. */
-[data-boot="home"] .boot,
-:root:not([data-boot="home"]) .boot-home {
+/* The static pages in index.html: the home page itself, or on any other address the name and a loading line. */
+.boot-home,
+.boot-page {
+  display: contents;
+}
+
+:root:not([data-boot="home"]) .boot-home,
+[data-boot="home"] .boot-home:not(:empty) ~ .boot-page {
   display: none;
 }
 
-/* The dots before they are counted: the same 24-column field, drawn as a background. */
-.boot-dots {
-  aspect-ratio: 240 / 110;
-  background: radial-gradient(circle closest-side, var(--dot-off) 66%, transparent 70%) 0 0 / calc(100% / 24) calc(100% / 11);
+/* The app replaces the static home page with the same page: no entrance animation in between. */
+[data-boot="home"] .page {
+  animation: none;
+}
+
+/* What this browser keeps can differ from the static page: the reader's own watchlist, and the light palette's button. */
+[data-own-list] .boot-home .lookup-list,
+[data-theme="light"] .boot-home .theme-toggle {
+  visibility: hidden;
 }
 
 /* ---- Motion preference ---- */

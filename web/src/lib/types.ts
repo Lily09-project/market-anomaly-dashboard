@@ -254,8 +254,20 @@ export interface SummarySymbol {
   buy_hold_sharpe_oos: number;
 }
 
+/** The whole listed market on its last trading day; the index is missing when it was not published for that day. */
+export interface MarketDay {
+  date: string;
+  up: number;
+  down: number;
+  flat: number;
+  taiex: number | null;
+  taiex_change: number | null;
+}
+
 export interface Summary {
   date: string;
+  /** Null or absent when the exchange file could not be read. */
+  market?: MarketDay | null;
   symbols: SummarySymbol[];
 }
 

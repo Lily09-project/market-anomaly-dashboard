@@ -1,0 +1,201 @@
+/* Wraps by the room there is, so enlarged text moves the button to the next line instead of off the page. */
+.holding-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  align-items: end;
+}
+
+.holding-form > .field {
+  flex: 1 1 min(100%, 8.5rem);
+  max-width: 13rem;
+}
+
+.holding-form > .holding-symbol {
+  flex-basis: min(100%, 14rem);
+  max-width: 22rem;
+}
+
+.holding-form > :is(.holding-error, .holding-common, .holding-status) {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+.holding-symbol strong {
+  display: grid;
+  align-content: center;
+  min-height: var(--control-h);
+}
+
+.holding-error {
+  color: var(--danger);
+}
+
+.holding-common {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+
+.holding-common .btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.holdings {
+  margin: 0;
+  padding: 0;
+  border-top: var(--hairline-strong);
+  list-style: none;
+}
+
+.holdings > li {
+  display: grid;
+  grid-template-columns: minmax(13rem, 1.2fr) minmax(0, 2fr) auto;
+  gap: var(--space-2) var(--space-5);
+  align-items: center;
+  padding: var(--space-4) 0;
+  border-bottom: var(--hairline);
+}
+
+.holding-name {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.holding-name a {
+  justify-self: start;
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+}
+
+.holdings dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.holdings dt {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.holdings dd {
+  display: grid;
+  margin: 0;
+  font: var(--weight-semibold) 1rem/1.5 var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+.holdings dd small {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: var(--weight-regular);
+}
+
+.holdings dd[data-sign="1"] {
+  color: var(--up);
+}
+
+.holdings dd[data-sign="-1"] {
+  color: var(--down);
+}
+
+/* Below the figures and the buttons on every screen. */
+.holding-bar {
+  grid-column: 1 / -1;
+  order: 2;
+  height: 6px;
+  border-radius: var(--radius-xs);
+  background: var(--line);
+  overflow: hidden;
+}
+
+.holding-bar i {
+  display: block;
+  height: 100%;
+  background: var(--muted);
+}
+
+.holding-bar i[data-sign="1"] {
+  background: var(--up);
+}
+
+.holding-bar i[data-sign="-1"] {
+  background: var(--down);
+}
+
+.holding-actions {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.holdings-page .link-button {
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.holding-missing ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.holding-missing li {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.holdings-picture {
+  display: block;
+  width: 100%;
+  fill: var(--ink);
+  font: 15px var(--font-sans);
+}
+
+.holdings-picture .holdings-rate {
+  font-weight: 600;
+}
+
+.holdings-picture .holdings-track {
+  fill: var(--line);
+}
+
+.holdings-picture rect[data-sign="0"] {
+  fill: var(--muted);
+}
+
+.holdings-picture rect[data-sign="1"] {
+  fill: var(--up);
+}
+
+.holdings-picture rect[data-sign="-1"] {
+  fill: var(--down);
+}
+
+@media (max-width: 1000px) {
+  .holding-form > .field {
+    max-width: none;
+  }
+
+  .holding-form > .holding-symbol {
+    flex-basis: 100%;
+  }
+
+  .holdings > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .holdings dl,
+  .holding-bar {
+    grid-column: 1 / -1;
+  }
+
+  .holdings dl {
+    order: 1;
+  }
+}

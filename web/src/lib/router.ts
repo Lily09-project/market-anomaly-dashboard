@@ -19,6 +19,7 @@ export type Route =
   | { name: "compare"; symbol?: string; against?: string; also?: string; period?: Period; date?: string }
   | { name: "forecast"; market?: "us"; symbol?: string }
   | { name: "watch" }
+  | { name: "holdings" }
   | { name: "snapshot" }
   | { name: "data" }
   | { name: "not-found"; path: string };
@@ -120,6 +121,8 @@ export function parseRoute(hash: string): Route {
       return { name: "compare", symbol, date: dateParam(params, "date"), against: params.get("against") ?? undefined, also: params.get("also") || undefined, period: periodParam(params) };
     case "watch":
       return { name: "watch" };
+    case "holdings":
+      return { name: "holdings" };
     case "snapshot":
       return { name: "snapshot" };
     case "forecast":
@@ -163,6 +166,8 @@ export function routeToHash(route: Route): string {
       return `#/compare${query({ symbol: route.symbol, against: route.against, also: route.also, period: route.period, date: route.date })}`;
     case "watch":
       return "#/watch";
+    case "holdings":
+      return "#/holdings";
     case "snapshot":
       return "#/snapshot";
     case "forecast":
