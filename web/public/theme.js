@@ -17,6 +17,14 @@
     event.preventDefault();
     document.getElementById("main").focus();
   }, true);
+  // A phone paints the first screen of the static home page first; the rest of it follows in the pause before the
+  // app arrives (routes/Home.css). The file can arrive in pieces, so the first screen counts once the footer is in.
+  requestAnimationFrame(function first() {
+    if (document.readyState === "loading" && !document.querySelector("footer")) return requestAnimationFrame(first);
+    requestAnimationFrame(function () {
+      setTimeout(function () { root.setAttribute("data-painted", ""); });
+    });
+  });
   // The home page's figures start downloading next to the script instead of after it.
   if (home) {
     ["manifest", "summary", "provenance"].forEach(function (name) {

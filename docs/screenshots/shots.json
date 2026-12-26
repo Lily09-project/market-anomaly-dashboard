@@ -82,6 +82,14 @@
       "waitFor": "[data-testid=watch-table]"
     },
     {
+      "file": "holdings.png",
+      "route": "/holdings",
+      "storage": {
+        "market:holdings": ["2330|1000|1500", "0050|3000|62", "2317|2000|230"]
+      },
+      "waitFor": "[data-testid=holding]"
+    },
+    {
       "file": "stock.png",
       "route": "/stock?symbol=2330",
       "waitFor": "[data-testid=standing]"

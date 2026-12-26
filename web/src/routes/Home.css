@@ -4,6 +4,27 @@
   animation: none;
 }
 
+/* Everything below the market's close is laid out when it is about to be seen: on a slow phone, measuring all of it
+   first held the whole page back. The margin keeps focus rings from being cut at the edge. */
+.page-home > .cover ~ * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 24rem;
+  overflow-clip-margin: 8px;
+}
+
+@media (max-width: 640px) {
+  html:not([data-painted]) [data-prerendered] :is(.page-home > .cover ~ *, .site-footer) {
+    content-visibility: hidden;
+  }
+}
+
+/* The static page can arrive in pieces. A block that has not fully arrived (nothing follows it yet) is not drawn,
+   so its own missing parts never push it around. */
+[data-prerendered] .site-header:not(:has(+ main)),
+[data-prerendered] .page-home > :is(.cover, .cover-research, .contents):not(:has(+ *)) {
+  visibility: hidden;
+}
+
 .cover {
   display: grid;
   gap: var(--space-6) var(--space-8);
