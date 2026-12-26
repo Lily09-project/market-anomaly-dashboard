@@ -4,6 +4,7 @@ import { ChartFrame, Legend, LineChart, StateTimeline } from "../components/char
 import { pickSymbol, StateChip } from "../components/Common";
 import { Icon, type IconName } from "../components/Icon";
 import { Answer, PageHead } from "../components/PageHead";
+import { SaveImage } from "../components/SaveImage";
 import { Gate } from "../components/States";
 import { SymbolBar } from "../components/SymbolBar";
 import { TwsePanel } from "../components/Twse";
@@ -140,6 +141,13 @@ function StockView({ overview, regimes, events, provenance, route }: { overview:
   const split = provenance.price_basis?.splits.find((s) => s.symbol === symbol && s.effective_date <= (overview.dates.at(-1) ?? ""));
   const pool = overview.symbols.filter((s) => !s.is_control);
   const calmer = series.is_control ? null : shareBelow(pool.map((s) => s.vol_annual), series.vol_annual);
+  const legend = <Legend items={[{ key: "close", label: "收盤價", tone: 0 }, ...regime.labels.map((label, state) => ({ key: label, label, state }))]} />;
+  const chart = (
+    <>
+      <LineChart series={[{ key: "close", label: "收盤價", values: close, tone: 0 }]} labels={dates} format={(v) => formatNumber(v, 0)} valueFormat={(v) => formatNumber(v, 2)} height={300} />
+      <StateTimeline rowHeight={16} left={52} length={dates.length - 1} labels={regime.labels} rows={[{ key: "hmm", label: "狀態", segments: stripes }]} />
+    </>
+  );
 
   return (
     <div className="answer-first">
@@ -173,14 +181,26 @@ function StockView({ overview, regimes, events, provenance, route }: { overview:
             </table>
           }
         >
-          <LineChart series={[{ key: "close", label: "收盤價", values: close, tone: 0 }]} labels={dates} format={(v) => formatNumber(v, 0)} valueFormat={(v) => formatNumber(v, 2)} height={300} />
-          <StateTimeline rowHeight={16} left={52} length={dates.length - 1} labels={regime.labels} rows={[{ key: "hmm", label: "狀態", segments: stripes }]} />
+          {chart}
         </ChartFrame>
-        <Legend items={[{ key: "close", label: "收盤價", tone: 0 }, ...regime.labels.map((label, state) => ({ key: label, label, state }))]} />
+        {legend}
         <p className="chart-note">
           怎麼看：線是收盤價（元），下方色帶是模型每天判定的狀態，顏色換了就代表狀態切換。
           {split && <> {splitText(split)}</>}
         </p>
+        <SaveImage chart={<>{chart}{legend}</>} card={{
+          file: `stock-${symbol}`,
+          kicker: `${symbol} ${series.name} · ${dates[0]} 至 ${dates.at(-1)}`,
+          title: stockHeadline(close, period),
+          figures: [
+            { label: "收盤價", value: `${formatNumber(close.at(-1), 2)} 元` },
+            { label: "期間價格報酬", value: formatSignedPercent(close.at(-1)! / close[0]! - 1) },
+            { label: "期間最大回撤", value: formatPercent(Math.min(...drawdowns(close))) },
+            { label: "模型判定的狀態", value: `${regime.labels[regime.current.state]}，已 ${streak} 個交易日` },
+          ],
+          chartTitle: "收盤價與市場狀態",
+          note: "歷史資料，不是即時報價，不含股息，不構成投資建議。",
+        }} />
       </section>
       <dl className="facts" aria-label={`${symbol} 摘要`}>
         <div className="kpi">

@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
  * carries the meaning.
  */
 const PATHS = {
+  image: <><path d="M4 4.5h16v15H4Z" /><path d="m4.5 17 5-5.5 4 4 2.5-2.5 3.5 3.5" /><circle cx="15.5" cy="8.8" r="1.2" /></>,
   home: (
     <>
       <rect x="3" y="3" width="7" height="9" rx="1.5" />

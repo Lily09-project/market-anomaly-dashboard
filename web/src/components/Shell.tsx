@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useDataset, useRoute } from "../app/hooks";
 import { routeToHash, type Route } from "../lib/router";
 import { Icon, type IconName } from "./Icon";
+import { InstallHint } from "./InstallHint";
 import { KeyboardHelp } from "./KeyboardHelp";
 import { ThemeToggle } from "./ThemeToggle";
 import "./Shell.css";
@@ -153,6 +154,7 @@ export function Shell({ children }: { children: ReactNode }) {
               {" · "}
               <KeyboardHelp />
             </div>
+            <InstallHint />
           </div>
         </div>
       </footer>
