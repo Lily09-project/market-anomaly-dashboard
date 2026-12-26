@@ -120,10 +120,8 @@
 | ![誠實回測畫面](docs/screenshots/backtest.png) | ![壓力測試畫面](docs/screenshots/stress.png) |
 | **風險變化** | **策略試算** |
 | ![風險變化畫面](docs/screenshots/risk.png) | ![策略試算畫面](docs/screenshots/lab.png) |
-
-**如果當時買了**
-
-![如果當時買了畫面](docs/screenshots/bought.png)
+| **如果當時買了** | **我的持股** |
+| ![如果當時買了畫面](docs/screenshots/bought.png) | ![我的持股畫面，圖中的持股是示範用的假資料](docs/screenshots/holdings.png) |
 | **我的自選** | **個股總覽** |
 | ![我的自選畫面](docs/screenshots/watch.png) | ![個股總覽畫面](docs/screenshots/stock.png) |
 | **條件篩選** | **淺色主題** |
