@@ -221,6 +221,13 @@ test("named portfolios keep old positions separate and persist through reload", 
   await select.selectOption({ label: "退休" });
   await expect(rows).toContainText("0050");
   await expect(rows).toHaveCount(1);
+  const privacy = page.getByRole("button", { name: "持股隱私模式" });
+  await privacy.click();
+  await expect(page.getByText("投資組合 · 退休")).toHaveCount(0);
+  await expect(select).toHaveCount(0);
+  await privacy.click();
+  await expect(page.getByText("投資組合 · 退休")).toBeVisible();
+  await expect(rows).toContainText("0050");
 });
 
 test("privacy mode hides stored position details until the reader reveals them", async ({ page }) => {
