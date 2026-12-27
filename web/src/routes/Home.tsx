@@ -107,6 +107,7 @@ function Leaders({ leaders, date }: { leaders: Record<LeaderKind, Leader[]> | nu
       <div className="leaders-head">
         <h2 id="leaders-title">漲跌與成交排行</h2>
         <p className="muted small">{date ? `${date} 收盤，上市股票與 ETF` : "收盤資料載入中"}</p>
+        <a href={routeToHash({ name: "heatmap" })}>看盤面熱力圖</a>
       </div>
       <div className="leaders-tabs" role="group" aria-label="選擇排行">
         {LEADERS.map(({ kind, title }) => <button key={kind} type="button" className="btn" aria-pressed={shown === kind} onClick={() => setShown(kind)}>{title}</button>)}

@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { useDataset, useDocumentTitle } from "../app/hooks";
+import { ChartFrame, LineChart } from "../components/charts";
 import { MineTabs } from "../components/MineTabs";
 import { Answer, PageHead } from "../components/PageHead";
 import { SaveImage } from "../components/SaveImage";
@@ -12,9 +13,10 @@ import { formatNumber, formatPercent, formatSignedPercent } from "../lib/format"
 import { COMMON } from "../lib/home";
 import {
   addHolding, biggestMove, COST_LIMITS, decodeHoldings, encodeHoldings, HOLDINGS_KEY, HOLDINGS_LIMIT, outcomeText, quoteBook, SHARE_LIMITS, signedMoney, validCost, validShares, valuePortfolio,
-  type Holding, type HoldingRow, type Portfolio,
+  type Holding, type HoldingRow, type Portfolio, type Quote,
 } from "../lib/holdings";
 import { backupFile, MAX_BACKUP_BYTES, readBackup, type Backup } from "../lib/holdingsFile";
+import { holdingsTrend, type TrendPeriod } from "../lib/holdingsTrend";
 import { routeToHash } from "../lib/router";
 import { useStoredList } from "../lib/storedList";
 import type { Summary, TwseMarket } from "../lib/types";
@@ -77,6 +79,54 @@ function Row({ row, most, onEdit, onRemove }: { row: HoldingRow; most: number; o
         <button type="button" className="link-button" onClick={onRemove}>移出<span className="visually-hidden"> {row.symbol} {row.name}</span></button>
       </div>
     </li>
+  );
+}
+
+const PERIODS: { key: TrendPeriod; label: string }[] = [{ key: "3m", label: "近 3 個月" }, { key: "1y", label: "近 1 年" }, { key: "all", label: "全部" }];
+const axisMoney = (v: number) => (Math.abs(v) >= 10_000 ? `${formatNumber(v / 10_000, v % 10_000 ? 1 : 0)}萬` : formatNumber(v, 0));
+
+/** The same shares at past closes: how the value got to where it is now, not a record of what was bought when. */
+function Trend({ holdings, book }: { holdings: readonly Holding[]; book: ReadonlyMap<string, Quote> }) {
+  const overview = useDataset("overview.json");
+  const [period, setPeriod] = useState<TrendPeriod>("1y");
+  const trend = useMemo(() => (overview.status === "ready" ? holdingsTrend(holdings, overview.data, period) : null), [overview, holdings, period]);
+  // The list above works without the price history, so a failed load only leaves this part out.
+  if (overview.status === "error") return null;
+  const nameOf = (symbol: string) => `${symbol} ${book.get(symbol)?.name ?? ""}`.trim();
+  const now = trend?.value.at(-1);
+  return (
+    <section className="holding-trend" aria-labelledby="holding-trend-title" aria-busy={overview.status !== "ready"} data-testid="holding-trend">
+      <div className="holding-trend-head">
+        <h2 id="holding-trend-title">持股走勢</h2>
+        <fieldset className="segmented segmented-compact">
+          <legend className="visually-hidden">期間</legend>
+          {PERIODS.map(({ key, label }) => <label key={key}><input type="radio" name="trend-period" checked={period === key} onChange={() => setPeriod(key)} /><span>{label}</span></label>)}
+        </fieldset>
+      </div>
+      {overview.status !== "ready" ? <div className="holding-trend-wait"><Loading /></div> : !trend ? (
+        <p className="muted">這些持股都沒有歷史價格，畫不出走勢。本站有歷史價格的標的共 {overview.data.symbols.filter((s) => !s.is_control).length} 檔。</p>
+      ) : (
+        <>
+          <p className="holding-trend-answer" aria-live="polite">同樣的股數，{trend.dates[0]} 值 {formatMoney(trend.value[0]!)}，{trend.dates.at(-1)} 值 {formatMoney(now!)}，{Math.abs(trend.change) < 0.0005 ? "幾乎沒變" : `${trend.change > 0 ? "多了" : "少了"} ${formatPercent(Math.abs(trend.change))}`}。</p>
+          <ChartFrame title="手上這些持股，每天值多少（元）" summary={`最高 ${exactMoney(trend.high.value)}，最低 ${exactMoney(trend.low.value)}，最後 ${exactMoney(now!)}`}
+            table={
+              <table data-testid="trend-table">
+                <thead><tr><th scope="col">日期</th><th scope="col" className="num">價值</th></tr></thead>
+                <tbody>{trend.dates.flatMap((date, i) => (i % 21 === 0 || i === trend.dates.length - 1 ? [<tr key={date}><th scope="row">{date}</th><td className="num">{exactMoney(trend.value[i]!)}</td></tr>] : []))}</tbody>
+              </table>
+            }>
+            <LineChart series={[{ key: "value", label: "價值", tone: 1, values: trend.value }]} labels={trend.dates} format={axisMoney} valueFormat={exactMoney} reference={{ value: trend.paid, label: `投入 ${formatMoney(trend.paid)}` }} height={260} />
+          </ChartFrame>
+          <dl className="holding-trend-figures">
+            <div><dt>最高</dt><dd>{formatMoney(trend.high.value)}<small>{trend.high.date}</small></dd></div>
+            <div><dt>最低</dt><dd>{formatMoney(trend.low.value)}<small>{trend.low.date}</small></dd></div>
+            <div><dt>中途最多跌</dt><dd>{trend.drop ? formatPercent(-trend.drop.rate) : "沒有跌過"}<small>{trend.drop ? `${trend.drop.from} 到 ${trend.drop.to}` : "每天都沒有低於前面的高點"}</small></dd></div>
+          </dl>
+          {trend.left.length > 0 && <p className="notice" data-testid="trend-left">沒有歷史價格、沒算進走勢的有 {trend.left.length} 檔：{trend.left.map(nameOf).join("、")}。</p>}
+          <p className="muted small">用你現在的股數乘上過去的收盤價，不是真正的買賣紀錄。價格已還原股票分割，不含現金股利、手續費和稅。</p>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -233,6 +283,7 @@ function HoldingsView({ summary, market }: { summary: Summary; market: TwseMarke
           {dates.length > 1 && <p className="muted small">有些標的最近的收盤日是 {dates[0]}。</p>}
         </section>
       )}
+      {rows.length > 0 && <Trend holdings={holdings} book={book} />}
       {missing.length > 0 && (
         <section className="holding-missing" aria-label="沒有收盤價的持股">
           <p>{missing.length} 檔查不到最近的收盤價，沒有算進合計：</p>

@@ -16,6 +16,7 @@ export type Route =
   | { name: "lab"; symbol?: string; rule?: "momentum"; fast?: number; slow?: number; start?: string; end?: string; fee?: number; tax?: number }
   | { name: "bought"; symbol?: string; plan?: Exclude<Plan, "once">; start?: string; amount?: number }
   | { name: "market"; q?: string; sort?: MarketSort; desc?: boolean; kind?: MarketKind; ranges?: MarketRanges }
+  | { name: "heatmap"; kind?: MarketKind }
   | { name: "compare"; symbol?: string; against?: string; also?: string; period?: Period; date?: string }
   | { name: "forecast"; market?: "us"; symbol?: string }
   | { name: "watch" }
@@ -117,6 +118,10 @@ export function parseRoute(hash: string): Route {
         ranges: Object.keys(ranges).length ? ranges : undefined,
       };
     }
+    case "heatmap": {
+      const kind = params.get("kind");
+      return { name: "heatmap", kind: kind === "stock" || kind === "etf" ? kind : undefined };
+    }
     case "compare":
       return { name: "compare", symbol, date: dateParam(params, "date"), against: params.get("against") ?? undefined, also: params.get("also") || undefined, period: periodParam(params) };
     case "watch":
@@ -162,6 +167,8 @@ export function routeToHash(route: Route): string {
       return `#/bought${query({ symbol: route.symbol, plan: route.plan, start: route.start, amount: route.amount })}`;
     case "market":
       return `#/market${query({ q: route.q, sort: route.sort, desc: route.desc ? 1 : undefined, kind: route.kind, ...Object.fromEntries(MEASURE_KEYS.map((key) => [key, formatRange(route.ranges?.[key])])) })}`;
+    case "heatmap":
+      return `#/heatmap${query({ kind: route.kind })}`;
     case "compare":
       return `#/compare${query({ symbol: route.symbol, against: route.against, also: route.also, period: route.period, date: route.date })}`;
     case "watch":

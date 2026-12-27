@@ -20,6 +20,7 @@ const ROUTES = [
   "/compare",
   "/data",
   "/market",
+  "/heatmap",
 ];
 const FIXED_BACKGROUND = "rgb(13, 16, 20)";
 const LIGHT_BACKGROUND = "rgb(250, 248, 244)";

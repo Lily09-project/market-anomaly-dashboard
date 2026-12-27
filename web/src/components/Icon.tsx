@@ -41,6 +41,7 @@ const PATHS = {
       <path d="M3.5 4v4.5H8M12 7.5V12l3 2" />
     </>
   ),
+  heatmap: <path d="M3.5 3.5h17v17h-17ZM12.5 3.5v17M3.5 13.5h9M12.5 9.5h8M16.5 9.5v11" />,
   market: (
     <>
       <path d="M3 3v18h18" />

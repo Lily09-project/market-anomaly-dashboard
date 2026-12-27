@@ -13,7 +13,7 @@ const MOBILE_PRIMARY = new Set<Route["name"]>(["home", "stock", "market", "watch
 const NAV_GROUPS: { id: string; label: string; names: Route["name"][] }[] = [
   { id: "research", label: "研究", names: ["home", "regimes", "events", "backtest", "stress"] },
   { id: "symbol", label: "個股", names: ["stock", "watch", "holdings", "bought", "risk", "lab", "compare"] },
-  { id: "market", label: "市場", names: ["market", "forecast"] },
+  { id: "market", label: "市場", names: ["heatmap", "market", "forecast"] },
   { id: "trust", label: "可信度", names: ["snapshot", "data"] },
 ];
 
@@ -31,6 +31,7 @@ function navItems(symbol: string | undefined, forecastRoute: Extract<Route, { na
     { route: { name: "lab", symbol }, label: "策略試算", match: ["lab"] },
     { route: { name: "stress", symbol }, label: "壓力測試", match: ["stress"] },
     { route: { name: "risk", symbol }, label: "風險變化", match: ["risk"] },
+    { route: { name: "heatmap" }, label: "盤面熱力圖", match: ["heatmap"] },
     { route: { name: "market" }, label: "全市場", match: ["market"] },
     { route: forecastRoute, label: "風險預測", match: ["forecast"] },
     { route: { name: "compare", symbol }, label: "標的比較", match: ["compare"] },
