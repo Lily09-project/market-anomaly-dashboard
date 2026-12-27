@@ -174,7 +174,13 @@ async function stress() {
     for (let i = 0; i < routes.length * 2; i += 1) await step(i);
     times.length = 0;
     // Same route each time, so growth is retained memory and not a different page.
-    const checkpoint = async (n) => { await open(page, site.url, "/").catch(() => undefined); report.checkpoints.push({ operations: n, latencyMs: summary(times), ...(await state()), errors: errors.length }); };
+    const checkpoint = async (n) => {
+      await open(page, site.url, "/");
+      await page.locator("main .page-home .cover-copy[aria-busy=\"false\"]").waitFor();
+      await settle(page);
+      report.checkpoints.push({ operations: n, latencyMs: summary(times), ...(await state()), errors: errors.length });
+      writeFileSync(join(out, "stress-progress.json"), JSON.stringify({ checkpoints: report.checkpoints }, null, 2));
+    };
     await checkpoint(0);
     const until = performance.now() + Number(options.seconds) * 1000;
     const marks = new Set(operations);
