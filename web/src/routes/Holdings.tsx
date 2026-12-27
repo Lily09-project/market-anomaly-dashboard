@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import { useDataset, useDocumentTitle } from "../app/hooks";
 import { MineTabs } from "../components/MineTabs";
 import { Answer, PageHead } from "../components/PageHead";
@@ -101,8 +102,9 @@ function BackupBox({ holdings, onRestore }: { holdings: readonly Holding[]; onRe
     if (turn !== request.current) return;
     if (!backup.ok) return setMessage({ text: `${backup.reason}原本的持股沒有變。`, bad: true });
     if (holdings.length === 0) return restore(backup);
-    setFound(backup);
-    requestAnimationFrame(() => confirm.current?.focus());
+    // Drawn at once, so the button is there to take the focus.
+    flushSync(() => setFound(backup));
+    confirm.current?.focus();
   };
   return (
     <section className="holding-backup" aria-labelledby="holding-backup-title">
@@ -255,10 +257,12 @@ function HoldingsView({ summary, market }: { summary: Summary; market: TwseMarke
         </>
       )}
       <BackupBox holdings={holdings} onRestore={(next, label) => {
-        reset();
-        store(next, label);
+        flushSync(() => {
+          reset();
+          store(next, label);
+        });
         // What was replaced can be brought back from the line under the form, which may be off the screen.
-        requestAnimationFrame(() => undoButton.current?.focus());
+        undoButton.current?.focus();
       }} />
     </>
   );
