@@ -325,6 +325,7 @@ const PORTFOLIO_LIMIT = 10;
 function HoldingPortfolios({ summary, market }: { summary: Summary; market: TwseMarket | null }) {
   const { ids, change, temporary } = useStoredList("market:portfolios");
   const [active, setActive] = useState(DEFAULT_PORTFOLIO.id);
+  const [privateView, setPrivateView] = useState(false);
   const [draft, setDraft] = useState("");
   const [renaming, setRenaming] = useState(false);
   const [message, setMessage] = useState("");
@@ -386,8 +387,13 @@ function HoldingPortfolios({ summary, market }: { summary: Summary; market: Twse
         </form>
         {message && <p role="status">{message}</p>}
       </details>
-      <HoldingsView key={selected.id} summary={summary} market={market}
-        storageKey={selected.id === DEFAULT_PORTFOLIO.id ? HOLDINGS_KEY : HOLDINGS_KEY + ":" + selected.id} />
+      <div className="row">
+        <button className="btn" type="button" aria-pressed={privateView}
+          onClick={() => setPrivateView(value => !value)}>持股隱私模式</button>
+        {privateView && <span role="status">已隱藏持股資料。</span>}
+      </div>
+      {!privateView && <HoldingsView key={selected.id} summary={summary} market={market}
+        storageKey={selected.id === DEFAULT_PORTFOLIO.id ? HOLDINGS_KEY : HOLDINGS_KEY + ":" + selected.id} />}
     </>
   );
 }

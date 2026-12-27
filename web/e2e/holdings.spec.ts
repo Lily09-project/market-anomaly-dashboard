@@ -222,3 +222,20 @@ test("named portfolios keep old positions separate and persist through reload", 
   await expect(rows).toContainText("0050");
   await expect(rows).toHaveCount(1);
 });
+
+test("privacy mode hides stored position details until the reader reveals them", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("market:holdings", JSON.stringify(["2330|100|5432"])));
+  await openRoute(page, "/holdings");
+  const rows = page.getByTestId("holding");
+  await expect(rows).toContainText("2330");
+  const privacy = page.getByRole("button", { name: "持股隱私模式" });
+  await privacy.focus();
+  await privacy.press("Space");
+  await expect(privacy).toHaveAttribute("aria-pressed", "true");
+  await expect(rows).toHaveCount(0);
+  await expect(page.getByLabel("股數")).toHaveCount(0);
+  await expect(page.getByTestId("holdings-headline")).toHaveCount(0);
+  expect(await saved(page)).toEqual(["2330|100|5432"]);
+  await privacy.press("Space");
+  await expect(rows).toContainText("2330");
+});

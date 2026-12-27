@@ -27,6 +27,9 @@ test("the home page ranks the day the way the exchange file does, and each stock
   await last.getByRole("listitem").first().getByRole("link").click();
   await expect(page).toHaveURL(/#\/(stock\?symbol=|market\?q=)/);
   await openRoute(page, "/");
-  await leaders.getByRole("link", { name: "看漲最多的完整排行" }).or(leaders.locator("a.leaders-all:visible")).first().click();
+  // The selected tab can survive this back-and-forth navigation on a narrow layout.
+  // Choose the intended rank explicitly before checking its full ranking link.
+  if (phone) await leaders.getByRole("button", { name: "漲最多", exact: true }).click();
+  await leaders.getByRole("link", { name: "看漲最多的完整排行", exact: true }).click();
   await expect(page).toHaveURL(/#\/market\?sort=change_pct&desc=1/);
 });
