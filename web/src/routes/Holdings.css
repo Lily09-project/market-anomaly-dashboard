@@ -292,3 +292,7 @@
   font-size: .8125rem;
   font-weight: var(--weight-medium);
 }
+
+.holdings-portfolios summary { cursor: pointer; padding-block: .5rem; font-weight: 700; }
+.holdings-portfolios .row { flex-wrap: wrap; align-items: end; margin-block: .75rem; }
+.holdings-portfolios select, .holdings-portfolios input { max-inline-size: min(24rem, 70vw); }

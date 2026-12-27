@@ -1,3 +1,4 @@
+import { useState, type FormEvent } from "react";
 import { useDataset, useDocumentTitle, useRoute } from "../app/hooks";
 import { ChartFrame, Legend, LineChart } from "../components/charts";
 import { NumberField, pickSymbol } from "../components/Common";
@@ -7,13 +8,69 @@ import { EmptyState, Gate } from "../components/States";
 import { SymbolBar } from "../components/SymbolBar";
 import { downloadText, toCsv } from "../lib/csv";
 import { formatNumber, formatPercent, formatSignedPercent } from "../lib/format";
-import { LAB_LIMITS, type Route } from "../lib/router";
+import { LAB_LIMITS, parseRoute, routeToHash, type Route } from "../lib/router";
 import { runLab, type LabMetrics, type LabSettings } from "../lib/strategyLab";
+import { useStoredList } from "../lib/storedList";
 import type { Overview } from "../lib/types";
 import "./Risk.css";
 
 type LabRoute = Extract<Route, { name: "lab" }>;
 const COSTS = [0, 10, 20, 50, 100];
+
+function ResearchPresets({ route, date }: { route: LabRoute; date: string }) {
+  const { ids, change, temporary } = useStoredList("market:research-presets");
+  const [, navigate] = useRoute();
+  const [name, setName] = useState("");
+  const [message, setMessage] = useState("");
+  const entries = ids.slice(0, 8).flatMap(raw => {
+    try {
+      const value: unknown = JSON.parse(raw);
+      if (!Array.isArray(value) || value.length !== 3) return [];
+      const [label, hash, savedDate] = value;
+      if (typeof label !== "string" || !label.trim() || label.length > 32
+        || typeof hash !== "string" || typeof savedDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(savedDate)) return [];
+      const saved = parseRoute(hash);
+      return saved.name === "lab" ? [{ label, saved, savedDate, raw }] : [];
+    } catch {
+      return [];
+    }
+  });
+  function save(event: FormEvent) {
+    event.preventDefault();
+    const label = name.normalize("NFKC").trim();
+    if (!label || label.length > 32) return setMessage("請輸入 1 到 32 個字的設定名稱。");
+    if (entries.some(entry => entry.label === label)) return setMessage("名稱已使用，請換個名稱。");
+    if (entries.length >= 8) return setMessage("最多保存八組設定。");
+    change([...entries.map(entry => entry.raw), JSON.stringify([label, routeToHash(route), date])]);
+    setName("");
+    setMessage(`已保存「${label}」。`);
+  }
+  return (
+    <details className="card research-presets">
+      <summary>研究設定 · {entries.length}／8</summary>
+      <p className="small muted">保存設定的標的、日期和成本。載入時用當前資料重新試算。</p>
+      <form className="row" onSubmit={save}>
+        <label className="field">研究設定名稱<input className="input" maxLength={32} value={name}
+          onChange={event => setName(event.target.value)} /></label>
+        <button className="btn" type="submit">保存研究設定</button>
+      </form>
+      {(message || temporary) && <p role="status">{message}{temporary && "關閉頁面後，未能儲存的設定會清除。"}</p>}
+      <ul>{entries.map(entry => (
+        <li key={entry.raw} className="row">
+          <span>{entry.label} · 來源資料至 {entry.savedDate}</span>
+          <button className="btn" type="button" onClick={() => {
+            navigate(entry.saved, { replace: true });
+            setMessage(`已載入「${entry.label}」。`);
+          }}>載入 {entry.label}</button>
+          <button className="btn" type="button" onClick={() => {
+            change(entries.filter(item => item.raw !== entry.raw).map(item => item.raw));
+            setMessage(`已移除「${entry.label}」。`);
+          }}>移除 {entry.label}</button>
+        </li>
+      ))}</ul>
+    </details>
+  );
+}
 
 function LabView({ overview, route }: { overview: Overview; route: LabRoute }) {
   const [, navigate] = useRoute();
@@ -44,6 +101,7 @@ function LabView({ overview, route }: { overview: Overview; route: LabRoute }) {
           {result.trades.length > 0 && ` ${result.trades.length} 次進場裡，扣成本後有 ${result.trades.filter((t) => t.net > 0).length} 次賺錢。`}
         </Answer>
       )}
+      <ResearchPresets route={{ ...route, symbol, rule: route.rule, fast, slow, start, end, fee, tax }} date={last} />
       <section className="lab-settings" aria-label="設定">
         <div className="lab-controls">
           <label className="field">規則

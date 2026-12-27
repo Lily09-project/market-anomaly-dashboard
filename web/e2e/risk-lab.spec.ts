@@ -85,3 +85,19 @@ test("every page states a conclusion that agrees with the figures below it", asy
     await expect(answer).not.toContainText(/NaN|undefined|Infinity/);
   }
 });
+
+test("research presets reload the original dates and rules after refresh", async ({ page }) => {
+  await openRoute(page, "/lab?symbol=2330&rule=momentum&slow=30&fee=15");
+  await page.getByText("研究設定 · 0／8").click();
+  await page.getByLabel("研究設定名稱").fill("動能研究");
+  await page.getByRole("button", { name: "保存研究設定" }).click();
+  await openRoute(page, "/lab?symbol=0050");
+  await page.reload();
+  await page.getByText("研究設定 · 1／8").click();
+  await page.getByRole("button", { name: "載入 動能研究" }).click();
+  const params = new URLSearchParams(new URL(page.url()).hash.split("?")[1]);
+  expect(params.get("symbol")).toBe("2330");
+  expect(params.get("slow")).toBe("30");
+  expect(params.get("fee")).toBe("15");
+  expect(params.get("start")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+});

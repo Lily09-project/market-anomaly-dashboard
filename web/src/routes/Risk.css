@@ -9,3 +9,6 @@
 .risk-page .table-scroll + p,
 .risk-page .lab-controls + p,
 .risk-page .risk-controls + p { margin-top: var(--space-3); }
+
+.research-presets summary { cursor: pointer; padding-block: .5rem; font-weight: 700; }
+.research-presets .row { flex-wrap: wrap; align-items: end; margin-block: .5rem; overflow-wrap: anywhere; }

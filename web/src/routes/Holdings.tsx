@@ -186,8 +186,8 @@ function BackupBox({ holdings, onRestore }: { holdings: readonly Holding[]; onRe
   );
 }
 
-function HoldingsView({ summary, market }: { summary: Summary; market: TwseMarket | null }) {
-  const { ids, change, temporary } = useStoredList(HOLDINGS_KEY);
+function HoldingsView({ summary, market, storageKey }: { summary: Summary; market: TwseMarket | null; storageKey: string }) {
+  const { ids, change, temporary } = useStoredList(storageKey);
   const holdings = useMemo(() => decodeHoldings(ids), [ids]);
   const book = useMemo(() => quoteBook(summary, market), [summary, market]);
   const portfolio = useMemo(() => valuePortfolio(holdings, book), [holdings, book]);
@@ -319,6 +319,79 @@ function HoldingsView({ summary, market }: { summary: Summary; market: TwseMarke
   );
 }
 
+const DEFAULT_PORTFOLIO = { id: "default", name: "原有持股" };
+const PORTFOLIO_LIMIT = 10;
+
+function HoldingPortfolios({ summary, market }: { summary: Summary; market: TwseMarket | null }) {
+  const { ids, change, temporary } = useStoredList("market:portfolios");
+  const [active, setActive] = useState(DEFAULT_PORTFOLIO.id);
+  const [draft, setDraft] = useState("");
+  const [renaming, setRenaming] = useState(false);
+  const [message, setMessage] = useState("");
+  const portfolios = [DEFAULT_PORTFOLIO];
+  for (const entry of ids) {
+    const divider = entry.indexOf("|");
+    if (divider !== 36) continue;
+    const id = entry.slice(0, divider);
+    const name = entry.slice(divider + 1);
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id) && name.length > 0 && name.length <= 36 && !portfolios.some(item => item.id === id)) {
+      portfolios.push({ id, name });
+    }
+    if (portfolios.length >= PORTFOLIO_LIMIT) break;
+  }
+  const selected = portfolios.find(item => item.id === active) ?? DEFAULT_PORTFOLIO;
+
+  function savePortfolio(event: FormEvent) {
+    event.preventDefault();
+    const name = draft.normalize("NFKC").trim();
+    if (!name || name.length > 36) return setMessage("請輸入 1 到 36 個字的組合名稱。");
+    if (portfolios.some(item => item.name === name && (!renaming || item.id !== selected.id))) {
+      return setMessage("這個組合名稱已經使用。");
+    }
+    if (!renaming && portfolios.length >= PORTFOLIO_LIMIT) return setMessage("組合數量已達上限。");
+    if (renaming && selected.id === DEFAULT_PORTFOLIO.id) return setMessage("請選擇自訂組合再重新命名。");
+    const id = renaming ? selected.id : crypto.randomUUID();
+    const custom = portfolios.slice(1);
+    const next = renaming ? custom.map(item => item.id === id ? { id, name } : item) : [...custom, { id, name }];
+    change(next.map(item => item.id + "|" + item.name));
+    setActive(id);
+    setDraft("");
+    setRenaming(false);
+    setMessage(`已儲存組合「${name}」。`);
+  }
+
+  return (
+    <>
+      <details className="card holdings-portfolios">
+        <summary>投資組合 · {selected.name}</summary>
+        <p className="small muted">每組獨立保存，備份與還原只影響目前的組合。{temporary && "瀏覽器暫時無法儲存組合名稱。"}</p>
+        <div className="row">
+          <label className="field">切換投資組合<select className="input" value={selected.id} onChange={event => {
+            setActive(event.target.value);
+            setDraft("");
+            setRenaming(false);
+            setMessage("");
+          }}>{portfolios.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+          {selected.id !== DEFAULT_PORTFOLIO.id && <button className="btn" type="button" onClick={() => {
+            setRenaming(true);
+            setDraft(selected.name);
+            setMessage("");
+          }}>重新命名</button>}
+        </div>
+        <form className="row" onSubmit={savePortfolio}>
+          <label className="field">{renaming ? "新組合名稱" : "組合名稱"}<input className="input" maxLength={36}
+            value={draft} onChange={event => setDraft(event.target.value)} /></label>
+          <button className="btn" type="submit">{renaming ? "儲存組合名稱" : "新增組合"}</button>
+          {renaming && <button className="btn" type="button" onClick={() => { setRenaming(false); setDraft(""); }}>取消命名</button>}
+        </form>
+        {message && <p role="status">{message}</p>}
+      </details>
+      <HoldingsView key={selected.id} summary={summary} market={market}
+        storageKey={selected.id === DEFAULT_PORTFOLIO.id ? HOLDINGS_KEY : HOLDINGS_KEY + ":" + selected.id} />
+    </>
+  );
+}
+
 export default function Holdings() {
   useDocumentTitle("我的持股");
   const summary = useDataset("summary.json");
@@ -329,7 +402,7 @@ export default function Holdings() {
       <MineTabs current="holdings" />
       <Gate<[Summary]> states={[summary]}>{(s) => (
         // The exchange file only adds stocks; without it the page still works for the ones the site tracks.
-        market.status === "loading" ? <Loading /> : <HoldingsView summary={s} market={market.status === "ready" ? market.data : null} />
+        market.status === "loading" ? <Loading /> : <HoldingPortfolios summary={s} market={market.status === "ready" ? market.data : null} />
       )}</Gate>
     </div>
   );

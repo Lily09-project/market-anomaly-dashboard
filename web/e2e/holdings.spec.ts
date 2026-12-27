@@ -197,3 +197,28 @@ test("the history values today's shares at past closes and names the stocks with
   await page.reload();
   await expect(trend.getByTestId("trend-left")).toContainText(other[0]);
 });
+
+test("named portfolios keep old positions separate and persist through reload", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("market:holdings")) localStorage.setItem("market:holdings", JSON.stringify(["2330|100|80"]));
+  });
+  await openRoute(page, "/holdings");
+  const rows = page.getByTestId("holding");
+  const select = page.getByLabel("切換投資組合");
+  await expect(rows).toHaveCount(1);
+  await page.getByText("投資組合 · 原有持股").click();
+  await page.getByLabel("組合名稱", { exact: true }).fill("長期持有");
+  await page.getByRole("button", { name: "新增組合" }).click();
+  await expect(rows).toHaveCount(0);
+  await add(page, "0050", "25", "20");
+  await expect(rows).toContainText("0050");
+  await page.getByRole("button", { name: "重新命名" }).click();
+  await page.getByLabel("新組合名稱").fill("退休");
+  await page.getByRole("button", { name: "儲存組合名稱" }).click();
+  await page.reload();
+  await expect(rows).toContainText("2330");
+  await page.getByText("投資組合 · 原有持股").click();
+  await select.selectOption({ label: "退休" });
+  await expect(rows).toContainText("0050");
+  await expect(rows).toHaveCount(1);
+});
