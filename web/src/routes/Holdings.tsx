@@ -363,30 +363,32 @@ function HoldingPortfolios({ summary, market }: { summary: Summary; market: Twse
 
   return (
     <>
-      <details className="card holdings-portfolios">
-        <summary>投資組合 · {selected.name}</summary>
-        <p className="small muted">每組獨立保存，備份與還原只影響目前的組合。{temporary && "瀏覽器暫時無法儲存組合名稱。"}</p>
-        <div className="row">
-          <label className="field">切換投資組合<select className="input" value={selected.id} onChange={event => {
-            setActive(event.target.value);
-            setDraft("");
-            setRenaming(false);
-            setMessage("");
-          }}>{portfolios.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-          {selected.id !== DEFAULT_PORTFOLIO.id && <button className="btn" type="button" onClick={() => {
-            setRenaming(true);
-            setDraft(selected.name);
-            setMessage("");
-          }}>重新命名</button>}
-        </div>
-        <form className="row" onSubmit={savePortfolio}>
-          <label className="field">{renaming ? "新組合名稱" : "組合名稱"}<input className="input" maxLength={36}
-            value={draft} onChange={event => setDraft(event.target.value)} /></label>
-          <button className="btn" type="submit">{renaming ? "儲存組合名稱" : "新增組合"}</button>
-          {renaming && <button className="btn" type="button" onClick={() => { setRenaming(false); setDraft(""); }}>取消命名</button>}
-        </form>
-        {message && <p role="status">{message}</p>}
-      </details>
+      {!privateView && (
+        <details className="card holdings-portfolios">
+          <summary>投資組合 · {selected.name}</summary>
+          <p className="small muted">每組獨立保存，備份與還原只影響目前的組合。{temporary && "瀏覽器暫時無法儲存組合名稱。"}</p>
+          <div className="row">
+            <label className="field">切換投資組合<select className="input" value={selected.id} onChange={event => {
+              setActive(event.target.value);
+              setDraft("");
+              setRenaming(false);
+              setMessage("");
+            }}>{portfolios.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+            {selected.id !== DEFAULT_PORTFOLIO.id && <button className="btn" type="button" onClick={() => {
+              setRenaming(true);
+              setDraft(selected.name);
+              setMessage("");
+            }}>重新命名</button>}
+          </div>
+          <form className="row" onSubmit={savePortfolio}>
+            <label className="field">{renaming ? "新組合名稱" : "組合名稱"}<input className="input" maxLength={36}
+              value={draft} onChange={event => setDraft(event.target.value)} /></label>
+            <button className="btn" type="submit">{renaming ? "儲存組合名稱" : "新增組合"}</button>
+            {renaming && <button className="btn" type="button" onClick={() => { setRenaming(false); setDraft(""); }}>取消命名</button>}
+          </form>
+          {message && <p role="status">{message}</p>}
+        </details>
+      )}
       <div className="row">
         <button className="btn" type="button" aria-pressed={privateView}
           onClick={() => setPrivateView(value => !value)}>持股隱私模式</button>

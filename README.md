@@ -35,6 +35,9 @@
 
 ## 目錄
 
+- [獨立驗收](#獨立驗收)
+- [收藏與比較](#收藏與比較)
+- [管理多組持股](#管理多組持股)
 - [想做什麼，從這裡開始](#想做什麼從這裡開始)
 - [研究問題](#研究問題)
 - [3 分鐘 Demo 路線](#3-分鐘-demo-路線)
@@ -331,6 +334,18 @@ market-anomaly-dashboard/
 <!-- acceptance-review -->
 ## 獨立驗收
 
+啟用專案的 Python 虛擬環境並裝好測試依賴後，從專案根目錄執行以下指令。工具會在暫存目錄重建目前的 Git 提交，並把指令、結果與日誌保存到 `reports/verification/`。
+
+```sh
+python verify.py recovery
+python verify.py stress
+python verify.py full
+```
+
+驗證畫面操作時，先依快速開始準備資料，再到 `web/` 執行 `npm run build` 和 `npm run e2e -- holdings.spec.ts feature-workflow.spec.ts`。Playwright 會跑桌面亮色、桌面暗色、平板和手機四種設定。
+
+### 歷史壓力測試紀錄
+
 隔離環境對 `3f30081` 的建置執行 30 分鐘連續切頁，共 27,888 次，瀏覽器錯誤 0。模擬資料回應 503 後，重新載入至可用約 117.7 毫秒。重現可在乾淨提交執行 `python verify.py stress --seconds 1800`。
 
 [測試與驗收證據](docs/TESTING.md) · [效能與截圖](docs/PERFORMANCE.md) · [回滾演練](docs/RECOVERY.md) · [版本紀錄](CHANGELOG.md)
@@ -344,6 +359,8 @@ market-anomaly-dashboard/
 交易成本報告加入標的代碼、買進持有基準、年化天數與下行風險。Beta 比較同標的，不代表對大盤的敏感度。Docker 的 npm 快取只重用下載內容，仍由鎖檔安裝依賴。
 
 ## 管理多組持股
+
+分享畫面前可開啟「持股隱私模式」。模式開啟時會同時遮蔽組合名稱、組合選單和編輯區，再次按下可回到原組合。重新載入頁面後需再次開啟此模式。還原備份前，請先核對選取的投資組合。
 
 「我的持股」可新增、重新命名及切換投資組合，包含原有持股最多十組。每次開啟預設顯示原有持股。「持股隱私模式」會收起持股明細、金額和匯出控制，再按一次便可繼續操作。資料儲存在瀏覽器，備份與還原以目前選取的組合為單位。
 
