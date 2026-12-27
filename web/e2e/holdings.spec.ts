@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import type { Summary, TwseMarket } from "../src/lib/types";
+import type { Overview, Summary, TwseMarket } from "../src/lib/types";
 import { expect, expectAccessible, fetchJson, openNavigation, openRoute, test } from "./fixtures";
 
 type Page = import("@playwright/test").Page;
@@ -168,4 +168,32 @@ test("a file that is not a backup changes nothing", async ({ page }) => {
     await expect(backup.getByRole("alert")).toHaveText("這不是持股備份檔。原本的持股沒有變。");
   }
   expect(await saved(page)).toEqual(["2330|10|50"]);
+});
+
+test("the history values today's shares at past closes and names the stocks without one", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("market:holdings", JSON.stringify(["2330|1000|50", "0050|300|200"])));
+  await openRoute(page, "/holdings");
+  const { dates, symbols } = await fetchJson<Overview>(page, "overview.json");
+  const close = (symbol: string) => symbols.find((s) => s.symbol === symbol)!.close;
+  const worth = (i: number) => 1000 * close("2330")[i]! + 300 * close("0050")[i]!;
+  const trend = page.getByTestId("holding-trend");
+  const last = dates.length - 1;
+  // The last close on or before the same day a year, or three months, earlier.
+  const back = (months: number) => { const day = new Date(`${dates[last]}T00:00:00Z`), date = day.getUTCDate(); day.setUTCMonth(day.getUTCMonth() - months); if (day.getUTCDate() !== date) day.setUTCDate(0); const target = day.toISOString().slice(0, 10); return dates.findLastIndex((date) => date <= target); };
+  await trend.getByText("以表格檢視資料").click();
+  const table = trend.getByTestId("trend-table").getByRole("row");
+  await expect(table.nth(1)).toContainText(dates[back(12)]!);
+  await expect(table.nth(1)).toContainText(exact(worth(back(12))));
+  await expect(table.last()).toContainText(exact(worth(last)));
+  await trend.locator("label", { hasText: "近 3 個月" }).click();
+  await expect(table.nth(1)).toContainText(exact(worth(back(3))));
+  await expect(trend.getByTestId("trend-left")).toHaveCount(0);
+  await expectAccessible(page);
+
+  // The exchange lists more stocks than the site has a history for.
+  const { rows } = await fetchJson<TwseMarket>(page, "twse_market.json");
+  const other = rows.find((r) => r[2] !== null && !symbols.some((s) => s.symbol === r[0]))!;
+  await page.addInitScript((code) => localStorage.setItem("market:holdings", JSON.stringify([`2330|1000|50`, `${code}|10|10`])), other[0]);
+  await page.reload();
+  await expect(trend.getByTestId("trend-left")).toContainText(other[0]);
 });

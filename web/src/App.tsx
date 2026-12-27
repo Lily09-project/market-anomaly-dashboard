@@ -18,6 +18,7 @@ const importers = {
   lab: () => import("./routes/Lab"),
   bought: () => import("./routes/Bought"),
   market: () => import("./routes/Market"),
+  heatmap: () => import("./routes/Heatmap"),
   forecast: () => import("./routes/Forecast"),
   compare: () => import("./routes/Compare"),
   watch: () => import("./routes/Watch"),
@@ -34,6 +35,7 @@ const RiskPage = lazy(importers.risk);
 const LabPage = lazy(importers.lab);
 const BoughtPage = lazy(importers.bought);
 const MarketPage = lazy(importers.market);
+const HeatmapPage = lazy(importers.heatmap);
 const ForecastPage = lazy(importers.forecast);
 const ComparePage = lazy(importers.compare);
 const WatchPage = lazy(importers.watch);
@@ -63,6 +65,7 @@ const ROUTE_DATA: Partial<Record<Route["name"], (keyof DataFiles)[]>> = {
   lab: ["overview.json"],
   bought: ["overview.json"],
   market: ["twse_market.json", "overview.json"],
+  heatmap: ["twse_market.json", "summary.json"],
   forecast: ["forecast.json"],
   compare: ["overview.json"],
   watch: ["overview.json", "regimes.json"],
@@ -108,6 +111,8 @@ function Routes({ route }: { route: Route }) {
       return <BoughtPage route={route} />;
     case "market":
       return <MarketPage route={route} />;
+    case "heatmap":
+      return <HeatmapPage route={route} />;
     case "forecast":
       return <ForecastPage route={route} />;
     case "compare":

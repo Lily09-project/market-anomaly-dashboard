@@ -1,0 +1,131 @@
+.heat {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.heat > * {
+  margin: 0;
+  min-width: 0;
+}
+
+.heat-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+}
+
+.heat-head h2 {
+  margin: 0;
+}
+
+.heat-readout {
+  color: var(--muted);
+}
+
+.heat-readout strong {
+  color: var(--ink);
+}
+
+/* A fixed height keeps the page still while the tiles are worked out. */
+.heat-frame {
+  height: 38rem;
+}
+
+.heat-frame ul {
+  position: relative;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.heat-frame li {
+  position: absolute;
+  padding: 1px;
+}
+
+.heat-frame a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.heat-frame a > span {
+  font-weight: var(--weight-semibold);
+}
+
+.heat-frame small {
+  font-family: var(--font-num);
+}
+
+.heat-frame a:hover {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.heat-frame a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+
+/* Red rises, green falls; the stronger the colour, the larger the move. The same steps as the distribution on the market page. */
+:is(.heat-frame a, .heat-legend i, .heat-picture rect) {
+  --tile: var(--dot-off);
+  background: var(--tile);
+  fill: var(--tile);
+}
+
+:is(.heat-frame a, .heat-legend i, .heat-picture rect)[data-level="1"] { --tile: color-mix(in srgb, var(--up) 18%, var(--bg-raised)); }
+:is(.heat-frame a, .heat-legend i, .heat-picture rect)[data-level="2"] { --tile: color-mix(in srgb, var(--up) 34%, var(--bg-raised)); }
+:is(.heat-frame a, .heat-legend i, .heat-picture rect)[data-level="3"] { --tile: color-mix(in srgb, var(--up) 50%, var(--bg-raised)); }
+:is(.heat-frame a, .heat-legend i, .heat-picture rect)[data-level="-1"] { --tile: color-mix(in srgb, var(--down) 16%, var(--bg-raised)); }
+:is(.heat-frame a, .heat-legend i, .heat-picture rect)[data-level="-2"] { --tile: color-mix(in srgb, var(--down) 30%, var(--bg-raised)); }
+:is(.heat-frame a, .heat-legend i, .heat-picture rect)[data-level="-3"] { --tile: color-mix(in srgb, var(--down) 44%, var(--bg-raised)); }
+
+.heat-picture text {
+  fill: var(--ink);
+  font-family: var(--font-sans);
+  font-weight: var(--weight-semibold);
+}
+
+.heat-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  padding: 0;
+  color: var(--ink-soft);
+  font-size: .8125rem;
+  list-style: none;
+}
+
+.heat-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.heat-legend i {
+  width: 1.25rem;
+  height: .875rem;
+}
+
+@media (max-width: 640px) {
+  .heat-frame {
+    height: 42rem;
+  }
+}
+
+@media print {
+  .heat-frame {
+    break-inside: avoid;
+  }
+}

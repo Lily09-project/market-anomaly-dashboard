@@ -237,3 +237,58 @@
   display: grid;
   gap: var(--space-3);
 }
+
+/* ---- The same shares over time ---- */
+.holding-trend {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.holding-trend > * {
+  margin: 0;
+  min-width: 0;
+}
+
+.holding-trend-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+}
+
+.holding-trend-head h2 {
+  margin: 0;
+}
+
+.holding-trend-answer {
+  font-size: var(--step-1);
+}
+
+/* As tall as the chart and its figures, so the backup section below stays put while the prices load. */
+.holding-trend-wait {
+  min-height: 32rem;
+}
+
+.holding-trend-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: var(--space-3) var(--space-5);
+}
+
+.holding-trend-figures dt {
+  color: var(--muted);
+  font-size: var(--label);
+}
+
+.holding-trend-figures dd {
+  margin: 0;
+  font: var(--weight-semibold) var(--step-1)/1.4 var(--font-num);
+}
+
+.holding-trend-figures small {
+  display: block;
+  color: var(--muted);
+  font-size: .8125rem;
+  font-weight: var(--weight-medium);
+}
