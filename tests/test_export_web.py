@@ -104,8 +104,33 @@ def test_market_day_leaves_out_what_the_exchange_did_not_publish() -> None:
     market = {"trade_date": "2026-12-24", "rows": [row(0.01), row(-0.02), row(0.0), row(None)]}
     stale = {"market": [{"date": "2026-12-23", "taiex": 37271.13, "change": -1396.36}]}
     # A security without a published change is neither up nor down, and an index of another day is not this day's.
-    assert export_web.market_day(stale, market) == {"date": "2026-12-24", "up": 1, "down": 1, "flat": 2, "taiex": None, "taiex_change": None}
+    day = export_web.market_day(stale, market)
+    assert day.pop("leaders") == {"up": [["1101", "台泥", 30.0, 0.01, None]], "down": [["1101", "台泥", 30.0, -0.02, None]], "active": []}
+    assert day == {"date": "2026-12-24", "up": 1, "down": 1, "flat": 2, "taiex": None, "taiex_change": None}
     assert export_web.market_day({"market": []}, {"trade_date": None, "rows": []}) is None
+
+
+def test_market_leaders_rank_the_day_and_settle_ties_by_turnover() -> None:
+    row = lambda code, change, value, close=10.0: [code, code, close, None, change, value, None, None, None, None, None]  # noqa: E731
+    rows = [
+        row("1101", 0.1, 5e6), row("1102", 0.1, 9e8), row("1103", 0.1, 5e6), row("1104", 0.02, 7e9), row("1105", 0.03, None), row("1106", 0.01, 1e6),
+        row("2201", -0.1, 1e6), row("2202", -0.01, 3e6), row("3301", 0.0, 6e9), row("4401", None, 9e9), row("4402", 0.09, 9e9, None),
+    ]
+    leaders = export_web.market_leaders(rows)
+    codes = {name: [r[0] for r in group] for name, group in leaders.items()}
+    # No published change or close means no rank, whatever its turnover; an unchanged stock can still be the most traded.
+    assert codes == {"up": ["1102", "1101", "1103", "1105", "1104"], "down": ["2201", "2202"], "active": ["1104", "3301", "1102", "1101", "1103"]}
+    assert leaders["up"][0] == ["1102", "1102", 10.0, 0.1, 9e8]
+
+
+def test_summary_leaders_repeat_the_exchange_file(exported: Path) -> None:
+    leaders = _load(exported, "summary.json")["market"]["leaders"]
+    rows = {row[0]: row for row in _load(exported, "twse_market.json")["rows"]}
+    changes = sorted((row[4] for row in rows.values()), reverse=True)
+    assert [r[3] for r in leaders["up"]] == [c for c in changes[:5] if c > 0]
+    assert [r[3] for r in leaders["down"]] == [c for c in changes[::-1][:5] if c < 0]
+    assert [r[4] for r in leaders["active"]] == sorted((row[5] for row in rows.values()), reverse=True)[:5]
+    assert all(entry == [rows[entry[0]][i] for i in (0, 1, 2, 4, 5)] for group in leaders.values() for entry in group)
 
 
 def test_regimes_recover_the_truth_and_flag_the_control(exported: Path) -> None:

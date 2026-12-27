@@ -10,7 +10,7 @@ const symbol = (code: string, change: number): SummarySymbol => ({
   symbol: code, name: `股票${code}`, is_control: false, close: 100, change, tense: change < 0, pbo: 0.6, oos_sharpe_stitched: 0.1, buy_hold_sharpe_oos: 0.5,
 });
 const files = {
-  "summary.json": { date: "2026-12-24", market: { date: "2026-12-24", up: 620, down: 380, flat: 90, taiex: 23000, taiex_change: 0.004 }, symbols: [symbol("2330", 0.012), symbol("0050", -0.004), symbol("2317", 0)] } as Summary,
+  "summary.json": { date: "2026-12-24", market: { date: "2026-12-24", up: 620, down: 380, flat: 90, taiex: 23000, taiex_change: 0.004, leaders: { up: [["6108", "競國", 48.95, 0.1, 271520027]], down: [["5203", "訊連", 64.8, -0.0987, 330638728]], active: [["2330", "股票2330", 100, 0.012, 6.3e10]] } }, symbols: [symbol("2330", 0.012), symbol("0050", -0.004), symbol("2317", 0)] } as Summary,
   "provenance.json": { is_simulated: false, provider: "finmind", range: { start: "2019-01-02", end: "2026-12-24" }, trading_days: 1900 } as unknown as Provenance,
 };
 /** Generated ids, the order of attributes and the spacing inside style attributes differ between the two renderers. */
@@ -32,7 +32,7 @@ it("the static home page is the page the app shows, word for word", async () => 
   still.innerHTML = renderHome(files);
   expect(still.querySelector("h1")!.textContent).toBe("臺股收盤重點");
   expect(still.querySelector(".cover-breadth")!.textContent).toContain("共 1,090 檔");
-  for (const part of [".cover", ".cover-research", ".contents"]) expect(settled(still.querySelector(part)!)).toBe(settled(live.container.querySelector(part)!));
+  for (const part of [".cover", ".leaders", ".cover-research", ".contents"]) expect(settled(still.querySelector(part)!)).toBe(settled(live.container.querySelector(part)!));
   for (const part of ["header.site-header", "main", "footer"]) expect(still.querySelector(part)!.textContent).toBe(live.container.querySelector(part)!.textContent);
 });
 

@@ -1,4 +1,4 @@
-import type { Summary, SummarySymbol } from "./types";
+import type { LeaderKind, Summary, SummarySymbol } from "./types";
 
 export interface Finding {
   n: number;
@@ -41,6 +41,26 @@ export function homeClose(summary: Summary): Close | null {
     first = shown === "0.00" ? "加權指數持平，" : `加權指數${percent > 0 ? "漲" : "跌"} ${shown}%，`;
   }
   return { date: day.date, up: day.up, down: day.down, flat: day.flat, whole: Boolean(market), lines: [first, `${figure(day.up)}上漲、${figure(day.down)}下跌`] };
+}
+
+export interface Leader { symbol: string; name: string; close: number; change: number; value: number | null; tracked: boolean }
+
+/** The day's rankings, with whether each stock has its own page here. Null when the exchange file was not read. */
+export function homeLeaders(summary: Summary): Record<LeaderKind, Leader[]> | null {
+  const leaders = summary.market?.leaders;
+  if (!leaders) return null;
+  const tracked = new Set(summary.symbols.filter((s) => !s.is_control).map((s) => s.symbol));
+  const read = (kind: LeaderKind) => leaders[kind].map(([symbol, name, close, change, value]) => ({ symbol, name, close, change, value, tracked: tracked.has(symbol) }));
+  const all = { up: read("up"), down: read("down"), active: read("active") };
+  return all.up.length + all.down.length + all.active.length ? all : null;
+}
+
+/** "1,024 億", "3.2 億", "4,567 萬". */
+export function turnoverText(value: number | null): string {
+  if (value === null) return "—";
+  const hundredMillions = value / 1e8;
+  if (hundredMillions >= 1) return `${hundredMillions.toLocaleString("en-US", { maximumFractionDigits: hundredMillions >= 100 ? 0 : 1 })} 億`;
+  return `${Math.round(value / 1e4).toLocaleString("en-US")} 萬`;
 }
 
 export const HOME_QUOTES = 4;

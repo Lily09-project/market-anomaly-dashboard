@@ -1,13 +1,13 @@
-import { useMemo, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { useDataset, useDocumentTitle, useRoute } from "../app/hooks";
 import { ErrorState } from "../components/States";
 import { SymbolSearch } from "../components/SymbolSearch";
 import { formatNumber, formatPercent, formatSignedPercent } from "../lib/format";
-import { homeClose, homeFinding, homeQuotes, type Close, type Finding } from "../lib/home";
-import { routeToHash } from "../lib/router";
+import { homeClose, homeFinding, homeLeaders, homeQuotes, turnoverText, type Close, type Finding, type Leader } from "../lib/home";
+import { routeToHash, type Route } from "../lib/router";
 import { useStoredList } from "../lib/storedList";
 import { directionOf, WATCH_KEY } from "../lib/watch";
-import type { Provenance, Summary } from "../lib/types";
+import type { LeaderKind, Provenance, Summary } from "../lib/types";
 import "./Home.css";
 
 const JOURNEY: { name: "regimes" | "events" | "backtest" | "stress"; label: string; question: string }[] = [
@@ -88,6 +88,48 @@ function Lookup({ summary }: { summary: Summary | null }) {
             </li>
           ))}
         </ul>
+      </div>
+    </section>
+  );
+}
+
+const LEADERS: { kind: LeaderKind; title: string; all: Extract<Route, { name: "market" }> }[] = [
+  { kind: "up", title: "漲最多", all: { name: "market", sort: "change_pct", desc: true } },
+  { kind: "down", title: "跌最多", all: { name: "market", sort: "change_pct" } },
+  { kind: "active", title: "成交最多", all: { name: "market", sort: "value_twd", desc: true } },
+];
+
+/** The day's rankings: three lists side by side, one at a time on a phone. */
+function Leaders({ leaders, date }: { leaders: Record<LeaderKind, Leader[]> | null; date: string }) {
+  const [shown, setShown] = useState<LeaderKind>("up");
+  return (
+    <section className="leaders" aria-labelledby="leaders-title" aria-busy={!leaders} data-testid="leaders">
+      <div className="leaders-head">
+        <h2 id="leaders-title">漲跌與成交排行</h2>
+        <p className="muted small">{date ? `${date} 收盤，上市股票與 ETF` : "收盤資料載入中"}</p>
+      </div>
+      <div className="leaders-tabs" role="group" aria-label="選擇排行">
+        {LEADERS.map(({ kind, title }) => <button key={kind} type="button" className="btn" aria-pressed={shown === kind} onClick={() => setShown(kind)}>{title}</button>)}
+      </div>
+      <div className="leaders-lists">
+        {LEADERS.map(({ kind, title, all }) => (
+          <section key={kind} data-shown={shown === kind} aria-labelledby={`leaders-${kind}`}>
+            <h3 id={`leaders-${kind}`}>{title}</h3>
+            <ol>
+              {leaders?.[kind].map((s) => (
+                <li key={s.symbol}>
+                  <a href={routeToHash(s.tracked ? { name: "stock", symbol: s.symbol } : { name: "market", q: s.symbol })}>
+                    <span className="leaders-name">{s.symbol} {s.name}</span>
+                    <span className="leaders-figure">{kind === "active" ? turnoverText(s.value) : formatNumber(s.close, 2)}</span>
+                    <span className="leaders-change" data-sign={directionOf(s.change)}>{formatSignedPercent(s.change, 2)}</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+            {leaders?.[kind].length === 0 && <p className="muted small">這一天沒有{kind === "active" ? "成交" : kind === "up" ? "上漲" : "下跌"}的標的。</p>}
+            <a className="leaders-all" href={routeToHash(all)}>看{title}的完整排行</a>
+          </section>
+        ))}
       </div>
     </section>
   );
@@ -197,9 +239,11 @@ export default function Home() {
   const data = summary.status === "ready" ? summary.data : null;
   const finding = useMemo(() => (data ? homeFinding(data) : null), [data]);
   const close = useMemo(() => (data ? homeClose(data) : null), [data]);
+  const leaders = useMemo(() => (data ? homeLeaders(data) : null), [data]);
   return (
     <div className="page page-home">
       <Cover close={close} summary={data} pending={summary.status === "loading" ? "…" : "—"} />
+      {(leaders || summary.status === "loading") && <Leaders leaders={leaders} date={data?.market?.date ?? ""} />}
       {summary.status === "error" ? <ErrorState error={summary.error} /> : <Shares finding={finding} pending="…" />}
       <Contents />
       <Colophon provenance={provenance.status === "ready" ? provenance.data : null} pending={provenance.status === "loading" ? "…" : "—"} />

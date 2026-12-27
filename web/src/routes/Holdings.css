@@ -199,3 +199,41 @@
     order: 1;
   }
 }
+
+.holding-backup {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+  border-top: var(--hairline-strong);
+}
+
+.holding-backup :is(h2, p) {
+  margin: 0;
+}
+
+.holding-backup > p:empty {
+  display: none;
+}
+
+/* The file input covers its button, so the whole button opens the file picker and the focus ring is the button's. */
+.holding-file {
+  position: relative;
+  overflow: hidden;
+}
+
+.holding-file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.holding-file:focus-within {
+  outline: 2px solid var(--focus, var(--accent));
+  outline-offset: 2px;
+}
+
+.holding-confirm {
+  display: grid;
+  gap: var(--space-3);
+}

@@ -262,7 +262,13 @@ export interface MarketDay {
   flat: number;
   taiex: number | null;
   taiex_change: number | null;
+  /** Up to five of each: biggest gains, biggest losses, highest turnover. Absent in files from before it was added. */
+  leaders?: Record<LeaderKind, LeaderRow[]>;
 }
+
+export type LeaderKind = "up" | "down" | "active";
+/** Code, name, close, change as a rate, turnover in dollars. */
+export type LeaderRow = [string, string, number, number, number | null];
 
 export interface Summary {
   date: string;

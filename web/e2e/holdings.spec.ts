@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import type { Summary, TwseMarket } from "../src/lib/types";
 import { expect, expectAccessible, fetchJson, openNavigation, openRoute, test } from "./fixtures";
 
@@ -122,4 +123,49 @@ test("the shared picture says percentages and never the money", async ({ page })
   expect(text).toContain("2 檔持股");
   expect(text).toContain("%");
   expect(text).not.toMatch(/1,?234|777|萬元|\d 元/);
+});
+
+test("holdings can be kept as a file and brought back in an empty browser", async ({ page }) => {
+  await page.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("market:holdings", JSON.stringify(["2330|1234|50.5", "0050|777|100"])); } });
+  await openRoute(page, "/holdings");
+  const backup = page.getByRole("region", { name: "備份與還原" });
+  const [download] = await Promise.all([page.waitForEvent("download"), backup.getByRole("button", { name: "下載備份檔" }).click()]);
+  expect(download.suggestedFilename()).toMatch(/^holdings-\d{4}-\d{2}-\d{2}\.json$/);
+  const file = { name: download.suggestedFilename(), mimeType: "application/json", buffer: await readFile((await download.path())!) };
+  await expect(backup.getByRole("status")).toContainText("共 2 檔");
+
+  // A browser that has nothing takes the file as it is.
+  await page.evaluate(() => localStorage.removeItem("market:holdings"));
+  await page.reload();
+  await expect(page.getByTestId("holding")).toHaveCount(0);
+  await expect(backup.getByRole("button", { name: "下載備份檔" })).toHaveCount(0);
+  await expectAccessible(page);
+  await backup.getByLabel("從備份檔還原").setInputFiles(file);
+  await expect(page.getByTestId("holding")).toHaveCount(2);
+  expect(await saved(page)).toEqual(["2330|1234|50.5", "0050|777|100"]);
+
+  // With holdings of its own it asks first, and the change can be taken back.
+  await page.getByRole("button", { name: /^移出 ?0050/ }).click();
+  await backup.getByLabel("從備份檔還原").setInputFiles(file);
+  await expect(backup.getByRole("button", { name: "換成備份的 2 檔" })).toBeFocused();
+  await expectAccessible(page);
+  await backup.getByRole("button", { name: "不要換" }).click();
+  expect(await saved(page)).toEqual(["2330|1234|50.5"]);
+  await backup.getByLabel("從備份檔還原").setInputFiles(file);
+  await backup.getByRole("button", { name: "換成備份的 2 檔" }).click();
+  await expect(page.getByTestId("holding")).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "復原" })).toBeFocused();
+  await page.getByRole("button", { name: "復原" }).click();
+  expect(await saved(page)).toEqual(["2330|1234|50.5"]);
+});
+
+test("a file that is not a backup changes nothing", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("market:holdings", JSON.stringify(["2330|10|50"])));
+  await openRoute(page, "/holdings");
+  const backup = page.getByRole("region", { name: "備份與還原" });
+  for (const buffer of [Buffer.from("hello"), Buffer.from('{"kind":"other"}'), Buffer.alloc(80 * 1024, "x")]) {
+    await backup.getByLabel("從備份檔還原").setInputFiles({ name: "a.json", mimeType: "application/json", buffer });
+    await expect(backup.getByRole("alert")).toHaveText("這不是持股備份檔。原本的持股沒有變。");
+  }
+  expect(await saved(page)).toEqual(["2330|10|50"]);
 });

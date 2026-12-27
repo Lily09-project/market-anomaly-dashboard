@@ -21,7 +21,7 @@
 /* The static page can arrive in pieces. A block that has not fully arrived (nothing follows it yet) is not drawn,
    so its own missing parts never push it around. */
 [data-prerendered] .site-header:not(:has(+ main)),
-[data-prerendered] .page-home > :is(.cover, .cover-research, .contents):not(:has(+ *)) {
+[data-prerendered] .page-home > :is(.cover, .leaders, .cover-research, .contents):not(:has(+ *)) {
   visibility: hidden;
 }
 
@@ -221,6 +221,128 @@
   .cover .lookup {
     grid-row: 1 / span 2;
     grid-column: 2;
+  }
+}
+
+/* ---- The day's rankings ---- */
+.leaders {
+  display: grid;
+  gap: var(--space-4);
+  padding-top: var(--space-6);
+  border-top: var(--hairline-strong);
+}
+
+.leaders-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+}
+
+.leaders :is(h2, h3, p) {
+  margin: 0;
+}
+
+.leaders-tabs {
+  display: none;
+}
+
+.leaders-lists {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-6);
+}
+
+.leaders h3 {
+  padding-bottom: var(--space-2);
+  border-bottom: var(--hairline);
+}
+
+.leaders ol {
+  /* Five rows are reserved while the figures load, so nothing below moves. */
+  min-height: 240px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.leaders li {
+  border-bottom: var(--hairline);
+}
+
+.leaders li a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 4.5rem;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  min-height: 47px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.leaders li a:is(:hover, :focus-visible) .leaders-name {
+  color: var(--accent);
+}
+
+.leaders-name {
+  overflow-wrap: anywhere;
+}
+
+:is(.leaders-figure, .leaders-change) {
+  font: 400 0.9375rem/1.4 var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.leaders-figure {
+  color: var(--ink-soft);
+}
+
+.leaders-change {
+  font-weight: var(--weight-semibold);
+}
+
+.leaders-change[data-sign="1"] {
+  color: var(--up);
+}
+
+.leaders-change[data-sign="-1"] {
+  color: var(--down);
+}
+
+.leaders-all {
+  display: inline-block;
+  padding-block: var(--space-3);
+}
+
+@media (max-width: 900px) {
+  .leaders-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .leaders-tabs .btn {
+    padding-inline: var(--space-1);
+  }
+
+  .leaders-tabs .btn[aria-pressed="true"] {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .leaders-lists {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .leaders-lists > [data-shown="false"],
+  .leaders h3 {
+    display: none;
+  }
+
+  .leaders ol {
+    border-top: var(--hairline);
   }
 }
 
