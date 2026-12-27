@@ -531,6 +531,23 @@ def _analyse_symbols(jobs):
             yield result
 
 
+LEADERS = 5
+LEADER_COLUMNS = ("code", "name", "close", "change_pct", "value_twd")
+
+
+def market_leaders(rows: list[list[Any]]) -> dict[str, list[list[Any]]]:
+    """The day's biggest gains, biggest losses and highest turnover, from securities that published both a close and a change."""
+    pick = [MARKET_COLUMNS.index(name) for name in LEADER_COLUMNS]
+    quoted = [[row[i] for i in pick] for row in rows if row[pick[2]] is not None and row[pick[3]] is not None]
+    # Many stocks stop at the same daily limit: the one that traded more comes first, then the lower code.
+    ranked = lambda key, keep: sorted((r for r in quoted if keep(r)), key=lambda r: (key(r), -(r[4] or 0), r[0]))[:LEADERS]  # noqa: E731
+    return {
+        "up": ranked(lambda r: -r[3], lambda r: r[3] > 0),
+        "down": ranked(lambda r: r[3], lambda r: r[3] < 0),
+        "active": ranked(lambda r: 0, lambda r: r[4] is not None and r[4] > 0),
+    }
+
+
 def market_day(twse: dict[str, Any], market: dict[str, Any]) -> dict[str, Any] | None:
     """How the whole market closed: advancers, decliners and the index. None when the exchange file is missing."""
     if not market["rows"]:
@@ -541,6 +558,7 @@ def market_day(twse: dict[str, Any], market: dict[str, Any]) -> dict[str, Any] |
     return {
         "date": market["trade_date"], "up": up, "down": down, "flat": len(changes) - up - down,
         "taiex": latest.get("taiex"), "taiex_change": latest.get("change"),
+        "leaders": market_leaders(market["rows"]),
     }
 
 

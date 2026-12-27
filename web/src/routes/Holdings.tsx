@@ -6,12 +6,14 @@ import { SaveImage } from "../components/SaveImage";
 import { Gate, Loading } from "../components/States";
 import { SymbolSearch } from "../components/SymbolSearch";
 import { exactMoney, formatMoney } from "../lib/bought";
+import { downloadText } from "../lib/csv";
 import { formatNumber, formatPercent, formatSignedPercent } from "../lib/format";
 import { COMMON } from "../lib/home";
 import {
   addHolding, biggestMove, COST_LIMITS, decodeHoldings, encodeHoldings, HOLDINGS_KEY, HOLDINGS_LIMIT, outcomeText, quoteBook, SHARE_LIMITS, signedMoney, validCost, validShares, valuePortfolio,
   type Holding, type HoldingRow, type Portfolio,
 } from "../lib/holdings";
+import { backupFile, MAX_BACKUP_BYTES, readBackup, type Backup } from "../lib/holdingsFile";
 import { routeToHash } from "../lib/router";
 import { useStoredList } from "../lib/storedList";
 import type { Summary, TwseMarket } from "../lib/types";
@@ -74,6 +76,61 @@ function Row({ row, most, onEdit, onRemove }: { row: HoldingRow; most: number; o
         <button type="button" className="link-button" onClick={onRemove}>移出<span className="visually-hidden"> {row.symbol} {row.name}</span></button>
       </div>
     </li>
+  );
+}
+
+/** The browser holds the only copy, so the reader can keep one as a file and bring it back on another phone. */
+function BackupBox({ holdings, onRestore }: { holdings: readonly Holding[]; onRestore: (holdings: Holding[], label: string) => void }) {
+  const [found, setFound] = useState<Extract<Backup, { ok: true }> | null>(null);
+  const [message, setMessage] = useState<{ text: string; bad?: boolean } | null>(null);
+  const request = useRef(0), confirm = useRef<HTMLButtonElement>(null);
+  const restore = (backup: Extract<Backup, { ok: true }>) => {
+    setFound(null);
+    setMessage(null);
+    onRestore(backup.holdings, `已從${backup.saved ? ` ${backup.saved} 的` : ""}備份還原 ${backup.holdings.length} 檔${backup.skipped ? `，另有 ${backup.skipped} 筆讀不懂，沒有放進來` : ""}。`);
+  };
+  const read = async (input: HTMLInputElement) => {
+    const file = input.files?.[0];
+    const turn = ++request.current;
+    setFound(null);
+    setMessage(null);
+    if (!file) return;
+    const backup: Backup = file.size > MAX_BACKUP_BYTES ? { ok: false, reason: "這不是持股備份檔。" } : await file.text().then(readBackup, () => ({ ok: false as const, reason: "讀不到這個檔案。" }));
+    // The same file can be chosen again after a change of mind.
+    input.value = "";
+    if (turn !== request.current) return;
+    if (!backup.ok) return setMessage({ text: `${backup.reason}原本的持股沒有變。`, bad: true });
+    if (holdings.length === 0) return restore(backup);
+    setFound(backup);
+    requestAnimationFrame(() => confirm.current?.focus());
+  };
+  return (
+    <section className="holding-backup" aria-labelledby="holding-backup-title">
+      <h2 id="holding-backup-title">備份與還原</h2>
+      <p>持股只存在這個瀏覽器。換手機或清除瀏覽資料之前，先存一份檔案，之後可以還原。</p>
+      <div className="row">
+        {holdings.length > 0 && (
+          <button type="button" className="btn" onClick={() => {
+            const { name, text } = backupFile(holdings, new Date());
+            downloadText(name, text, "application/json");
+            setFound(null);
+            setMessage({ text: `已下載 ${name}，共 ${holdings.length} 檔。` });
+          }}>下載備份檔</button>
+        )}
+        <label className="btn holding-file">從備份檔還原<input type="file" accept="application/json,.json" onChange={(event) => void read(event.target)} /></label>
+      </div>
+      {found && (
+        <div className="notice holding-confirm">
+          <p>備份檔{found.saved ? `是 ${found.saved} 存的，` : ""}有 {found.holdings.length} 檔。還原會換掉現在的 {holdings.length} 檔。</p>
+          <div className="row">
+            <button ref={confirm} type="button" className="btn btn-primary" onClick={() => restore(found)}>換成備份的 {found.holdings.length} 檔</button>
+            <button type="button" className="btn" onClick={() => setFound(null)}>不要換</button>
+          </div>
+        </div>
+      )}
+      <p role={message?.bad ? "alert" : "status"} className={message?.bad ? "holding-error" : "muted small"}>{message?.text}</p>
+      <p className="muted small">檔案裡有股數和成本，不會上傳，也別傳給別人。</p>
+    </section>
   );
 }
 
@@ -197,6 +254,12 @@ function HoldingsView({ summary, market }: { summary: Summary; market: TwseMarke
           <p className="muted small">圖片只有百分比，不會寫出金額和股數。只算收盤價，不含現金股利、手續費和稅；股票分割或配股後，股數和成本要自己更新。</p>
         </>
       )}
+      <BackupBox holdings={holdings} onRestore={(next, label) => {
+        reset();
+        store(next, label);
+        // What was replaced can be brought back from the line under the form, which may be off the screen.
+        requestAnimationFrame(() => undoButton.current?.focus());
+      }} />
     </>
   );
 }

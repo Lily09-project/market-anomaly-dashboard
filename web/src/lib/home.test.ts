@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { homeClose, homeFinding, homeQuotes } from "./home";
-import type { SummarySymbol } from "./types";
+import { homeClose, homeFinding, homeLeaders, homeQuotes, turnoverText } from "./home";
+import type { MarketDay, SummarySymbol } from "./types";
 
 const item = (symbol: string, over: Partial<SummarySymbol> = {}): SummarySymbol => ({
   symbol, name: symbol, is_control: false, close: 10, change: 0.01, tense: false, pbo: 0.2, oos_sharpe_stitched: 1, buy_hold_sharpe_oos: 0.5, ...over,
@@ -52,4 +52,21 @@ describe("homeQuotes", () => {
     expect(homeQuotes(summary, []).quotes.map((q) => q.symbol)).toEqual(["0050", "2330", "2317", "2454"]);
     expect(homeQuotes(null, ["2330"]).quotes).toEqual([]);
   });
+});
+
+describe("homeLeaders", () => {
+  const day = (leaders?: MarketDay["leaders"]): MarketDay => ({ date: "2026-12-24", up: 1, down: 1, flat: 0, taiex: null, taiex_change: null, leaders });
+  const symbols = [item("2330"), item("RANDOM", { is_control: true })];
+  it("names the ranked stocks and says which have their own page", () => {
+    const leaders = homeLeaders({ date: "2026-12-24", symbols, market: day({ up: [["6108", "競國", 48.95, 0.1, 271520027]], down: [["RANDOM", "對照", 1, -0.1, null]], active: [["2330", "台積電", 1500, 0.01, 6.3e10]] }) })!;
+    expect(leaders.up).toEqual([{ symbol: "6108", name: "競國", close: 48.95, change: 0.1, value: 271520027, tracked: false }]);
+    expect([leaders.down[0]!.tracked, leaders.active[0]!.tracked]).toEqual([false, true]);
+  });
+  it("has nothing to show without the exchange file, in older files, or on an empty day", () => {
+    for (const market of [undefined, null, day(), day({ up: [], down: [], active: [] })]) expect(homeLeaders({ date: "2026-12-24", symbols, market })).toBeNull();
+  });
+});
+
+it("writes turnover the way it is read out", () => {
+  expect([102_438_000_000, 315_000_000, 1e8, 99_994_999, 38_908, null].map(turnoverText)).toEqual(["1,024 億", "3.2 億", "1 億", "9,999 萬", "4 萬", "—"]);
 });
