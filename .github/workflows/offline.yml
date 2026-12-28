@@ -1,40 +1,46 @@
-name: Offline assurance
+name: Isolated browser acceptance
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "28 19 * * *"
 
 permissions:
   contents: read
 
-concurrency:
-  group: offline-assurance-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
-  evidence:
+  soak:
     runs-on: ubuntu-latest
     timeout-minutes: 155
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: 1f091b697f11dc5ea7a5957f7c22591a63af61bf
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
-      - run: python -m pip install -r requirements-dev.lock.txt
-      - run: python -m scripts.acceptance > acceptance.json
-      - name: Run weekly two-hour soak or daily short check
-        shell: bash
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "22"
+      - name: Prepare verified test data
         run: |
-          duration=0
-          if [[ "$(date -u +%u)" == 7 ]]; then duration=7200; fi
-          python -m scripts.export_probe --seconds "$duration" > export.json
+          python -m pip install -r requirements-dev.lock.txt
+          python run_all.py --mode sample
+      - name: Build candidate
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npx playwright install --with-deps chromium
+      - name: Record evidence and run two-hour browser soak
+        working-directory: web
+        run: |
+          mkdir -p "$RUNNER_TEMP/browser-soak"
+          git rev-parse HEAD > "$RUNNER_TEMP/browser-soak/candidate.txt"
+          sha256sum dist/index.html scripts/site-check.mjs > "$RUNNER_TEMP/browser-soak/build-sha256.txt"
+          node scripts/site-check.mjs stress --seconds 7200 --out "$RUNNER_TEMP/browser-soak"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: offline-${{ github.sha }}-${{ github.run_attempt }}
-          path: |
-            acceptance.json
-            export.json
+          name: browser-soak-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/browser-soak/
+          if-no-files-found: error
           retention-days: 30
