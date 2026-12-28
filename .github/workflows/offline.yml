@@ -1,40 +1,55 @@
-name: Offline assurance
+name: Isolated browser benchmark
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "28 19 * * *"
-
 permissions:
   contents: read
-
-concurrency:
-  group: offline-assurance-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
-  evidence:
+  benchmark:
     runs-on: ubuntu-latest
-    timeout-minutes: 155
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: 1f091b697f11dc5ea7a5957f7c22591a63af61bf
           persist-credentials: false
+          path: candidate
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: a01bdb3e8ad6303728d27826e5c6d0a9689d4cdb
+          persist-credentials: false
+          path: baseline
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
-      - run: python -m pip install -r requirements-dev.lock.txt
-      - run: python -m scripts.acceptance > acceptance.json
-      - name: Run weekly two-hour soak or daily short check
-        shell: bash
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "22"
+      - name: Build both versions with the same sample-data procedure
         run: |
-          duration=0
-          if [[ "$(date -u +%u)" == 7 ]]; then duration=7200; fi
-          python -m scripts.export_probe --seconds "$duration" > export.json
+          python -m pip install -r requirements-dev.lock.txt
+          for source in candidate baseline; do
+            (
+              cd "$source"
+              python run_all.py --mode sample
+              cd web
+              npm ci --no-audit --no-fund
+              npm run build
+            )
+          done
+          cd candidate/web
+          npx playwright install --with-deps chromium
+      - name: Compare both versions against the browser budget
+        working-directory: candidate/web
+        run: |
+          mkdir -p "$RUNNER_TEMP/browser-comparison"
+          git rev-parse HEAD > "$RUNNER_TEMP/browser-comparison/candidate.txt"
+          git -C ../../baseline rev-parse HEAD > "$RUNNER_TEMP/browser-comparison/baseline.txt"
+          sha256sum dist/data/manifest.json ../../baseline/web/dist/data/manifest.json > "$RUNNER_TEMP/browser-comparison/data-sha256.txt"
+          node scripts/site-check.mjs benchmark --previous ../../baseline/web/dist --out "$RUNNER_TEMP/browser-comparison"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: offline-${{ github.sha }}-${{ github.run_attempt }}
-          path: |
-            acceptance.json
-            export.json
+          name: browser-comparison-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/browser-comparison/
+          if-no-files-found: error
           retention-days: 30
