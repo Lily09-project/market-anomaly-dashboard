@@ -58,3 +58,17 @@
 |`documentation`|必要文件、相對連結、本表是否涵蓋全部模式|缺漏或斷鏈|
 
 `benchmark` 與 `stress` 在本機測量，不含 CDN 與真實網路，也不是 Lighthouse 分數。自動化無障礙檢查不能取代螢幕報讀軟體實測。
+
+## 既有功能收尾驗收
+
+候選版 `1f091b6` 的完整端對端測試共通過 363 項。瀏覽器短測應先等待首頁資料就緒，再記錄回收後仍保留的 DOM 節點。短測、長測及負向案例均沿用原有上限。
+
+開發環境可執行以下驗收指令。隔離環境測試故障與壓力，正式站執行部署後煙霧測試。
+
+```sh
+python verify.py stress
+python verify.py stress --seconds 1800
+python verify.py stress --seconds 7200
+```
+
+長測的執行狀態與產物見 [GitHub Actions](https://github.com/Lily09-project/market-anomaly-dashboard/actions/runs/52304393370)。
