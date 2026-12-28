@@ -156,9 +156,11 @@ async function stress() {
     const cdp = await context.newCDPSession(page);
     await cdp.send("Performance.enable");
     const state = async () => {
-      await page.evaluate(() => { for (let i = 0; i < 3; i += 1) window.gc(); });
+      // Collect both JavaScript objects and Blink's detached DOM before checking retained nodes.
+      await cdp.send("HeapProfiler.collectGarbage");
+      const dom = await cdp.send("Memory.getDOMCounters");
       const m = Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map((x) => [x.name, x.value]));
-      return { heapMb: round(m.JSHeapUsedSize / 1048576, 2), domNodes: m.Nodes, listeners: m.JSEventListeners, cpuSeconds: round(m.TaskDuration) };
+      return { heapMb: round(m.JSHeapUsedSize / 1048576, 2), domNodes: dom.nodes, listeners: dom.jsEventListeners, cpuSeconds: round(m.TaskDuration) };
     };
     const times = [];
     const step = async (i) => {
