@@ -344,6 +344,10 @@ python verify.py full
 
 驗證畫面操作時，先依快速開始準備資料，再到 `web/` 執行 `npm run build` 和 `npm run e2e -- holdings.spec.ts feature-workflow.spec.ts`。Playwright 會跑桌面亮色、桌面暗色、平板和手機四種設定。
 
+壓力測試會等首頁行情載入完成，再量測 DOM 與記憶體。並行載入和故障恢復均在本機隔離環境執行。
+
+持續壓力測試可執行 `python verify.py stress --seconds 1800` 或 `python verify.py stress --seconds 7200`。完整結果與取樣進度都會保存在驗證報告目錄。
+
 ### 歷史壓力測試紀錄
 
 隔離環境對 `3f30081` 的建置執行 30 分鐘連續切頁，共 27,888 次，瀏覽器錯誤 0。模擬資料回應 503 後，重新載入至可用約 117.7 毫秒。重現可在乾淨提交執行 `python verify.py stress --seconds 1800`。

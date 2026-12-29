@@ -126,3 +126,7 @@
 首頁與資料頁切換 10 次後再切換 20 次。垃圾回收後監聽器 196 → 196，節點 1975 → 1975，JS 堆積用量 6166800 → 6329928 bytes。短期變化不能排除長期記憶體洩漏。較早的兩小時匯出測試見[原報告](VERIFICATION_REPORT.md)。
 
 [逐頁數據](verification/rollback.json) · [桌面截圖](verification/1440.png) · [手機截圖](verification/390.png) · [回滾方法](RECOVERY.md)
+
+## 收尾效能複測
+
+候選版 `1f091b6` 與上一版在同一部 GitHub Actions runner 使用相同資料快照量測，兩份資料清單的 SHA-256 相同。所有路徑符合驗收預算，互動最高 64 毫秒。數字反映該次隔離環境，實際裝置速度隨環境而異。見 [前後量測與建置資料](https://github.com/Lily09-project/market-anomaly-dashboard/actions/runs/52310089192)。

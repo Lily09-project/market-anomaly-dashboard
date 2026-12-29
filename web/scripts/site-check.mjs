@@ -156,9 +156,11 @@ async function stress() {
     const cdp = await context.newCDPSession(page);
     await cdp.send("Performance.enable");
     const state = async () => {
-      await page.evaluate(() => { for (let i = 0; i < 3; i += 1) window.gc(); });
+      // Collect both JavaScript objects and Blink's detached DOM before checking retained nodes.
+      await cdp.send("HeapProfiler.collectGarbage");
+      const dom = await cdp.send("Memory.getDOMCounters");
       const m = Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map((x) => [x.name, x.value]));
-      return { heapMb: round(m.JSHeapUsedSize / 1048576, 2), domNodes: m.Nodes, listeners: m.JSEventListeners, cpuSeconds: round(m.TaskDuration) };
+      return { heapMb: round(m.JSHeapUsedSize / 1048576, 2), domNodes: dom.nodes, listeners: dom.jsEventListeners, cpuSeconds: round(m.TaskDuration) };
     };
     const times = [];
     const step = async (i) => {
@@ -174,7 +176,13 @@ async function stress() {
     for (let i = 0; i < routes.length * 2; i += 1) await step(i);
     times.length = 0;
     // Same route each time, so growth is retained memory and not a different page.
-    const checkpoint = async (n) => { await open(page, site.url, "/").catch(() => undefined); report.checkpoints.push({ operations: n, latencyMs: summary(times), ...(await state()), errors: errors.length }); };
+    const checkpoint = async (n) => {
+      await open(page, site.url, "/");
+      await page.locator("main .page-home .cover-copy[aria-busy=\"false\"]").waitFor();
+      await settle(page);
+      report.checkpoints.push({ operations: n, latencyMs: summary(times), ...(await state()), errors: errors.length });
+      writeFileSync(join(out, "stress-progress.json"), JSON.stringify({ checkpoints: report.checkpoints }, null, 2));
+    };
     await checkpoint(0);
     const until = performance.now() + Number(options.seconds) * 1000;
     const marks = new Set(operations);
