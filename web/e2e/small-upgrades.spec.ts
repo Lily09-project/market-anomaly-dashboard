@@ -22,6 +22,21 @@ test("single priced holding has full concentration and a volatility reading", as
   await expect(page.getByTestId("holding-trend")).toContainText(/年化波動度\s*[\d.]+%/);
 });
 
+test("concentration ranks priced holdings and caps the count at available rows", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("market:holdings", JSON.stringify(["2330|100|20", "0050|1|20"])));
+  await openRoute(page, "/holdings");
+  const panel = page.getByRole("region", { name: "持股集中度" });
+  const items = panel.getByRole("listitem");
+  await expect(items).toHaveCount(2);
+  await expect(panel.getByRole("status")).toContainText("前 2 檔合計占 100.0%");
+  await panel.getByLabel("依市值查看").selectOption("1");
+  await expect(items).toHaveCount(1);
+  await expect(items.first()).toContainText("2330");
+  await expect(panel.getByRole("status")).toContainText(await items.locator("strong").innerText());
+  await panel.getByLabel("依市值查看").selectOption("5");
+  await expect(items).toHaveCount(2);
+});
+
 test("named filter survives reload and restores its search", async ({ page }) => {
   await openRoute(page, "/market?q=2330");
   await page.getByText("保存的篩選條件", { exact: true }).click();
