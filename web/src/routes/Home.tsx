@@ -273,6 +273,14 @@ export default function Home() {
   return (
     <div className="page page-home">
       <Cover close={close} summary={data} pending={summary.status === "loading" ? "…" : "—"} />
+      {close && <section className="card" aria-label="盤勢摘要">
+        <h2>盤勢摘要</h2>
+        <div className="row">
+          <strong>上漲 {close.up} 檔</strong><strong>下跌 {close.down} 檔</strong><span>持平 {close.flat} 檔</span>
+          <span>漲跌家數差 {close.up - close.down} 檔</span>
+        </div>
+        <p className="muted small">{close.date} · {close.whole ? "上市股票與 ETF" : "本站追蹤標的"}</p>
+      </section>}
       <PersonalMarket summary={data} />
       {(leaders || summary.status === "loading") && <Leaders leaders={leaders} date={data?.market?.date ?? ""} />}
       {summary.status === "error" ? <ErrorState error={summary.error} /> : <Shares finding={finding} pending="…" />}

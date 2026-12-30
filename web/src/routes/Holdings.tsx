@@ -290,6 +290,11 @@ function HoldingsView({ summary, market, storageKey }: { summary: Summary; marke
       {rows.length > 0 && <>
         <section className="card" aria-label="持股集中度">
           <h2>持股集中度</h2>
+          <div className="allocation-ring" role="img" aria-label={"資產配置，前 " + leaders.length + " 檔占 " + formatPercent(share)}
+            style={{ background: "conic-gradient(var(--accent) 0 " + formatPercent(share, 4) + ", var(--line) 0)" }}>
+            <strong>{formatPercent(share)}</strong>
+          </div>
+          <p className="small muted">實色為下方所選部位，其餘為其他可估價持股。</p>
           <label className="field">依市值查看
             <select className="input" value={limit} onChange={(event) => setLimit(Number(event.target.value))}>
               <option value="1">最大一檔</option>

@@ -43,7 +43,11 @@ function Watchlist({ overview, regimes }: { overview: Overview; regimes: Regimes
   const [removed, setRemoved] = useState<{ symbol: string; label: string; at: number } | null>(null);
   const undo = useRef<HTMLButtonElement>(null);
   const rows = useMemo(() => watchRows(overview, regimes, ids), [overview, regimes, ids]);
-  const shown = sortWatch(rows, sort);
+  const [filter, setFilter] = useState("all");
+  const [query, setQuery] = useState("");
+  const shown = sortWatch(rows, sort).filter((row) =>
+    (row.symbol + " " + row.name).toLowerCase().includes(query.trim().toLowerCase()) &&
+    (filter === "all" || (filter === "tense" ? row.tense : filter === "up" ? (row.day ?? 0) > 0 : (row.day ?? 0) < 0)));
   const options = useMemo(() => toSymbolOptions(overview.symbols.filter((s) => !s.is_control && !ids.includes(s.symbol))), [overview, ids]);
   const top = shown.slice(0, 3).map((r) => r.symbol);
   const date = overview.dates.at(-1) ?? "";
@@ -90,6 +94,17 @@ function Watchlist({ overview, regimes }: { overview: Overview; regimes: Regimes
           {removed && <> 已移出 {removed.label}。<button ref={undo} type="button" className="link-button" onClick={restore}>復原</button></>}
         </p>
       </section>
+      {rows.length > 0 && <section className="row" aria-label="篩選自選">
+        <label className="field">自選搜尋<input className="input" type="search" value={query} onChange={e => setQuery(e.target.value)} /></label>
+        <label className="field">自選條件<select className="input" value={filter} onChange={e => setFilter(e.target.value)}>
+          <option value="all">全部</option><option value="up">當日上漲</option><option value="down">當日下跌</option><option value="tense">高波動狀態</option>
+        </select></label>
+        <label className="field">排序依據<select className="input" value={sort} onChange={e => setSort(e.target.value as WatchSort)}>
+          <option value="added">加入順序</option>{COLUMNS.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+        </select></label>
+        <button className="btn" type="button" onClick={() => { setQuery(""); setFilter("all"); setSort("added"); }}>重設自選篩選</button>
+        {!shown.length && <p role="status">沒有符合條件的自選標的。</p>}
+      </section>}
       {rows.length > 0 && (
         <ScrollRegion label="自選標的比較表" className="quote-scroll">
           <table className="market-table watch-table" data-testid="watch-table">

@@ -3,6 +3,7 @@ import { useDataset, useRoute } from "../app/hooks";
 import { routeToHash, type Route } from "../lib/router";
 import { Icon, type IconName } from "./Icon";
 import { InstallHint } from "./InstallHint";
+import { PageTools } from "./PageTools";
 import { PageGuide } from "./PageGuide";
 import { KeyboardHelp } from "./KeyboardHelp";
 import { ThemeToggle } from "./ThemeToggle";
@@ -158,7 +159,8 @@ export function Shell({ children }: { children: ReactNode }) {
               <KeyboardHelp />
             </div>
             <InstallHint />
-            <PageGuide key={routeToHash(route)} />
+            <PageTools key={"tools"+routeToHash(route)} href={routeToHash(route)} />
+          <PageGuide key={routeToHash(route)} />
           </div>
         </div>
       </footer>

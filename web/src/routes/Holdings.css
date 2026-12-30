@@ -296,3 +296,6 @@
 .holdings-portfolios summary { cursor: pointer; padding-block: .5rem; font-weight: 700; }
 .holdings-portfolios .row { flex-wrap: wrap; align-items: end; margin-block: .75rem; }
 .holdings-portfolios select, .holdings-portfolios input { max-inline-size: min(24rem, 70vw); }
+
+.allocation-ring { width: min(9rem, 100%); aspect-ratio: 1; margin: 1rem auto; display: grid; place-items: center; border-radius: 50%; }
+.allocation-ring strong { display: grid; place-items: center; width: 76%; height: 76%; border-radius: 50%; background: var(--bg-raised); }
