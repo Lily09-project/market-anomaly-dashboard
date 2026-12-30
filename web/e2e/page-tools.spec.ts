@@ -1,0 +1,24 @@
+import { expect, openRoute, test } from "./fixtures";
+test("shortcuts reorder, opt-in history, manual sharing and scoped reset", async ({page})=>{
+  await page.addInitScript(()=>Object.defineProperty(navigator,"clipboard",{value:undefined}));
+  await openRoute(page,"/");
+  const tools = page.locator(".page-tools");
+  await tools.locator("summary").click();
+  await tools.getByRole("checkbox").check();
+  await tools.getByText("加入本頁捷徑").click();
+  await openRoute(page,"/data");
+  await tools.locator("summary").click();
+  await tools.getByText("加入本頁捷徑").click();
+  await tools.getByText("上移").last().click();
+  const pins = tools.getByRole("list",{name:"已存捷徑"}).locator("a");
+  await expect(pins.first()).toHaveAttribute("href","#/data");
+  await expect(tools.getByRole("list",{name:"最近瀏覽"}).locator("a")).toHaveCount(2);
+  await tools.getByText("複製查詢摘要").click();
+  await expect(tools.locator("textarea")).toHaveValue(/#\/data$/);
+  await page.reload();
+  await tools.locator("summary").click();
+  await expect(pins.first()).toHaveAttribute("href","#/data");
+  await tools.getByText("重設捷徑與瀏覽偏好").click();
+  await expect(pins).toHaveCount(0);
+  await expect(tools.getByRole("checkbox")).not.toBeChecked();
+});

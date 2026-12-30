@@ -22,3 +22,20 @@ FinMind 收盤資料經日期排序、公司行動與來源驗證後，才進入
 - [ ] 在 web 目錄執行 `npm run build`，再執行 `npm run e2e -- small-upgrades.spec.ts`，核對桌機淺色、深色、平板和手機的結果。
 - [ ] 合併後核對本機 main、GitHub main 和 Pages 部署來源的完整提交編號，記錄部署工作流程連結。
 - [ ] 外部驗收待驗。另於正式站操作上述三項功能，記錄裝置、資料時間、版本與結果。
+
+## 前端改版驗收
+
+- [ ] 在 web 目錄執行 `npm run e2e -- page-guide.spec.ts`。確認鍵盤跳轉、空清單與回到頁首行為，並核對持股集中度選擇的排名範圍仍然相同。
+
+- [ ] 在筆電與手機檢查側欄及底部導覽。確認熱力圖漲跌、個股搜尋與持股隱私模式可正常辨識與操作。
+- [ ] 在 web 目錄執行 `npm run e2e -- design-layout.spec.ts` 與 `npm run e2e -- --config=playwright.engines.config.ts`，核對溢出、導覽與資料復原。
+- [ ] 外部人工驗收待驗。部署版本核對一致後，再驗證正式資料畫面，執行 `npm run screenshots` 更新 README 圖片。
+
+
+## 盤勢、自選與策略比較及共用操作驗收
+
+- [ ] 核對漲跌家數差、自選的空結果和排序、持股占比與各期收盤價。確認熱圖焦點與 A、B 組試算及清除。
+- [ ] 在 web 目錄執行 `npm run build`、`npm run size`、`npm run lint`、`npm test` 與 `npm run e2e -- round-three.spec.ts page-tools.spec.ts table-pager.spec.ts design-layout.spec.ts`。
+- [ ] 驗證寬表格按鈕與鍵盤、200% 文字、深淺色、捷徑排序與重載、關閉紀錄、重設及剪貼簿失效時的手動複製。
+- [ ] 確認 PR 檢查與 Pages 部署成功，逐一比對本機 main、GitHub main 及 deployment.json 的 source_sha。
+- [ ] 外部人工驗收待驗。另記裝置、瀏覽器版本、資料時間與正式站操作結果。

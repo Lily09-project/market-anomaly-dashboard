@@ -63,6 +63,7 @@ function HeatmapView({ market, summary, route }: { market: TwseMarket; summary: 
   const [, navigate] = useRoute();
   const frame = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<{ width: number; height: number; unit: number } | null>(null);
+  const [query, setQuery] = useState("");
   const [near, setNear] = useState<string | null>(null);
   const tracked = useMemo(() => new Set(summary.symbols.filter((s) => !s.is_control).map((s) => s.symbol)), [summary]);
   const listed = useMemo(() => heatStocks(market.rows, route.kind, HEAT_COUNT), [market, route.kind]);
@@ -83,19 +84,22 @@ function HeatmapView({ market, summary, route }: { market: TwseMarket; summary: 
     return () => observer.disconnect();
   }, []);
 
+  const phone = box !== null && box.width < PHONE_WIDTH;
+  const { stocks, total, share, tiles } = useMemo(() => box ? heatLayout(market.rows, route.kind, phone ? HEAT_COUNT_PHONE : HEAT_COUNT, box.width, box.height) : { ...listed, tiles: [] }, [box, market, route.kind, phone, listed]);
+  const picture = useMemo(() => heatLayout(market.rows, route.kind, HEAT_COUNT_PHONE, PICTURE.width, PICTURE.height), [market, route.kind]);
   if (market.status === "unavailable" || market.trade_date === null) {
     return <p className="notice" data-testid="market-unavailable">這次更新沒有取得證交所全市場資料，下次排程會再試。</p>;
   }
-  const phone = box !== null && box.width < PHONE_WIDTH;
-  const { stocks, total, share, tiles } = box ? heatLayout(market.rows, route.kind, phone ? HEAT_COUNT_PHONE : HEAT_COUNT, box.width, box.height) : { ...listed, tiles: [] };
-  const picture = heatLayout(market.rows, route.kind, HEAT_COUNT_PHONE, PICTURE.width, PICTURE.height);
   const levels = stocks.map((s) => heatLevel(s.change));
   const up = levels.filter((l) => l !== null && l > 0).length, down = levels.filter((l) => l !== null && l < 0).length;
   const { all } = KINDS.find((k) => k.value === route.kind)!;
   const [first] = stocks;
   const title = `成交最多的 ${stocks.length} 檔，${up} 檔上漲、${down} 檔下跌`;
   const linkTo = (s: HeatStock) => routeToHash(tracked.has(s.symbol) ? { name: "stock", symbol: s.symbol } : { name: "market", q: s.symbol });
-  const shown = stocks.find((s) => s.symbol === near);
+  const search = query.trim().toLowerCase();
+  const found = search ? stocks.find(s => s.symbol.toLowerCase() === search)
+    ?? stocks.find(s => (s.symbol + " " + s.name).toLowerCase().includes(search)) : undefined;
+  const shown = stocks.find((s) => s.symbol === near) ?? found;
 
   return (
     <div className="stack">
@@ -116,6 +120,11 @@ function HeatmapView({ market, summary, route }: { market: TwseMarket; summary: 
             ))}
           </fieldset>
         </div>
+        <div className="row">
+          <label className="field">定位圖中標的<input type="search" className="input" placeholder="代號或名稱" value={query} onChange={e => setQuery(e.target.value)} /></label>
+          {search && (found ? <button type="button" className="btn" onClick={() => frame.current?.querySelector<HTMLElement>("[data-located]")?.focus()}>定位 {found.symbol} {found.name}</button>
+            : <p role="status">目前圖中找不到此標的。</p>)}
+        </div>
         <p className="heat-readout" aria-hidden="true">
           {shown ? <><strong>{shown.symbol} {shown.name}</strong> 收盤 {formatNumber(shown.close, 2)}，{formatSignedPercent(shown.change, 2)}，成交 {turnoverText(shown.value)}</> : "點方塊看那一檔的資料"}
         </p>
@@ -125,7 +134,7 @@ function HeatmapView({ market, summary, route }: { market: TwseMarket; summary: 
               const tile = tiles[i]!, text = tileText(stock, tile, box.unit);
               return (
                 <li key={stock.symbol} style={{ left: `${(tile.x / box.width) * 100}%`, top: `${(tile.y / box.height) * 100}%`, width: `${(tile.w / box.width) * 100}%`, height: `${(tile.h / box.height) * 100}%` }}>
-                  <a href={linkTo(stock)} data-level={levels[i] ?? "none"}
+                  <a href={linkTo(stock)} data-located={stock === found || undefined} data-level={levels[i] ?? "none"}
                     onPointerEnter={() => setNear(stock.symbol)} onPointerLeave={() => setNear(null)} onFocus={() => setNear(stock.symbol)} onBlur={() => setNear(null)}>
                     <TileLabel stock={stock} text={text} unit={box.unit} />
                   </a>

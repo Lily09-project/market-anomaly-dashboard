@@ -84,6 +84,7 @@ function LabView({ overview, route }: { overview: Overview; route: LabRoute }) {
   const fee = route.fee ?? 10, tax = route.tax ?? 0;
   const settings: LabSettings = { rule, fast, slow, start, end, buyCost: fee / 10_000, sellCost: (fee + tax) / 10_000 };
   const result = runLab(dates, series.close, settings);
+  const [base, setBase] = useState<{ title: string; metrics: LabMetrics } | null>(null);
   const update = (patch: Partial<LabRoute>) => navigate({ ...route, symbol, ...patch }, { replace: true });
   const number = (key: "fast" | "slow" | "fee" | "tax", label: string, value: number) => (
     <NumberField key={key} label={label} value={value} limits={LAB_LIMITS[key]} onChange={(n) => update({ [key]: n })} />
@@ -118,6 +119,21 @@ function LabView({ overview, route }: { overview: Overview; route: LabRoute }) {
         </div>
         <p className="muted small">收盤後決定部位，隔天才開始計算報酬。只做多或空手。100 基點是 1%。設定會寫進網址，可以直接分享。</p>
       </section>
+      {result && <section className="card" aria-label="兩組策略比較">
+        <h2>兩組策略比較</h2>
+        <p>先記下 A 組，再更改上方設定作為 B 組。離開試算頁後清除。</p>
+        <button className="btn" type="button" onClick={() => setBase({
+          title: [symbol, name, start, end, "成本 " + fee + "、稅 " + tax + " 基點"].join(" · "), metrics: result.strategy,
+        })}>{base ? "以目前設定取代 A 組" : "記下 A 組"}</button>
+        {base && <>
+          <button type="button" className="btn" onClick={() => setBase(null)}>清除 A 組</button>
+          <p>A 組 · {base.title}</p>
+          <p>B 組 · {symbol} · {name} · {start} · {end} · 成本 {fee}、稅 {tax} 基點</p>
+          <ScrollRegion label="兩組策略績效"><table><thead><tr>{["組別","累積報酬","年化報酬","年化波動","Sharpe","最大回撤"].map(text => <th key={text} scope="col">{text}</th>)}</tr></thead>
+            <tbody>{row("A", base.metrics)}{row("B", result.strategy)}</tbody></table></ScrollRegion>
+          <p className="muted small">請核對標的與日期。不同期間的累積報酬不宜直接比較。</p>
+        </>}
+      </section>}
       {!result ? (
         <EmptyState title="這組設定無法試算"><p>短均線要小於長均線，期間至少要有 21 個交易日，且落在 {first} 至 {last}。</p></EmptyState>
       ) : <>

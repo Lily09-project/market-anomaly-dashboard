@@ -154,6 +154,16 @@ function StockView({ overview, regimes, events, provenance, route }: { overview:
       <Answer title={stockHeadline(close, period)} testId="stock-headline">
         {dates[0]} 至 {dates.at(-1)}。模型判定目前是{regime.labels[regime.current.state]}狀態，已持續 {streak} 個交易日。
       </Answer>
+      <section className="card" aria-label="多期報酬">
+        <h2>不同期間的收盤價變化</h2>
+        <p className="muted small">以 {overview.dates.at(-1)} 為終點，依本站價格口徑計算，未扣交易成本。</p>
+        <dl className="row">{[5, 20, 60, 120, 252].map(length => {
+          const start = series.close.at(-length - 1), end = series.close.at(-1);
+          return <div key={length}><dt>{length} 個交易日</dt>
+            <dd>{start != null && start > 0 && end != null ? formatSignedPercent(end / start - 1, 2) : "資料不足"}</dd>
+          </div>;
+        })}</dl>
+      </section>
       {series.is_control && (
         <p className="notice" data-testid="control-notice">
           這是<strong>隨機漫步對照組</strong>：報酬是獨立的雜訊、平均為零。它在這裡是為了檢查方法——任何在這條曲線上「找到」的規律都是假象。

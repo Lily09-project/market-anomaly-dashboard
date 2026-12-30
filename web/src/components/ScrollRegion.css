@@ -1,0 +1,51 @@
+.table-pager {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-block: .5rem;
+  color: var(--accent);
+}
+
+.table-pager button {
+  min-height: 44px;
+  padding: .4rem .75rem;
+  border-radius: var(--radius-m);
+  border: 1px solid transparent;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.table-pager button:hover:not(:disabled) { border-color: currentColor; }
+.table-pager button:disabled {
+  background: var(--bg-sunken);
+  color: var(--muted);
+  cursor: default;
+}
+
+.table-track {
+  flex: 1;
+  position: relative;
+  height: 4px;
+  margin-inline: 6px;
+  background: var(--line);
+  border-radius: 4px;
+}
+
+.table-track > span {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+@media print {
+  .table-pager { display: none; }
+}
