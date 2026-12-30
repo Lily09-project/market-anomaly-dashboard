@@ -16,6 +16,14 @@ describe("holdingsTrend", () => {
     expect(trend.drop).toMatchObject({ from: "2026-01-05", to: "2026-01-06" });
     expect(trend.drop!.rate).toBeCloseTo(1900 / 2200 - 1);
   });
+  it("annualises sample volatility and waits for twenty returns", () => {
+    const days = Array.from({ length: 21 }, (_, i) => "2026-01-" + String(i + 1).padStart(2, "0"));
+    const prices = [100];
+    for (let i = 0; i < 20; i += 1) prices.push(prices[i]! * (i % 2 ? 0.99 : 1.01));
+    const snapshot = { dates: days, symbols: [stock("2330", prices)] };
+    expect(holdingsTrend(held, snapshot, "all")!.volatility).toBeCloseTo(Math.sqrt((20 * 0.01 ** 2 / 19) * 252));
+    expect(holdingsTrend(held, { dates: days.slice(1), symbols: [stock("2330", prices.slice(1))] }, "all")!.volatility).toBeNull();
+  });
   it("names the holdings without a history and leaves their cost out", () => {
     const trend = holdingsTrend([...held, { symbol: "6108", shares: 1000, cost: 40 }, { symbol: "SHORT", shares: 1, cost: 1 }, { symbol: "RANDOM", shares: 1, cost: 1 }], overview, "all")!;
     expect(trend.left).toEqual(["6108", "SHORT", "RANDOM"]);

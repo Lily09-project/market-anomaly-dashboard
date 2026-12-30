@@ -120,6 +120,7 @@ function Trend({ holdings, book }: { holdings: readonly Holding[]; book: Readonl
           <dl className="holding-trend-figures">
             <div><dt>最高</dt><dd>{formatMoney(trend.high.value)}<small>{trend.high.date}</small></dd></div>
             <div><dt>最低</dt><dd>{formatMoney(trend.low.value)}<small>{trend.low.date}</small></dd></div>
+            <div><dt>年化波動度</dt><dd>{trend.volatility === null ? "資料不足" : formatPercent(trend.volatility)}<small>依這段期間每日報酬，至少需 20 筆</small></dd></div>
             <div><dt>中途最多跌</dt><dd>{trend.drop ? formatPercent(-trend.drop.rate) : "沒有跌過"}<small>{trend.drop ? `${trend.drop.from} 到 ${trend.drop.to}` : "每天都沒有低於前面的高點"}</small></dd></div>
           </dl>
           {trend.left.length > 0 && <p className="notice" data-testid="trend-left">沒有歷史價格、沒算進走勢的有 {trend.left.length} 檔：{trend.left.map(nameOf).join("、")}。</p>}
@@ -283,7 +284,14 @@ function HoldingsView({ summary, market, storageKey }: { summary: Summary; marke
           {dates.length > 1 && <p className="muted small">有些標的最近的收盤日是 {dates[0]}。</p>}
         </section>
       )}
-      {rows.length > 0 && <Trend holdings={holdings} book={book} />}
+      {rows.length > 0 && <>
+        <section className="card" aria-label="持股集中度">
+          <h2>持股集中度</h2>
+          <p>已估價部位中，最大的是 {rows[0]!.name}（{formatPercent(rows[0]!.weight)}），前三大合計 {formatPercent(rows.slice(0, 3).reduce((sum, row) => sum + row.weight, 0))}。</p>
+          <p className="muted small">依可估價部位市值計算。共 {rows.length} 檔有報價，{holdings.length - rows.length} 檔未計入。</p>
+        </section>
+        <Trend holdings={holdings} book={book} />
+      </>}
       {missing.length > 0 && (
         <section className="holding-missing" aria-label="沒有收盤價的持股">
           <p>{missing.length} 檔查不到最近的收盤價，沒有算進合計：</p>

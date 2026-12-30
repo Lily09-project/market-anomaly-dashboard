@@ -3,6 +3,8 @@ import { useDataset, useDocumentTitle, useRoute } from "../app/hooks";
 import { ErrorState } from "../components/States";
 import { SymbolSearch } from "../components/SymbolSearch";
 import { formatNumber, formatPercent, formatSignedPercent } from "../lib/format";
+import { decodeHoldings, HOLDINGS_KEY, quoteBook, valuePortfolio } from "../lib/holdings";
+import { formatMoney } from "../lib/bought";
 import { homeClose, homeFinding, homeLeaders, homeQuotes, turnoverText, type Close, type Finding, type Leader } from "../lib/home";
 import { routeToHash, type Route } from "../lib/router";
 import { useStoredList } from "../lib/storedList";
@@ -233,6 +235,33 @@ function Contents() {
   );
 }
 
+function PersonalMarket({ summary }: { summary: Summary | null }) {
+  const { ids: held } = useStoredList(HOLDINGS_KEY);
+  const { ids: watched } = useStoredList(WATCH_KEY);
+  const [showHoldings, setShowHoldings] = useState(false);
+  const holdings = useMemo(() => decodeHoldings(held), [held]);
+  const portfolio = useMemo(() => showHoldings && summary && holdings.length ? valuePortfolio(holdings, quoteBook(summary, null)) : null, [holdings, showHoldings, summary]);
+  const items = watched.length ? homeQuotes(summary, watched) : null;
+  return <section className="card stack" aria-label="我的市場首頁">
+    <h2>我的市場首頁</h2>
+    <div className="row">
+      <a className="btn" href={routeToHash({ name: "watch" })}>查看自選清單</a>
+      <a className="btn" href={routeToHash({ name: "holdings" })}>查看持股組合</a>
+      {holdings.length > 0 && <button type="button" className="btn" aria-expanded={showHoldings} onClick={() => setShowHoldings(!showHoldings)}>
+        {showHoldings ? "隱藏持股摘要" : "顯示持股摘要"}
+      </button>}
+    </div>
+    {items?.own && <ul className="row">
+      {items.quotes.map((quote) => <li key={quote.symbol}><a href={routeToHash({ name: "stock", symbol: quote.symbol })}>{quote.symbol} {quote.name}</a></li>)}
+    </ul>}
+    {showHoldings && <div aria-live="polite">
+      <p>原有持股組合。使用首頁行情可估價 {portfolio?.rows.length ?? 0}／{holdings.length} 檔。</p>
+      {portfolio?.rows.length ? <p>已估價市值 {formatMoney(portfolio.value)}，成本損益 {formatMoney(portfolio.gain)}（{formatSignedPercent(portfolio.gainRate)}）。</p>
+        : <p>首頁暫無可估價行情，請到持股頁查看。</p>}
+    </div>}
+  </section>;
+}
+
 export default function Home() {
   useDocumentTitle("");
   const summary = useDataset("summary.json");
@@ -244,6 +273,7 @@ export default function Home() {
   return (
     <div className="page page-home">
       <Cover close={close} summary={data} pending={summary.status === "loading" ? "…" : "—"} />
+      <PersonalMarket summary={data} />
       {(leaders || summary.status === "loading") && <Leaders leaders={leaders} date={data?.market?.date ?? ""} />}
       {summary.status === "error" ? <ErrorState error={summary.error} /> : <Shares finding={finding} pending="…" />}
       <Contents />
