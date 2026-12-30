@@ -199,6 +199,9 @@ function HoldingsView({ summary, market, storageKey }: { summary: Summary; marke
   const [undo, setUndo] = useState<{ label: string; before: string[] } | null>(null);
   const shares = useRef<HTMLInputElement>(null), undoButton = useRef<HTMLButtonElement>(null);
   const { rows, missing } = portfolio;
+  const [limit, setLimit] = useState(3);
+  const leaders = rows.slice(0, limit);
+  const share = leaders.reduce((sum, row) => sum + row.weight, 0);
   const picked = book.get(draft.symbol);
   const dates = [...new Set(rows.map((r) => r.date))].sort();
   const most = Math.max(...rows.map((r) => Math.abs(r.gain)), 1);
@@ -287,7 +290,24 @@ function HoldingsView({ summary, market, storageKey }: { summary: Summary; marke
       {rows.length > 0 && <>
         <section className="card" aria-label="持股集中度">
           <h2>持股集中度</h2>
-          <p>已估價部位中，最大的是 {rows[0]!.name}（{formatPercent(rows[0]!.weight)}），前三大合計 {formatPercent(rows.slice(0, 3).reduce((sum, row) => sum + row.weight, 0))}。</p>
+          <label className="field">依市值查看
+            <select className="input" value={limit} onChange={(event) => setLimit(Number(event.target.value))}>
+              <option value="1">最大一檔</option>
+              <option value="3">前三大</option>
+              <option value="5">前五大</option>
+            </select>
+          </label>
+          <p role="status">已估價部位中，前 {leaders.length} 檔合計占 <strong>{formatPercent(share)}</strong>。</p>
+          <ol>
+            {leaders.map((row) => <li key={row.symbol}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: "0.5rem" }}>
+                <span>{row.name}（{row.symbol}）</span><strong>{formatPercent(row.weight)}</strong>
+              </div>
+              <div aria-hidden="true" style={{ background: "color-mix(in srgb, currentColor 12%, transparent)", borderRadius: 8, marginBlock: "0.35rem 0.85rem" }}>
+                <div style={{ width: formatPercent(row.weight, 3), height: 8, borderRadius: 8, background: "currentColor" }} />
+              </div>
+            </li>)}
+          </ol>
           <p className="muted small">依可估價部位市值計算。共 {rows.length} 檔有報價，{holdings.length - rows.length} 檔未計入。</p>
         </section>
         <Trend holdings={holdings} book={book} />
