@@ -25,6 +25,8 @@ FinMind 收盤資料經日期排序、公司行動與來源驗證後，才進入
 
 ## 前端改版驗收
 
+- [ ] 在 web 目錄執行 `npm run e2e -- page-guide.spec.ts`。確認鍵盤跳轉、空清單與回到頁首行為，並核對持股集中度選擇的排名範圍仍然相同。
+
 - [ ] 在筆電與手機檢查側欄及底部導覽。確認熱力圖漲跌、個股搜尋與持股隱私模式可正常辨識與操作。
 - [ ] 在 web 目錄執行 `npm run e2e -- design-layout.spec.ts` 與 `npm run e2e -- --config=playwright.engines.config.ts`，核對溢出、導覽與資料復原。
 - [ ] 外部人工驗收待驗。部署版本核對一致後，再驗證正式資料畫面，執行 `npm run screenshots` 更新 README 圖片。
