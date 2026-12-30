@@ -1,0 +1,148 @@
+/* Shared page structure, including loading, detail and comparison views. */
+@media screen {
+  :root {
+    --elevation: 0 6px 22px color-mix(in srgb, var(--ink) 5%, transparent);
+    --edge: 1px solid color-mix(in srgb, var(--ink) 13%, var(--bg-raised));
+  }
+  body {
+    background-color: var(--bg);
+    background-image: linear-gradient(165deg, var(--wash), transparent 38rem);
+    background-repeat: no-repeat;
+  }
+  .site-header {
+    background-color: var(--bg-raised);
+    box-shadow: 0 1px 0 var(--line), var(--elevation);
+  }
+  .site-header .brand { font-weight: 800; letter-spacing: .025em; }
+  .site-header .site-nav a[aria-current="page"] {
+    background-color: var(--accent-soft);
+    color: var(--accent);
+    border-radius: var(--radius-m);
+  }
+  main .page-head h1, main .station-head h1 {
+    font-size: clamp(1.35rem, 1.1rem + .8vw, 1.9rem);
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.35;
+    letter-spacing: .015em;
+    overflow-wrap: anywhere;
+  }
+  main .page-head, main .station-head {
+    padding-block: .35rem .95rem;
+    border-bottom: var(--edge);
+    gap: .6rem;
+  }
+  main .page-head .lede { line-height: 1.75; }
+  main :is(h2, h3) { line-height: 1.45; }
+  main .card, main .state, main .table-scroll {
+    box-shadow: var(--elevation);
+    border-radius: var(--panel);
+    background-color: var(--bg-raised);
+  }
+  main .card .table-scroll { box-shadow: none; }
+  main .table-scroll { outline: var(--edge); outline-offset: -1px; }
+  main .table-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  main .table-scroll thead th:not([aria-sort]) {
+    background-color: var(--bg-sunken);
+    color: var(--ink-soft);
+    font-weight: 700;
+  }
+  main :is(.input, .btn), .site-tools .btn {
+    border-radius: var(--radius-m);
+  }
+  main .input:not(:disabled) { box-shadow: inset 0 1px 2px rgb(0 0 0 / .04); }
+  main .btn-primary:not(:disabled) {
+    box-shadow: 0 3px 9px color-mix(in srgb, var(--accent) 15%, transparent);
+    font-weight: 700;
+  }
+  main input { accent-color: var(--accent); }
+  main :is(.field, .row, .stack) { min-width: 0; }
+  main .stat-value { font-variant-numeric: tabular-nums; }
+  main :is(.notice, .callout, .chart-guide) { border-radius: var(--radius-m); }
+  .site-footer { background-color: var(--bg-raised); }
+  @media (hover: hover) {
+    main .table-scroll tbody tr:hover { background-color: var(--accent-soft); }
+    main :is(.btn, .input):not(:disabled):hover { border-color: var(--accent); }
+    main a.card:hover { box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 12%, transparent); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    main :is(.btn, a.card, .input), .site-nav a {
+      transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
+    }
+  }
+  @media (max-width: 640px) {
+    main .page { padding-top: 1rem; }
+    main .page-head h1 { font-size: 1.35rem; }
+    main .table-scroll { border-radius: var(--radius-m); }
+  }
+}
+@media screen {
+  :root {
+    --bg-raised: #111c2c;
+    --bg-sunken: #18263a;
+    --line: #253347;
+    --ink: #f0f4fa;
+    --accent: #ffce75;
+    --accent-soft: #332b1d;
+    --wash: #18304c80;
+    --radius-m: 8px;
+    --radius-l: 14px;
+    --panel: 14px;
+    --mesh: #a1c5f30b;
+  }
+  :root[data-theme="light"] {
+    --bg-sunken: #e9edf5;
+    --line: #d8dfeb;
+    --wash: #e3ebf8;
+    --mesh: #4764890b;
+  }
+  main .page-home .cover {
+    border-radius: 18px;
+    border: var(--edge);
+    padding: clamp(14px, 2.2vw, 32px);
+    background:
+      linear-gradient(var(--mesh) 1px, transparent 1px) 0 0 / 28px 28px,
+      linear-gradient(90deg,var(--mesh) 1px, transparent 1px) 0 0 / 28px 28px,
+      radial-gradient(ellipse at top right, var(--wash), transparent 75%),
+      var(--bg-raised);
+    box-shadow: inset 0 3px var(--accent), var(--elevation);
+  }
+  main .cover-verdict { font-family: var(--font-sans); font-weight: 800; line-height: 1.32; }
+  main .cover-name, main .panel-kicker, .site-header .nav-group-label {
+    letter-spacing: .08em;
+    font-weight: 700;
+  }
+  main .cover-bar { height: 12px; border-radius: 6px; }
+  main .cover-share, main .card, main .readout > div {
+    background: var(--bg-raised);
+    border: var(--edge);
+    border-radius: var(--panel);
+    padding: clamp(12px, 1.35vw, 22px);
+    min-width: 0;
+  }
+  main .readout { gap: .7rem; }
+  main .readout dd, main .cover-share-value {
+    font-family: var(--font-num);
+    font-weight: 650;
+    letter-spacing: -.03em;
+  }
+  main .page-head h1, main .panel-head > h2 {
+    border-inline-start: .23rem solid var(--accent);
+    padding-inline-start: .68rem;
+  }
+  main .chart-frame { border-radius: var(--radius-l); }
+  main .leaders, main .cover-research { border-top: 1px solid var(--line); }
+  main :is(.market-controls, .snapshot-form, .compare-controls, .lab-settings, .stress-controls, .forecast-selection) {
+    box-shadow: var(--elevation);
+    border-color: var(--line);
+  }
+  @media (min-width: 1024px) {
+    .site-header .site-nav a[aria-current="page"] { box-shadow: inset 3px 0 var(--accent); }
+    .site-header { border-inline-end: 1px solid var(--line); }
+  }
+}
+@media screen and (min-width: 1024px) {
+  .site-header .site-nav a { padding-inline: .65rem; }
+  .site-header .site-nav a[aria-current="page"]::after { display: none; }
+  .site-header .nav-group-label { padding-inline-start: .65rem; }
+}

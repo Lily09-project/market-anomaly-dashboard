@@ -22,3 +22,9 @@ FinMind 收盤資料經日期排序、公司行動與來源驗證後，才進入
 - [ ] 在 web 目錄執行 `npm run build`，再執行 `npm run e2e -- small-upgrades.spec.ts`，核對桌機淺色、深色、平板和手機的結果。
 - [ ] 合併後核對本機 main、GitHub main 和 Pages 部署來源的完整提交編號，記錄部署工作流程連結。
 - [ ] 外部驗收待驗。另於正式站操作上述三項功能，記錄裝置、資料時間、版本與結果。
+
+## 前端改版驗收
+
+- [ ] 在筆電與手機檢查側欄及底部導覽。確認熱力圖漲跌、個股搜尋與持股隱私模式可正常辨識與操作。
+- [ ] 在 web 目錄執行 `npm run e2e -- design-layout.spec.ts` 與 `npm run e2e -- --config=playwright.engines.config.ts`，核對溢出、導覽與資料復原。
+- [ ] 外部人工驗收待驗。部署版本核對一致後，再驗證正式資料畫面，執行 `npm run screenshots` 更新 README 圖片。

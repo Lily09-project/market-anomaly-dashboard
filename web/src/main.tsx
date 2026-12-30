@@ -8,6 +8,7 @@ import "./styles/tokens.css";
 import "./styles/global.css";
 import "./styles/layout.css";
 import "./styles/theme.css";
+import "./styles/visual.css";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("missing #root element");
