@@ -8,12 +8,54 @@ import { Gate } from "../components/States";
 import { formatNumber, formatSignedCount, formatSignedPercent } from "../lib/format";
 import { countUnpublished } from "../lib/marketFilters";
 import { isEtf, marketBreadth, moveCounts, selectMarketRows, turnoverBands } from "../lib/marketTable";
-import { routeToHash, type MarketKind, type MarketSort, type Route } from "../lib/router";
+import { useStoredList } from "../lib/storedList";
+import { parseRoute, routeToHash, type MarketKind, type MarketSort, type Route } from "../lib/router";
 import type { Overview, TwseMarket } from "../lib/types";
 import "./Market.css";
 
 type MarketRoute = Extract<Route, { name: "market" }>;
 const PAGE = 100;
+
+const SCREENS_KEY = "market:saved-screens";
+
+function SavedScreens({ route, onApply }: { route: MarketRoute; onApply: (route: MarketRoute) => void }) {
+  const { ids, change, temporary } = useStoredList(SCREENS_KEY);
+  const [name, setName] = useState("");
+  const [message, setMessage] = useState("");
+  const items = ids.flatMap((entry) => {
+    try {
+      const [label, hash]: unknown[] = JSON.parse(entry);
+      if (typeof label !== "string" || typeof hash !== "string") return [];
+      const saved = parseRoute(hash);
+      return saved.name === "market" ? [{ entry, label, saved }] : [];
+    } catch { return []; }
+  });
+  return <details>
+    <summary>保存的篩選條件</summary>
+    <form className="row" onSubmit={(event) => {
+      event.preventDefault();
+      const label = name.trim();
+      if (!label) return;
+      if (items.some((item) => item.label === label)) { setMessage("已有同名條件。"); return; }
+      const next = [...items.map((item) => item.entry), JSON.stringify([label, routeToHash(route)])];
+      if (next.length > 8 || JSON.stringify(next).length > 4096) { setMessage("儲存空間已滿，請先移除一組條件。"); return; }
+      change(next);
+      setName("");
+      setMessage("已保存目前篩選。");
+    }}>
+      <label className="field">條件名稱<input className="input" value={name} maxLength={30} onChange={(event) => setName(event.target.value)} /></label>
+      <button type="submit" className="btn" disabled={!name.trim()}>儲存篩選</button>
+    </form>
+    <p role="status">{temporary ? "瀏覽器無法儲存，目前條件僅保留於這次瀏覽。" : message}</p>
+    {items.length > 0 && <ul className="stack">{items.map(({ entry, label, saved }) => <li className="row" key={entry}>
+      <button type="button" className="btn" onClick={() => { onApply(saved); setMessage("已套用「" + label + "」。"); }}>套用 {label}</button>
+      <button type="button" className="btn" aria-label={"移除 " + label} onClick={() => {
+        change(items.filter((item) => item.entry !== entry).map((item) => item.entry));
+        setMessage("已移除「" + label + "」。");
+      }}>移除</button>
+    </li>)}</ul>}
+  </details>;
+}
 
 function MoveDistribution({ rows }: Pick<TwseMarket, "rows">) {
   const counts = useMemo(() => moveCounts(rows), [rows]);
@@ -244,6 +286,10 @@ function MarketView({ market, overview, route }: { market: TwseMarket; overview:
             ))}
           </fieldset>
           <MarketFilters ranges={route.ranges ?? {}} onChange={(ranges) => navigate({ ...route, q: query.trim() || undefined, ranges: Object.keys(ranges).length ? ranges : undefined }, { replace: true })} />
+          <SavedScreens route={{ ...route, q: query.trim() || undefined }} onApply={(saved) => {
+            setQuery(saved.q ?? "");
+            navigate(saved, { replace: true });
+          }} />
           <div role="group" aria-label="報價結果" className="market-results">
             <p role="status" data-testid="market-count">
               <strong>{rows.length.toLocaleString("zh-TW")}</strong> 檔

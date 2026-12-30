@@ -1,3 +1,5 @@
+import { rollingVolatility } from "./market";
+import { simpleReturns } from "./rollingRisk";
 import type { Holding } from "./holdings";
 import type { Overview } from "./types";
 
@@ -24,6 +26,8 @@ export interface HoldingsTrend {
   paid: number;
   /** value at the end over value at the start, minus 1. */
   change: number;
+  /** Annualised volatility from the daily returns over this period. */
+  volatility: number | null;
   high: { date: string; value: number };
   low: { date: string; value: number };
   /** The deepest fall from an earlier high; null when the value never fell. */
@@ -52,8 +56,10 @@ export function holdingsTrend(holdings: readonly Holding[], overview: Pick<Overv
     if (rate < (drop?.rate ?? 0)) drop = { from: dates[peak]!, to: dates[i]!, rate };
   });
   const at = (i: number) => ({ date: dates[i]!, value: value[i]! });
+  const returns = simpleReturns(value);
+  const volatility = returns.length >= 20 ? rollingVolatility(returns, returns.length).at(-1) ?? null : null;
   return {
-    dates, value, paid: held.reduce((sum, h) => sum + h.shares * h.cost, 0), change: value.at(-1)! / value[0]! - 1, high: at(high), low: at(low), drop,
+    dates, value, volatility, paid: held.reduce((sum, h) => sum + h.shares * h.cost, 0), change: value.at(-1)! / value[0]! - 1, high: at(high), low: at(low), drop,
     covered: held.map((h) => h.symbol), left: holdings.filter((h) => !history.has(h.symbol)).map((h) => h.symbol),
   };
 }
