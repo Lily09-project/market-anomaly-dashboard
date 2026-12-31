@@ -1,3 +1,4 @@
+import { mobileCapture } from "./mobileCapture";
 import { expect, openRoute, test } from "./fixtures";
 const ROUTES = [
   "/",
@@ -19,6 +20,8 @@ const ROUTES = [
   "/forecast",
 ];
 test("redesigned pages reflow with 200 percent text and retain reachable navigation", async ({ page }, testInfo) => {
+  const capture = testInfo.project.name === "mobile" && page.context().browser()?.browserType().name() === "chromium"
+    ? await mobileCapture(page) : () => page.screenshot({ fullPage: true });
   for (const route of ROUTES) {
     await openRoute(page, route);
     await page.locator(".state-loading").waitFor({ state: "detached" });
@@ -36,7 +39,7 @@ test("redesigned pages reflow with 200 percent text and retain reachable navigat
     expect(layout.overflow, route + JSON.stringify(layout.offenders)).toBeLessThanOrEqual(1);
     await expect(page.locator("main h1")).toBeVisible();
     await testInfo.attach(route === "/" ? "home-200-percent" : route.replaceAll("/", "-") + "-200-percent",
-      { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+      { body: await capture(route), contentType: "image/png" });
     await page.locator("style").last().evaluate(node => node.remove());
   }
 });
