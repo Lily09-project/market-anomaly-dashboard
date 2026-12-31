@@ -48,3 +48,9 @@ FinMind 收盤資料經日期排序、公司行動與來源驗證後，才進入
 - [ ] 檢查手機與鍵盤、圖表對照、縮放、503 復原及 `npm audit`。僅在隔離本機執行 `node scripts/site-check.mjs stress`。
 - [ ] 確認 PR 最新提交檢查通過，核對 Pages 工作流程、本機 main、GitHub main 和 deployment.json 的 source_sha。
 - [ ] 外部人工驗收待驗。另記錄正式站裝置、瀏覽器、資料日期及實際操作結果。
+
+## 圖表快速對照
+
+- [ ] 在 web 執行 npm test 與 npm run e2e -- personal-labs.spec.ts，核對「末 20 筆起訖」選取正確。
+- [ ] 以鍵盤交換甲乙、還原首尾和切換只看差異，驗證同列、缺值、百分點及不足兩列。
+- [ ] 確認窄螢幕卡片無溢出，核對 Pages 與 main 完整提交碼。外部人工驗收待驗。

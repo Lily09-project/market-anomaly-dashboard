@@ -110,3 +110,38 @@ html[data-density="2"] main .card {
     background: var(--bg-raised, var(--bg));
   }
 }
+
+.row-compare {
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+  margin-top: 1rem;
+}
+.row-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.row-actions .btn[aria-pressed="true"] {
+  box-shadow: inset 0 -3px var(--accent);
+  font-weight: 700;
+}
+.row-pickers, .row-metrics {
+  display: grid;
+  gap: .8rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+.row-pickers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.row-pickers select { width: 100%; display: block; min-height: 46px; margin-top: .3rem; font-size: 1rem; }
+.row-metric {
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+  border: 1px solid var(--line);
+  border-radius: .8rem;
+  padding: 1rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.row-metric dl { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: .8rem 0; }
+.row-metric dl > div, .row-pickers label { min-width: 0; }
+.row-metric dd { margin: 0; font-weight: 700; font-size: 1.2rem; }
+.row-metric span { border-inline-start: 3px solid var(--accent); padding-inline-start: .5rem; }
+@media (max-width: 32rem) {
+  .row-pickers { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .row-pickers label { margin-block: .4rem; }
+  .row-actions .btn { flex: 1 1 7rem; min-height: 46px; }
+}

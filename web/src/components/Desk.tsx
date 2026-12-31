@@ -1,3 +1,4 @@
+import { RowComparison } from "./RowComparison";
 import { Children, Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import "./Desk.css";
 
@@ -288,8 +289,6 @@ export function ChartZoom({ title, children }: { title: string; children: ReactN
   const ref = useRef<HTMLDialogElement>(null);
   const [headers, head] = useState<string[]>([]);
   const [rows, set] = useState<string[][]>([]);
-  const [a, first] = useState(0),
-    [b, last] = useState(0);
   const [wide, rotate] = useState(false);
   const [open, toggle] = useState(false);
   return (
@@ -304,8 +303,6 @@ export function ChartZoom({ title, children }: { title: string; children: ReactN
             Array.from(r.children, (c) => c.textContent?.trim() || ""),
           );
           set(data);
-          first(0);
-          last(Math.max(0, data.length - 1));
           toggle(true);
           ref.current?.showModal();
         }}
@@ -326,39 +323,7 @@ export function ChartZoom({ title, children }: { title: string; children: ReactN
             <div style={{ minWidth: wide ? 900 : 0 }}>{children}</div>
           </div>
         )}
-        {rows.length > 0 && (
-          <>
-            <p>鎖定兩列比較，差值依畫面讀數計算（乙減甲）。</p>
-            {[a, b].map((n, i) => (
-              <label key={i}>
-                {i ? "乙列" : "甲列"}
-                <select className="input" value={n} onChange={(e) => (i ? last : first)(Number(e.target.value))}>
-                  {rows.map((r, j) => (
-                    <option key={j} value={j}>
-                      {j + 1} · {r[0]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ))}
-            {rows[a]?.map((v, i) => {
-              const w = rows[b]?.[i] ?? "";
-              const numeric = /^[+-]?[\d,]+(?:\.\d+)?%?$/;
-              const delta =
-                numeric.test(v) && numeric.test(w) && v.endsWith("%") === w.endsWith("%")
-                  ? Number(w.replace(/[,%]/g, "")) - Number(v.replace(/[,%]/g, ""))
-                  : NaN;
-              return (
-                <p key={i}>
-                  {headers[i] || "第 " + (i + 1) + " 欄"} {v} → {w}
-                  {i > 0 && Number.isFinite(delta)
-                    ? " · 差 " + Number(delta.toFixed(5)) + (v.endsWith("%") ? " 個百分點" : "")
-                    : ""}
-                </p>
-              );
-            })}
-          </>
-        )}
+        <RowComparison headers={headers} rows={rows} />
         </>}
       </dialog>
     </>
