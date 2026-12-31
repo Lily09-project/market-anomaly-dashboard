@@ -39,3 +39,12 @@ FinMind 收盤資料經日期排序、公司行動與來源驗證後，才進入
 - [ ] 驗證寬表格按鈕與鍵盤、200% 文字、深淺色、捷徑排序與重載、關閉紀錄、重設及剪貼簿失效時的手動複製。
 - [ ] 確認 PR 檢查與 Pages 部署成功，逐一比對本機 main、GitHub main 及 deployment.json 的 source_sha。
 - [ ] 外部人工驗收待驗。另記裝置、瀏覽器版本、資料時間與正式站操作結果。
+
+## 研究紀錄、條件篩選與持股風險
+
+- [ ] 核對提醒門檻、群組切換、無結果篩選、交易月曆與試算紀錄。使用已知權重及無波動資料檢查風險貢獻與相關。
+- [ ] 測試首頁排序、密度與隱藏、略過教學、標記更新、備份匯入預覽與取消、衝突覆寫及單項清除。確認沒有寫入其他站的儲存區。
+- [ ] 在 web 目錄執行 `npm run build`、`npm run lint`、`npm run size`、`npm test`、`npm run e2e -- personal-labs.spec.ts design-layout.spec.ts transfer-recovery.spec.ts` 及 `npm run e2e -- --config=playwright.engines.config.ts`。
+- [ ] 檢查手機與鍵盤、圖表對照、縮放、503 復原及 `npm audit`。僅在隔離本機執行 `node scripts/site-check.mjs stress`。
+- [ ] 確認 PR 最新提交檢查通過，核對 Pages 工作流程、本機 main、GitHub main 和 deployment.json 的 source_sha。
+- [ ] 外部人工驗收待驗。另記錄正式站裝置、瀏覽器、資料日期及實際操作結果。

@@ -1,3 +1,4 @@
+import {contributions} from "../lib/contribution";
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { useDataset, useDocumentTitle } from "../app/hooks";
@@ -90,12 +91,15 @@ function Trend({ holdings, book }: { holdings: readonly Holding[]; book: Readonl
   const overview = useDataset("overview.json");
   const [period, setPeriod] = useState<TrendPeriod>("1y");
   const trend = useMemo(() => (overview.status === "ready" ? holdingsTrend(holdings, overview.data, period) : null), [overview, holdings, period]);
+  const risk=useMemo(()=>overview.status==="ready"?contributions(holdings,overview.data):[],[overview,holdings]);
   // The list above works without the price history, so a failed load only leaves this part out.
   if (overview.status === "error") return null;
   const nameOf = (symbol: string) => `${symbol} ${book.get(symbol)?.name ?? ""}`.trim();
   const now = trend?.value.at(-1);
   return (
     <section className="holding-trend" aria-labelledby="holding-trend-title" aria-busy={overview.status !== "ready"} data-testid="holding-trend">
+      <details><summary className="workbench-title">持股風險貢獻</summary><p>近 60 個交易日，以目前市值權重計算各檔與組合的報酬相關及變異數貢獻。負貢獻代表抵銷部分波動。</p>
+        {risk.length?risk.map(x=><p key={x.symbol}>{x.symbol} · 貢獻 {(100*x.share).toFixed(1)}% · 相關 {x.corr?.toFixed(2)??"—"}</p>):<p>資料不完整或組合無波動，無法計算。</p>}</details>
       <div className="holding-trend-head">
         <h2 id="holding-trend-title">持股走勢</h2>
         <fieldset className="segmented segmented-compact">

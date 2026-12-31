@@ -1,3 +1,4 @@
+import {Groups,Screener} from "../components/Research";
 import { useMemo, useRef, useState } from "react";
 import { useDataset, useDocumentTitle } from "../app/hooks";
 import { StateChip } from "../components/Common";
@@ -45,8 +46,10 @@ function Watchlist({ overview, regimes }: { overview: Overview; regimes: Regimes
   const rows = useMemo(() => watchRows(overview, regimes, ids), [overview, regimes, ids]);
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
+  const [group,choose]=useState<string[]|null>(null);
+  const [screen,open]=useState(false);
   const shown = sortWatch(rows, sort).filter((row) =>
-    (row.symbol + " " + row.name).toLowerCase().includes(query.trim().toLowerCase()) &&
+    (!group||group.includes(row.symbol)) && (row.symbol + " " + row.name).toLowerCase().includes(query.trim().toLowerCase()) &&
     (filter === "all" || (filter === "tense" ? row.tense : filter === "up" ? (row.day ?? 0) > 0 : (row.day ?? 0) < 0)));
   const options = useMemo(() => toSymbolOptions(overview.symbols.filter((s) => !s.is_control && !ids.includes(s.symbol))), [overview, ids]);
   const top = shown.slice(0, 3).map((r) => r.symbol);
@@ -67,6 +70,8 @@ function Watchlist({ overview, regimes }: { overview: Overview; regimes: Regimes
 
   return (
     <>
+      <details className="card" onToggle={e=>open(e.currentTarget.open)}><summary className="workbench-title">全站多條件選股</summary>{screen&&<Screener overview={overview} regimes={regimes}/>}</details>
+      <Groups key={ids.join(",")} ids={ids} choose={x=>choose(x===ids?null:x)}/>
       {rows.length > 0 ? <Summary rows={rows} date={date} /> : (
         <Answer title="加入常看的標的，一頁比完">
           從下方搜尋加入，或先放幾檔大家常看的，之後隨時可以移出。

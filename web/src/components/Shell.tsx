@@ -1,3 +1,4 @@
+import { DeskBoot } from "./Desk";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useDataset, useRoute } from "../app/hooks";
 import { routeToHash, type Route } from "../lib/router";
@@ -158,7 +159,7 @@ export function Shell({ children }: { children: ReactNode }) {
               {" · "}
               <KeyboardHelp />
             </div>
-            <InstallHint />
+            <DeskBoot /><InstallHint />
             <PageTools key={"tools"+routeToHash(route)} href={routeToHash(route)} />
           <PageGuide key={routeToHash(route)} />
           </div>

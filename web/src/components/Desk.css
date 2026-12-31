@@ -1,0 +1,112 @@
+.desk-bar,
+.workbench {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  align-items: center;
+  min-width: 0;
+  grid-column: 1/-1;
+  padding-block: 0.6rem;
+}
+.desk-bar details {
+  flex: 1 1 14rem;
+}
+.desk-modal {
+  width: min(94vw, 42rem);
+  max-height: 90dvh;
+  border: 1px solid var(--line);
+  background: var(--bg-raised, var(--bg));
+  color: var(--ink);
+  padding: clamp(0.9rem, 3vw, 2rem);
+  border-radius: 1rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  margin: auto;
+  overscroll-behavior: contain;
+}
+.desk-modal::backdrop {
+  background: #051729aa;
+}
+.desk-full {
+  width: 100vw;
+  height: 100dvh;
+  max-width: 100vw;
+  max-height: 100dvh;
+  border-radius: 0;
+}
+.desk-modal :is(h2, h3, p, label) {
+  display: block;
+  margin-block: 0.85rem;
+}
+.desk-modal :is(select, input),
+.workbench :is(input, select) {
+  max-width: 100%;
+  min-width: 0;
+}
+.desk-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  border-bottom: 1px solid var(--line);
+  padding: 0.4rem 0;
+}
+.desk-row > :first-child {
+  flex: 1 1 10rem;
+}
+.desk-modal .btn,
+.workbench .btn,
+.desk-zoom,
+.desk-bar .btn {
+  min-height: 44px;
+  white-space: normal;
+  margin: 0.125rem;
+}
+.workbench > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.workbench :is(h2, h3, p, ol, ul, table) {
+  flex-basis: 100%;
+}
+.workbench label {
+  display: grid;
+  gap: 0.25rem;
+  flex: 1 1 9rem;
+}
+.workbench progress {
+  accent-color: var(--accent);
+  max-width: 100%;
+}
+.workbench summary,
+.desk-bar summary,
+summary.workbench-title {
+  cursor: pointer;
+  font-weight: 700;
+  padding-block: 0.75rem;
+}
+html[data-density="0"] main :is(td, th) {
+  padding-block: 1rem;
+}
+html[data-density="2"] main :is(td, th) {
+  padding-block: 0.25rem;
+}
+html[data-density="0"] main .card {
+  padding-block: 1.75rem;
+}
+html[data-density="2"] main .card {
+  padding-block: 0.65rem;
+}
+@media (max-width: 650px) {
+  .workbench :is(input, select) {
+    font-size: 1rem;
+    min-height: 44px;
+  }
+  .desk-modal > .btn:first-child {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--bg-raised, var(--bg));
+  }
+}

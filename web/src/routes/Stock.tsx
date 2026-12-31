@@ -1,3 +1,4 @@
+import {Month} from "../components/Research";
 import type { ReactNode } from "react";
 import { useDataset, useDocumentTitle } from "../app/hooks";
 import { ChartFrame, Legend, LineChart, StateTimeline } from "../components/charts";
@@ -244,6 +245,7 @@ function StockView({ overview, regimes, events, provenance, route }: { overview:
       </dl>
       <TwsePanel symbol={symbol} isControl={series.is_control} />
       <StandingPanel symbol={symbol} name={series.name} />
+      <Month key={symbol} dates={overview.dates} close={series.close} events={events.symbols[symbol]?.events??[]}/>
       <Checks overview={overview} regimes={regimes} events={events} symbol={symbol} />
       <details className="card">
         <summary>看 20 日波動走勢</summary>

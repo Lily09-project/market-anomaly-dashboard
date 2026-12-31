@@ -1,3 +1,5 @@
+import {Research} from "../components/Research";
+import { HomeDesk } from "../components/Desk";
 import { useMemo, useState, type CSSProperties } from "react";
 import { useDataset, useDocumentTitle, useRoute } from "../app/hooks";
 import { ErrorState } from "../components/States";
@@ -244,6 +246,7 @@ function PersonalMarket({ summary }: { summary: Summary | null }) {
   const items = watched.length ? homeQuotes(summary, watched) : null;
   return <section className="card stack" aria-label="我的市場首頁">
     <h2>我的市場首頁</h2>
+    <Research ids={watched} summary={summary}/>
     <div className="row">
       <a className="btn" href={routeToHash({ name: "watch" })}>查看自選清單</a>
       <a className="btn" href={routeToHash({ name: "holdings" })}>查看持股組合</a>
@@ -281,10 +284,12 @@ export default function Home() {
         </div>
         <p className="muted small">{close.date} · {close.whole ? "上市股票與 ETF" : "本站追蹤標的"}</p>
       </section>}
+      <HomeDesk stamp={close?.date??""}>
       <PersonalMarket summary={data} />
-      {(leaders || summary.status === "loading") && <Leaders leaders={leaders} date={data?.market?.date ?? ""} />}
+      <>{(leaders || summary.status === "loading") && <Leaders leaders={leaders} date={data?.market?.date ?? ""} />}</>
       {summary.status === "error" ? <ErrorState error={summary.error} /> : <Shares finding={finding} pending="…" />}
       <Contents />
+      </HomeDesk>
       <Colophon provenance={provenance.status === "ready" ? provenance.data : null} pending={provenance.status === "loading" ? "…" : "—"} />
     </div>
   );
