@@ -12,6 +12,7 @@ export function useDataset<K extends keyof DataFiles>(name: K | null): DatasetSt
 /** Load and verify one data file; pass null to defer loading. */
 export function useDataset<K extends keyof DataFiles>(name: K | null): DatasetState<DataFiles[K]> {
   const loader = useContext(LoaderContext);
+  const [retry, bump] = useState(0);
   // Remember which file the state belongs to, so switching files (for example
   // one stock's file → another's) never hands back the previous file's data.
   // A file another page already loaded is there on the first render, so moving between pages shows no spinner.
@@ -29,7 +30,13 @@ export function useDataset<K extends keyof DataFiles>(name: K | null): DatasetSt
     return () => {
       alive = false;
     };
-  }, [loader, name]);
+  }, [loader, name, retry]);
+  useEffect(() => {
+    if (state.value.status !== "error" || state.name !== name) return;
+    const refresh = () => bump(n => n + 1);
+    window.addEventListener("retry-datasets", refresh);
+    return () => window.removeEventListener("retry-datasets", refresh);
+  }, [state, name]);
   return state.name === name ? state.value : { status: "loading" };
 }
 

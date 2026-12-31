@@ -15,6 +15,7 @@ export function ErrorState({ error }: { error: Error }) {
     <div className="state state-error" role="alert">
       <strong>無法顯示這個頁面</strong>
       <p>{error.message}</p>
+      <button className="btn" type="button" onClick={()=>window.dispatchEvent(new Event("retry-datasets"))}>只重試資料</button>
       <button className="btn" type="button" onClick={() => window.location.reload()}>重新載入頁面</button>
     </div>
   );

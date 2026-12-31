@@ -1,3 +1,4 @@
+import {History} from "../components/Research";
 import { useState, type FormEvent } from "react";
 import { useDataset, useDocumentTitle, useRoute } from "../app/hooks";
 import { ChartFrame, Legend, LineChart } from "../components/charts";
@@ -121,6 +122,7 @@ function LabView({ overview, route }: { overview: Overview; route: LabRoute }) {
       </section>
       {result && <section className="card" aria-label="兩組策略比較">
         <h2>兩組策略比較</h2>
+        <History value={[symbol,name,start,end,"成本／稅（基點）"+fee+"/"+tax,"資料截至 "+last,"報酬 "+formatSignedPercent(result.strategy.total),"回撤 "+formatPercent(result.strategy.drawdown),"Sharpe "+formatNumber(result.strategy.sharpe,2)].join(" · ")}/>
         <p>先記下 A 組，再更改上方設定作為 B 組。離開試算頁後清除。</p>
         <button className="btn" type="button" onClick={() => setBase({
           title: [symbol, name, start, end, "成本 " + fee + "、稅 " + tax + " 基點"].join(" · "), metrics: result.strategy,
