@@ -320,6 +320,8 @@ market-anomaly-dashboard/
 
 ## 測試與品質關卡
 
+手機版 200% 文字放大檢查可在 web 執行 `npm run e2e -- design-layout.spec.ts --project=mobile --grep "redesigned pages reflow" --workers=1`。一次驗證 17 頁，時限 60 秒。Chromium 手機版對已逐像素比對的 14 頁使用快速無損 PNG，保留裝置解析度並檢查整頁尺寸。首頁、壓力測試、資料頁及新增頁面沿用 Playwright 原生截圖。清單見 `web/e2e/mobileCapture.ts`。
+
 | 指令（目錄） | 內容 |
 | --- | --- |
 | `python -m pytest`（根目錄） | 分析、資料管線、來源政策、發布邊界；CI 要求分析模組覆蓋率 ≥ 90% |
