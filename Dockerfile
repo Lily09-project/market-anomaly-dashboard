@@ -20,7 +20,7 @@ COPY --from=data /app/web/public/data ./public/data
 RUN npm run build && npm run size
 
 # Stage 3: serve it from an unprivileged nginx.
-FROM nginx/nginx-unprivileged:1.31.9-alpine@sha256:60214a103e6f38e953ff957f34b1f2e97a9db801ab2df3821da955d0fe6cadd6
+FROM nginx/nginx-unprivileged:1.31.11-alpine@sha256:91ef99031c8597c197829080207d8c44cf057ec0f9bbd3b1bfe5824281b4900c
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=web /app/web/dist /usr/share/nginx/html
 USER 101
